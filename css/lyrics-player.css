@@ -559,3 +559,42 @@
         gap: 12px;
     }
 }
+
+
+/* --- mini 模式 --- */
+.st-is-lyrics-player.lp-mini {
+    height: auto !important;
+    max-height: 90vh !important;
+    width: 380px !important;
+    transition: none !important;
+}
+@media (max-width: 767px), (max-height: 600px) {
+    .st-is-lyrics-player.lp-mini {
+        width: 92vw !important;
+    }
+}
+.st-is-lyrics-player.lp-mini .st-is-lyrics-content {
+    display: none !important;
+}
+.st-is-lyrics-player.lp-mini .st-is-lyrics-time {
+    display: none !important;
+}
+.st-is-lyrics-player.lp-mini .lp-fullscreen-btn {
+    display: none !important;
+}
+.lp-mini-current-line {
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--lp-titlebar-text, #fff);
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    flex-shrink: 0;
+    min-height: 20px;
+    opacity: 0.95;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: move;
+}

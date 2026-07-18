@@ -256,11 +256,18 @@ export class LyricsPlayer {
         actions.className = 'st-is-lyrics-titlebar-actions';
 
         const btnFullscreen = document.createElement('button');
-        btnFullscreen.className = 'st-is-lyrics-titlebar-btn';
+        btnFullscreen.className = 'st-is-lyrics-titlebar-btn lp-fullscreen-btn';
         btnFullscreen.title = '全屏';
         btnFullscreen.innerHTML = '<i class="fa-solid fa-expand"></i>';
         btnFullscreen.addEventListener('click', () => this._toggleFullscreen());
         this._btnFullscreen = btnFullscreen;
+
+        const btnMiniToggle = document.createElement('button');
+        btnMiniToggle.className = 'st-is-lyrics-titlebar-btn lp-mini-toggle';
+        btnMiniToggle.title = '展开/收起歌词';
+        btnMiniToggle.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+        btnMiniToggle.addEventListener('click', () => this._toggleMini());
+        this._btnMiniToggle = btnMiniToggle;
 
         const btnClose = document.createElement('button');
         btnClose.className = 'st-is-lyrics-titlebar-btn';
@@ -268,6 +275,7 @@ export class LyricsPlayer {
         btnClose.innerHTML = '<i class="fa-solid fa-xmark"></i>';
         btnClose.addEventListener('click', () => this._handleClose());
 
+        actions.appendChild(btnMiniToggle);
         actions.appendChild(btnFullscreen);
         actions.appendChild(btnClose);
         titlebar.appendChild(title);
@@ -282,9 +290,15 @@ export class LyricsPlayer {
 
         const onDragStart = (e) => {
             if (this.isFullscreen) return;
-            if (e.target.closest('.st-is-lyrics-titlebar-btn')) return;
+            if (e.target.closest('.st-is-lyrics-titlebar-btn,.st-is-lyrics-control-btn,.st-is-lyrics-progress-track,.st-is-lyrics-progress-thumb,.st-is-lyrics-volume-container,.st-is-lyrics-context-menu,.lp-mini-toggle')) return;
+            // 歌词内容区：仅当窗口出屏时才允许拖回，否则放行原生滚动与长按菜单
+            if (this._lyricsContent && this._lyricsContent.contains(e.target)) {
+                const _r = this._container.getBoundingClientRect();
+                if (!(_r.top < 0 || _r.bottom > window.innerHeight || _r.left < 0 || _r.right > window.innerWidth)) return;
+            }
             
             isDragging = true;
+            if (e.touches) e.preventDefault();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             startX = clientX;
@@ -315,8 +329,18 @@ export class LyricsPlayer {
             const dx = clientX - startX;
             const dy = clientY - startY;
 
-            this._container.style.left = `${initialLeft + dx}px`;
-            this._container.style.top = `${initialTop + dy}px`;
+            // 边界约束：保证标题栏始终在屏内可见，水平至少保留一定宽度可见
+            const cw = this._container.offsetWidth;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const tbEl = this._container.querySelector('.st-is-lyrics-titlebar');
+            const tbH = (tbEl && tbEl.offsetHeight) || 50;
+            const minVisW = Math.min(cw * 0.5, 200);
+            const newLeft = Math.max(-(cw - minVisW), Math.min(initialLeft + dx, vw - minVisW));
+            const newTop = Math.max(0, Math.min(initialTop + dy, vh - tbH));
+
+            this._container.style.left = `${newLeft}px`;
+            this._container.style.top = `${newTop}px`;
         };
 
         const onDragEnd = () => {
@@ -328,8 +352,8 @@ export class LyricsPlayer {
             document.removeEventListener('touchend', onDragEnd);
         };
 
-        titlebar.addEventListener('mousedown', onDragStart);
-        titlebar.addEventListener('touchstart', onDragStart, { passive: false });
+        this._container.addEventListener('mousedown', onDragStart);
+        this._container.addEventListener('touchstart', onDragStart, { passive: false });
 
         // --- 进度条区域 ---
         const progressArea = document.createElement('div');
@@ -472,14 +496,23 @@ export class LyricsPlayer {
 
         this._renderLyricLines();
 
+        // --- mini 模式：单行当前歌词区 ---
+        this._miniCurrentLine = document.createElement('div');
+        this._miniCurrentLine.className = 'lp-mini-current-line';
+
         // --- 组装 ---
         this._container.appendChild(titlebar);
         this._container.appendChild(progressArea);
         this._container.appendChild(controlsArea);
+        this._container.appendChild(this._miniCurrentLine);
         this._container.appendChild(this._lyricsContent);
 
         document.body.appendChild(this._backdrop);
         document.body.appendChild(this._container);
+
+        // 默认 mini 模式
+        this._container.classList.add('lp-mini');
+        this._syncMiniCurrentLine();
     }
 
     setPlayingState(isPlaying) {
@@ -551,6 +584,7 @@ export class LyricsPlayer {
             this._lyricsContent.appendChild(div);
             this._lineElements.push(div);
         }
+        if (this._miniCurrentLine) this._syncMiniCurrentLine();
     }
 
     _showRegenerateMenu(x, y, cacheKey) {
@@ -708,6 +742,22 @@ export class LyricsPlayer {
             }
             this._btnFullscreen.title = this.isFullscreen ? '退出全屏' : '全屏';
         }
+    }
+
+    _toggleMini() {
+        if (!this._container) return;
+        const isMini = this._container.classList.toggle('lp-mini');
+        const icon = this._btnMiniToggle?.querySelector('i');
+        if (icon) icon.className = isMini ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+        if (isMini) this._syncMiniCurrentLine();
+    }
+
+    _syncMiniCurrentLine() {
+        if (!this._miniCurrentLine) return;
+        const el = this._lineElements?.[this.activeLineIndex];
+        const text = el ? el.textContent.replace(/\u00A0/g, ' ').trim() : '';
+        this._miniCurrentLine.textContent = text || '-';
+        this._miniCurrentLine.title = text;
     }
 
     // ========== 关闭处理 ==========
@@ -880,6 +930,11 @@ export class LyricsPlayer {
             } else if (i < newActiveIndex) {
                 el.classList.add('played');
             }
+        }
+
+        // mini 模式下同步单行当前歌词
+        if (this._container?.classList.contains('lp-mini')) {
+            this._syncMiniCurrentLine();
         }
     }
 
