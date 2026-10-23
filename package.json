@@ -1,19 +1,19 @@
 {
   "name": "st-chatu8",
-  "version": "1.0.0",
-  "description": "**作者:** 从前跟你一样\r **版本:** 1.0.0",
+  "version": "3.1.0",
+  "description": "**作者:** 从前跟你一样\r **版本:** 3.1.0",
   "main": "index.js",
+  "type": "module",
   "scripts": {
+    "build": "node build.js",
     "test": "node tests/text-alignment.test.mjs && node tests/run-alignment-tests.mjs",
     "test:unit": "node tests/text-alignment.test.mjs",
-    "test:fixtures": "node tests/run-alignment-tests.mjs",
-    "obfuscate": "node obfuscate.js"
+    "test:fixtures": "node tests/run-alignment-tests.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "esbuild": "^0.28.1",
-    "javascript-obfuscator": "^4.1.1"
+    "esbuild": "^0.28.1"
   }
 }
