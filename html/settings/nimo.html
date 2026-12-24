@@ -1,8 +1,17 @@
 <div class="st-is-tab-content" id="st-is-tab-nimo">
 
     <!-- ─── 连接设置 ─────────────────────────────────────────── -->
-    <div class="st-is-settings-section">
-        <h3>MiMo-V2.5-TTS 连接设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="nimo_connection">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-plug"></i> MiMo-V2.5-TTS 连接设置</h3>
+                <span class="st-is-section-subtitle">多 Key 自动轮询 · 连接状态检测</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <p style="opacity:.75; margin-top:-6px;">
             通过小米 MiMo-V2.5-TTS（OpenAI 风格 chat/completions）合成语音。
         </p>
@@ -30,11 +39,21 @@
             </button>
             <span id="nimo_health_status" style="opacity:.75;">未检测</span>
         </div>
+        </div>
     </div>
 
     <!-- ─── 音色管理 ─────────────────────────────────────────── -->
-    <div class="st-is-settings-section">
-        <h3>音色管理</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="nimo_voice_management">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-microphone"></i> 音色管理</h3>
+                <span class="st-is-section-subtitle">预置音色 · 我的音色 · 音色复刻 · 音色描述</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
 
         <div class="st-is-field-col">
             <label>当前音色（用于人物 TTS / 测试合成）</label>
@@ -114,11 +133,21 @@
                 <button class="st-is-btn" id="nimo_custom_add"><i class="fa-solid fa-plus"></i> 添加</button>
             </div>
         </div>
+        </div>
     </div>
 
     <!-- ─── 朗读参数 ─────────────────────────────────────────── -->
-    <div class="st-is-settings-section">
-        <h3>朗读参数</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="nimo_reading_params">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-sliders"></i> 朗读参数</h3>
+                <span class="st-is-section-subtitle">输出格式 · 人物与旁白默认风格前缀</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
 
         <div class="st-is-field">
             <label for="nimo_format">输出格式</label>
@@ -143,11 +172,20 @@
             <input type="text" id="nimo_narration_style_prefix" class="st-is-text-input"
                 placeholder="例如：(温柔) / (磁性)">
         </div>
+        </div>
     </div>
 
     <!-- ─── 角色匹配设定 ─────────────────────────────────────── -->
-    <div class="st-is-settings-section">
-        <h4>音色与角色匹配设定（MiMo 专用）</h4>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="nimo_char_match">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h4 class="st-is-section-title"><i class="fa-solid fa-users"></i> 音色与角色匹配设定（MiMo 专用）</h4>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <p style="opacity:.75; margin-top:-6px;">
             当人物 TTS 引擎选择「MiMo」时，LLM 会用此处的规则把角色名匹配到音色。
         </p>
@@ -155,9 +193,25 @@
             <label for="nimo_char_match_profile_select">匹配设定</label>
             <div class="st-is-profile-controls">
                 <select id="nimo_char_match_profile_select" class="st-is-select"></select>
-                <button class="st-is-icon-btn" id="nimo_save_char_match_profile_button" title="保存"><i class="fa-solid fa-save"></i></button>
-                <button class="st-is-icon-btn" id="nimo_save_as_char_match_profile_button" title="另存为"><i class="fa-solid fa-floppy-disk"></i></button>
-                <button class="st-is-icon-btn danger" id="nimo_delete_char_match_profile_button" title="删除"><i class="fa-solid fa-trash"></i></button>
+                <div class="st-is-preset-box-wrapper">
+                    <button type="button" class="st-is-icon-btn st-is-preset-box-btn" title="预设操作收纳盒">
+                        <i class="fa-solid fa-table-cells"></i>
+                    </button>
+                    <div class="st-is-preset-box-dropdown">
+                        <div class="st-is-preset-box-header">
+                            <span class="st-is-preset-box-title"><i class="fa-solid fa-box-archive"></i> 匹配预设操作</span>
+                            <button type="button" class="st-is-preset-box-close" title="关闭">&times;</button>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">预设管理</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="nimo_save_char_match_profile_button" title="保存"><i class="fa-solid fa-save"></i><span>保存</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="nimo_save_as_char_match_profile_button" title="另存为"><i class="fa-solid fa-floppy-disk"></i><span>另存为</span></button>
+                                <button type="button" class="st-is-preset-box-item danger" id="nimo_delete_char_match_profile_button" title="删除"><i class="fa-solid fa-trash"></i><span>删除</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="st-is-field-col">
@@ -165,11 +219,21 @@
             <textarea id="nimo_char_match_rules_editor" class="st-is-textarea" rows="5"
                 placeholder="使用自然语言描述音色昵称与角色名的匹配关系"></textarea>
         </div>
+        </div>
     </div>
 
     <!-- ─── 测试工具 ─────────────────────────────────────────── -->
-    <div class="st-is-settings-section">
-        <h4>测试工具</h4>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="nimo_test_tools">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h4 class="st-is-section-title"><i class="fa-solid fa-flask"></i> 测试工具</h4>
+                <span class="st-is-section-subtitle">快捷风格标签 · 试听合成</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
 
         <div class="st-is-field-col">
             <label for="nimo_test_text">测试文本</label>
@@ -206,6 +270,7 @@
         <div class="st-is-field-col">
             <label>测试结果</label>
             <audio id="nimo_test_audio" controls style="width:100%; display:none;"></audio>
+        </div>
         </div>
     </div>
 </div>

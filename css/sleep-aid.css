@@ -1,20 +1,21 @@
-/* 助眠中心专用样式 — 颜色全部继承主题变量 */
+/* 疗愈中心专用样式 — 颜色全部继承插件主题变量 */
 
 #st-is-tab-sleep-aid .sa-intro h3 {
     border-bottom: none;
     padding-bottom: 4px;
+    margin-bottom: 4px;
 }
 
 #st-is-tab-sleep-aid .sa-hint {
     color: var(--st-is-text-secondary);
     font-size: 0.9rem;
-    line-height: 1.6;
+    line-height: 1.65;
     margin: 0 0 12px 0;
-    opacity: 0.85;
+    opacity: 0.88;
 }
 
 #st-is-tab-sleep-aid .sa-hint-inline {
-    margin: -4px 0 8px 0;
+    margin: -4px 0 10px 0;
     font-size: 0.85rem;
 }
 
@@ -23,7 +24,7 @@
     display: inline-block;
     padding: 2px 8px;
     margin-left: 8px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     border-radius: 999px;
     vertical-align: middle;
     font-weight: normal;
@@ -38,6 +39,1444 @@
     background: var(--st-is-bg-tertiary);
     color: var(--st-is-text-secondary);
     border: 1px solid var(--st-is-border-color);
+}
+
+/* ========================================================================= */
+/* 首次引导向导 & 单页建档问卷样式                                             */
+/* ========================================================================= */
+
+#st-is-tab-sleep-aid .sa-onboarding-view {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+#st-is-tab-sleep-aid .sa-wizard-card {
+    padding: 24px 26px;
+    animation: saFadeIn 0.24s ease;
+}
+
+@keyframes saFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#st-is-tab-sleep-aid .sa-hero {
+    text-align: center;
+    padding: 8px 12px 20px;
+    border-bottom: 1px dashed var(--st-is-border-color);
+    margin-bottom: 20px;
+}
+
+#st-is-tab-sleep-aid .sa-hero-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: var(--st-is-bg-tertiary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-accent-primary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-hero-title {
+    margin: 0 0 10px 0;
+    font-size: 1.5rem;
+    color: var(--st-is-text-primary);
+    border-bottom: none;
+}
+
+#st-is-tab-sleep-aid .sa-hero-desc {
+    margin: 0 auto;
+    max-width: 700px;
+    color: var(--st-is-text-secondary);
+    font-size: 0.94rem;
+    line-height: 1.75;
+}
+
+#st-is-tab-sleep-aid .sa-evidence-header h4 {
+    margin: 0 0 8px 0;
+    font-size: 1.04rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 14px 0 18px;
+}
+
+#st-is-tab-sleep-aid .sa-evidence-card {
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    border-radius: 10px;
+    padding: 15px 16px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-evidence-card:hover {
+    border-color: var(--st-is-accent-primary);
+    transform: translateY(-1px);
+}
+
+#st-is-tab-sleep-aid .sa-evidence-tag {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--st-is-accent-primary);
+    background: var(--st-is-bg-tertiary);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+}
+
+#st-is-tab-sleep-aid .sa-evidence-card h5 {
+    margin: 0 0 6px 0;
+    font-size: 0.98rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-evidence-card p {
+    margin: 0;
+    font-size: 0.87rem;
+    line-height: 1.65;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-expectation-box {
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: var(--st-is-bg-tertiary);
+    border-left: 3px solid var(--st-is-accent-primary);
+    font-size: 0.89rem;
+    line-height: 1.68;
+    color: var(--st-is-text-primary);
+    margin-bottom: 20px;
+}
+
+/* 知情同意与安全边界卡片 */
+#st-is-tab-sleep-aid .sa-consent-header h3 {
+    margin: 0 0 8px 0;
+    border-bottom: none;
+}
+
+#st-is-tab-sleep-aid .sa-notice-card {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    margin-bottom: 14px;
+}
+
+#st-is-tab-sleep-aid .sa-notice-card h4 {
+    margin: 0 0 8px 0;
+    font-size: 0.97rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-notice-card p {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.7;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-notice-info {
+    border-left: 4px solid var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-notice-danger {
+    border-left: 4px solid var(--st-is-danger-primary);
+    background: color-mix(in srgb, var(--st-is-danger-primary) 6%, var(--st-is-bg-primary));
+}
+
+#st-is-tab-sleep-aid .sa-notice-warn {
+    border-left: 4px solid var(--st-is-accent-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-notice-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.89rem;
+    line-height: 1.75;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-notice-list li {
+    margin-bottom: 4px;
+}
+
+#st-is-tab-sleep-aid .sa-consent-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0 20px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1px dashed var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-consent-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-consent-check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-btn-soft-danger {
+    background: transparent;
+    border: 1px solid var(--st-is-danger-primary);
+    color: var(--st-is-danger-primary);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+#st-is-tab-sleep-aid .sa-btn-soft-danger:hover {
+    background: var(--st-is-danger-primary);
+    color: var(--st-is-danger-text, #ffffff);
+}
+
+/* 软着陆关怀页 */
+#st-is-tab-sleep-aid .sa-crisis-header h3 {
+    margin: 0 0 10px 0;
+    border-bottom: none;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-header p,
+#st-is-tab-sleep-aid .sa-crisis-grounding p {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.75;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-resources,
+#st-is-tab-sleep-aid .sa-crisis-grounding {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-resources {
+    border-left: 4px solid var(--st-is-danger-primary);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-grounding {
+    border-left: 4px solid var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-resources h4,
+#st-is-tab-sleep-aid .sa-crisis-grounding h4 {
+    margin: 0 0 8px 0;
+    font-size: 0.98rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-crisis-resources ul {
+    margin: 0;
+    padding-left: 18px;
+    line-height: 1.8;
+    font-size: 0.91rem;
+    color: var(--st-is-text-primary);
+}
+
+/* 单页问卷进度条与单题舞台 */
+#st-is-tab-sleep-aid .sa-intake-topbar {
+    margin-bottom: 20px;
+}
+
+#st-is-tab-sleep-aid .sa-intake-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+#st-is-tab-sleep-aid .sa-intake-step-label {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-privacy-pill {
+    font-size: 0.8rem;
+    color: var(--st-is-text-secondary);
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+#st-is-tab-sleep-aid .sa-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--st-is-bg-tertiary);
+    overflow: hidden;
+}
+
+#st-is-tab-sleep-aid .sa-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--st-is-accent-primary);
+    transition: width 0.25s ease;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-stage {
+    min-height: 290px;
+    padding: 6px 2px 16px;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-page {
+    animation: saFadeIn 0.22s ease;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-kicker {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--st-is-accent-primary);
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-question {
+    margin: 0 0 8px 0;
+    font-size: 1.18rem;
+    line-height: 1.45;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-quiz-sub {
+    margin: 0 0 18px 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-quiz-options-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-option-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    text-align: left;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1.5px solid var(--st-is-border-color);
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-option-card:hover {
+    border-color: var(--st-is-accent-secondary);
+    background: var(--st-is-bg-tertiary);
+}
+
+#st-is-tab-sleep-aid .sa-quiz-option-card.is-selected {
+    border-color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 13%, var(--st-is-bg-primary));
+    box-shadow: 0 0 0 1px var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-quiz-option-card.sa-option-guard {
+    border-style: dashed;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-option-card.sa-option-guard.is-selected {
+    border-style: solid;
+}
+
+#st-is-tab-sleep-aid .sa-option-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-option-desc {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--st-is-text-secondary);
+}
+
+/* 向导底部按钮条 */
+#st-is-tab-sleep-aid .sa-wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-wizard-next-btn {
+    margin-left: auto;
+    padding: 10px 22px;
+    font-weight: 600;
+}
+
+#st-is-tab-sleep-aid .sa-wizard-next-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#st-is-tab-sleep-aid .sa-quiz-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+#st-is-tab-sleep-aid .sa-btn-ghost {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--st-is-text-secondary);
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+#st-is-tab-sleep-aid .sa-btn-ghost:hover {
+    color: var(--st-is-text-primary);
+    text-decoration: underline;
+}
+
+/* 档案完成摘要页 */
+#st-is-tab-sleep-aid .sa-complete-hero {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+#st-is-tab-sleep-aid .sa-complete-icon {
+    font-size: 2.2rem;
+    margin-bottom: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-complete-hero h3 {
+    margin: 0 0 8px 0;
+    border-bottom: none;
+}
+
+#st-is-tab-sleep-aid .sa-profile-summary-box {
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    line-height: 1.8;
+    font-size: 0.92rem;
+    color: var(--st-is-text-primary);
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+}
+
+#st-is-tab-sleep-aid .sa-guardrail-summary,
+#st-is-tab-sleep-aid .sa-active-guardrails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-guardrail-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--st-is-accent-primary) 14%, var(--st-is-bg-primary));
+    border: 1px solid var(--st-is-accent-primary);
+    color: var(--st-is-text-primary);
+}
+
+/* ========================================================================= */
+/* 疗愈中心主工作台样式                                                       */
+/* ========================================================================= */
+
+#st-is-tab-sleep-aid .sa-main-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+#st-is-tab-sleep-aid .sa-header-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#st-is-tab-sleep-aid .sa-btn-sm {
+    padding: 6px 11px;
+    font-size: 0.84rem;
+}
+
+#st-is-tab-sleep-aid .sa-welcome-line {
+    margin-bottom: 4px;
+}
+
+/* 开局前 30 秒准备仪式横幅 */
+#st-is-tab-sleep-aid .sa-prep-banner {
+    background: color-mix(in srgb, var(--st-is-accent-primary) 6%, var(--st-is-bg-secondary));
+    border: 1px solid color-mix(in srgb, var(--st-is-accent-primary) 30%, var(--st-is-border-color));
+}
+
+#st-is-tab-sleep-aid .sa-prep-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-prep-note {
+    font-weight: 400;
+    font-size: 0.82rem;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-prep-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#st-is-tab-sleep-aid .sa-prep-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-prep-emoji {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+}
+
+#st-is-tab-sleep-aid .sa-prep-item strong {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--st-is-text-primary);
+    margin-bottom: 2px;
+}
+
+#st-is-tab-sleep-aid .sa-prep-item p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--st-is-text-secondary);
+}
+
+/* 一级大分类 + 二级疗愈功能渐进结构 */
+#st-is-tab-sleep-aid .sa-goal-step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-goal-step-header .sa-label {
+    margin-bottom: 0;
+}
+
+#st-is-tab-sleep-aid .sa-selected-goal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--st-is-accent-primary) 16%, var(--st-is-bg-primary));
+    border: 1px solid var(--st-is-accent-primary);
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+#st-is-tab-sleep-aid .sa-category-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 11px;
+    border: 1.5px solid var(--st-is-border-color);
+    background: var(--st-is-bg-primary);
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-category-card:hover {
+    border-color: var(--st-is-accent-secondary);
+    background: var(--st-is-bg-tertiary);
+    transform: translateY(-1px);
+}
+
+#st-is-tab-sleep-aid .sa-category-card.is-active {
+    border-color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 11%, var(--st-is-bg-primary));
+    box-shadow: 0 0 0 1px var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-category-card-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#st-is-tab-sleep-aid .sa-category-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--st-is-text-primary);
+    line-height: 1.35;
+}
+
+#st-is-tab-sleep-aid .sa-category-count {
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--st-is-bg-tertiary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-category-card.is-active .sa-category-count {
+    background: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-highlight);
+}
+
+#st-is-tab-sleep-aid .sa-category-summary {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.6;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-category-tags {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--st-is-accent-primary);
+    opacity: 0.92;
+}
+
+/* 大分类详细导读说明卡 */
+#st-is-tab-sleep-aid .sa-category-detail-box {
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: var(--st-is-bg-tertiary);
+    border-left: 4px solid var(--st-is-accent-primary);
+    margin-bottom: 14px;
+    animation: saFadeIn 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-category-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-category-detail-head h4 {
+    margin: 0;
+    font-size: 0.96rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-category-detail-badge {
+    font-size: 0.76rem;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-category-detail-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.68;
+    color: var(--st-is-text-primary);
+}
+
+/* 二级疗愈功能选择网格 */
+#st-is-tab-sleep-aid .sa-subgoal-wrapper {
+    padding: 14px 15px;
+    border-radius: 10px;
+    background: var(--st-is-bg-primary);
+    border: 1px dashed var(--st-is-border-color);
+    animation: saFadeIn 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-subgoal-label {
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: var(--st-is-text-secondary);
+    margin-bottom: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-goal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-goal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    text-align: left;
+    padding: 13px 15px;
+    border-radius: 10px;
+    border: 1.5px solid var(--st-is-border-color);
+    background: var(--st-is-bg-secondary);
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+#st-is-tab-sleep-aid .sa-goal-card:hover {
+    border-color: var(--st-is-accent-secondary);
+    background: var(--st-is-bg-tertiary);
+}
+
+#st-is-tab-sleep-aid .sa-goal-card.is-selected {
+    background: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-highlight);
+}
+
+#st-is-tab-sleep-aid .sa-goal-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#st-is-tab-sleep-aid .sa-goal-desc {
+    font-size: 0.81rem;
+    opacity: 0.86;
+    line-height: 1.52;
+}
+
+#st-is-tab-sleep-aid .sa-goal-tech-tag {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--st-is-bg-primary);
+    color: var(--st-is-text-secondary);
+    border: 1px solid var(--st-is-border-color);
+    line-height: 1.4;
+}
+
+#st-is-tab-sleep-aid .sa-goal-card.is-selected .sa-goal-desc {
+    color: var(--st-is-text-highlight);
+    opacity: 0.95;
+}
+
+#st-is-tab-sleep-aid .sa-goal-card.is-selected .sa-goal-tech-tag {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: var(--st-is-text-highlight);
+}
+
+/* 场景核心起效原理与医学安全边界面板 */
+#st-is-tab-sleep-aid .sa-clinical-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+    animation: saFadeIn 0.22s ease;
+}
+
+#st-is-tab-sleep-aid .sa-clinical-col {
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-clinical-mechanism {
+    border-left: 3px solid var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-clinical-boundary {
+    border-left: 3px solid var(--st-is-danger-primary);
+    background: color-mix(in srgb, var(--st-is-danger-primary) 5%, var(--st-is-bg-primary));
+}
+
+#st-is-tab-sleep-aid .sa-clinical-col strong {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-clinical-col p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.62;
+    color: var(--st-is-text-secondary);
+}
+
+/* ========================================================================= */
+/* 1B. 三阶段疗愈方式卡片选择与五段式流水线预览                                 */
+/* ========================================================================= */
+#st-is-tab-sleep-aid .sa-methods-field {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    margin-bottom: 20px;
+    animation: saFadeIn 0.22s ease;
+}
+
+#st-is-tab-sleep-aid .sa-methods-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+}
+
+#st-is-tab-sleep-aid .sa-methods-title-wrap {
+    flex: 1 1 320px;
+}
+
+#st-is-tab-sleep-aid .sa-methods-title-wrap .sa-label {
+    margin-bottom: 4px;
+}
+
+#st-is-tab-sleep-aid .sa-methods-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+#st-is-tab-sleep-aid .sa-methods-toolbar .sa-btn-sm.is-active {
+    background: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-highlight);
+}
+
+/* 五段式 / 三段式流水线预览框 */
+#st-is-tab-sleep-aid .sa-pipeline-box {
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--st-is-accent-primary) 7%, var(--st-is-bg-secondary));
+    border: 1px solid color-mix(in srgb, var(--st-is-accent-primary) 26%, var(--st-is-border-color));
+    margin-bottom: 13px;
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 9px;
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-strict-test-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    user-select: none;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--st-is-bg-primary);
+    border: 1px dashed var(--st-is-border-color);
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+#st-is-tab-sleep-aid .sa-strict-test-toggle:hover {
+    border-color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-strict-test-toggle.is-checked {
+    border-style: solid;
+    border-color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 14%, var(--st-is-bg-primary));
+    font-weight: 600;
+}
+
+#st-is-tab-sleep-aid .sa-strict-test-toggle input {
+    margin: 0;
+    accent-color: var(--st-is-accent-primary);
+    cursor: pointer;
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-step.is-fixed {
+    background: var(--st-is-bg-tertiary);
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-step.is-chosen {
+    border-color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 13%, var(--st-is-bg-primary));
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-step.is-empty {
+    border-style: dashed;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-step-num {
+    font-weight: 700;
+    color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-pipeline-arrow {
+    font-size: 0.78rem;
+    color: var(--st-is-text-secondary);
+    opacity: 0.75;
+    user-select: none;
+}
+
+/* 阶段筛选标签栏 */
+#st-is-tab-sleep-aid .sa-stage-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+}
+
+#st-is-tab-sleep-aid .sa-stage-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--st-is-border-color);
+    background: var(--st-is-bg-secondary);
+    color: var(--st-is-text-primary);
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+#st-is-tab-sleep-aid .sa-stage-tab:hover {
+    border-color: var(--st-is-accent-secondary);
+    background: var(--st-is-bg-tertiary);
+}
+
+#st-is-tab-sleep-aid .sa-stage-tab.is-active {
+    background: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-highlight);
+}
+
+#st-is-tab-sleep-aid .sa-stage-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--st-is-bg-primary);
+    color: var(--st-is-text-secondary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-stage-tab.is-active .sa-stage-tab-count {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: var(--st-is-text-highlight);
+}
+
+/* 三阶段卡片分组 */
+#st-is-tab-sleep-aid .sa-methods-stages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+#st-is-tab-sleep-aid .sa-method-stage {
+    padding: 13px 14px;
+    border-radius: 10px;
+    background: var(--st-is-bg-secondary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-method-stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+#st-is-tab-sleep-aid .sa-method-stage-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 9px;
+}
+
+#st-is-tab-sleep-aid .sa-method-stage-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--st-is-accent-primary) 16%, var(--st-is-bg-primary));
+    border: 1px solid color-mix(in srgb, var(--st-is-accent-primary) 45%, var(--st-is-border-color));
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-method-stage-title {
+    font-size: 0.9rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-method-stage-tip {
+    font-size: 0.78rem;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-method-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 9px;
+}
+
+#st-is-tab-sleep-aid .sa-method-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    text-align: left;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1.5px solid var(--st-is-border-color);
+    background: var(--st-is-bg-primary);
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+#st-is-tab-sleep-aid .sa-method-card:hover:not(.is-blocked) {
+    border-color: var(--st-is-accent-secondary);
+    background: var(--st-is-bg-tertiary);
+    transform: translateY(-1px);
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-recommended:not(.is-selected):not(.is-blocked) {
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 52%, var(--st-is-border-color));
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-selected {
+    background: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-highlight);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--st-is-accent-primary) 26%, transparent);
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-blocked {
+    opacity: 0.56;
+    border-style: dashed;
+    background: var(--st-is-bg-tertiary);
+    cursor: not-allowed;
+}
+
+#st-is-tab-sleep-aid .sa-method-card-top {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-method-card-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#st-is-tab-sleep-aid .sa-method-badges {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+#st-is-tab-sleep-aid .sa-method-subtag,
+#st-is-tab-sleep-aid .sa-method-rec-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+#st-is-tab-sleep-aid .sa-method-subtag {
+    background: var(--st-is-bg-secondary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-method-rec-badge {
+    background: color-mix(in srgb, var(--st-is-accent-primary) 18%, var(--st-is-bg-primary));
+    border: 1px solid color-mix(in srgb, var(--st-is-accent-primary) 50%, var(--st-is-border-color));
+    color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-selected .sa-method-subtag,
+#st-is-tab-sleep-aid .sa-method-card.is-selected .sa-method-rec-badge {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.36);
+    color: var(--st-is-text-highlight);
+}
+
+#st-is-tab-sleep-aid .sa-method-card-desc {
+    font-size: 0.79rem;
+    line-height: 1.5;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-selected .sa-method-card-desc {
+    color: var(--st-is-text-highlight);
+    opacity: 0.94;
+}
+
+#st-is-tab-sleep-aid .sa-method-card-meta {
+    margin-top: auto;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--st-is-bg-secondary);
+    border: 1px solid var(--st-is-border-color);
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-method-card.is-selected .sa-method-card-meta {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: var(--st-is-text-highlight);
+}
+
+#st-is-tab-sleep-aid .sa-method-card-guard {
+    width: 100%;
+    margin-top: 2px;
+    font-size: 0.73rem;
+    line-height: 1.45;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--st-is-danger-primary) 10%, var(--st-is-bg-primary));
+    border: 1px solid color-mix(in srgb, var(--st-is-danger-primary) 38%, var(--st-is-border-color));
+    color: var(--st-is-danger-primary);
+}
+
+#st-is-tab-sleep-aid .sa-methods-more-hint {
+    margin-top: 9px;
+    font-size: 0.78rem;
+    color: var(--st-is-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-methods-inline-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--st-is-accent-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* 用户主诉区（原动态心情联动区升级） */
+#st-is-tab-sleep-aid .sa-field.sa-dynamic-mood-field,
+#st-is-tab-sleep-aid .sa-field.sa-chief-complaint-field {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    margin-bottom: 20px;
+}
+
+#st-is-tab-sleep-aid .sa-counselor-tip {
+    color: var(--st-is-accent-primary);
+    opacity: 0.95;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-header .sa-label {
+    margin-bottom: 4px;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-guide-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 4px 0 12px 0;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-guide-item {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--st-is-text-secondary);
+    background: var(--st-is-bg-tertiary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-complaint-editor-wrap {
+    margin-top: 2px;
+}
+
+#st-is-tab-sleep-aid .sa-chief-complaint-textarea {
+    min-height: 122px;
+    padding: 12px 14px;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    border-radius: 10px;
+    border: 1.5px solid var(--st-is-input-border);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-chief-complaint-textarea::placeholder {
+    color: var(--st-is-text-secondary);
+    opacity: 0.72;
+}
+
+#st-is-tab-sleep-aid .sa-chief-complaint-textarea:focus {
+    outline: none;
+    border-color: var(--st-is-accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-is-accent-primary) 16%, transparent);
+}
+
+#st-is-tab-sleep-aid .sa-complaint-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-complaint-footer-hint {
+    opacity: 0.85;
+    line-height: 1.45;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-clear-btn {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--st-is-border-color);
+    background: transparent;
+    color: var(--st-is-text-secondary);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-clear-btn:hover {
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-accent-primary);
+    background: var(--st-is-bg-tertiary);
+}
+
+#st-is-tab-sleep-aid .sa-complaint-counter {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.82;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-examples-wrap {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-complaint-examples-label {
+    font-size: 0.82rem;
+    color: var(--st-is-text-secondary);
+    margin-bottom: 8px;
+    opacity: 0.9;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-examples-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 8px;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-example-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px dashed var(--st-is-border-color);
+    background: var(--st-is-bg-secondary, var(--st-is-bg-tertiary));
+    color: var(--st-is-text-secondary);
+    font-size: 0.83rem;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+}
+
+#st-is-tab-sleep-aid .sa-complaint-example-btn:hover {
+    border-style: solid;
+    border-color: var(--st-is-accent-primary);
+    color: var(--st-is-text-primary);
+    background: var(--st-is-bg-tertiary);
+    transform: translateY(-1px);
+}
+
+#st-is-tab-sleep-aid .sa-route-hint {
+    margin: 8px 0 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--st-is-bg-tertiary);
+    border-left: 3px solid var(--st-is-accent-primary);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-field-inline-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#st-is-tab-sleep-aid .sa-inline-col {
+    min-width: 0;
 }
 
 /* 字段块 */
@@ -56,7 +1495,7 @@
 #st-is-tab-sleep-aid .sa-label {
     display: block;
     color: var(--st-is-text-primary);
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 600;
     margin-bottom: 10px;
 }
@@ -71,25 +1510,25 @@
 }
 
 /* Pill (单选风格 - 较大、突出) */
-#st-is-tab-sleep-aid .sa-pill {
-    padding: 8px 16px;
+#st-is-tab-sleep-aid .sa-pill:not(.sa-goal-card) {
+    padding: 8px 15px;
     background: transparent;
     border: 1.5px solid var(--st-is-border-color);
     border-radius: 999px;
     color: var(--st-is-text-primary);
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     cursor: pointer;
     transition: all 0.18s ease;
     user-select: none;
     line-height: 1.3;
 }
 
-#st-is-tab-sleep-aid .sa-pill:hover {
+#st-is-tab-sleep-aid .sa-pill:not(.sa-goal-card):hover {
     border-color: var(--st-is-accent-secondary);
     background: var(--st-is-bg-tertiary);
 }
 
-#st-is-tab-sleep-aid .sa-pill.is-selected {
+#st-is-tab-sleep-aid .sa-pill:not(.sa-goal-card).is-selected {
     background: var(--st-is-accent-primary);
     border-color: var(--st-is-accent-primary);
     color: var(--st-is-text-highlight);
@@ -103,11 +1542,11 @@
     border: 1px solid var(--st-is-border-color);
     border-radius: 6px;
     color: var(--st-is-text-primary);
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     cursor: pointer;
     transition: all 0.18s ease;
     user-select: none;
-    line-height: 1.3;
+    line-height: 1.35;
 }
 
 #st-is-tab-sleep-aid .sa-chip:hover {
@@ -137,9 +1576,9 @@
     background: var(--st-is-input-bg);
     border: 1px solid var(--st-is-input-border);
     color: var(--st-is-input-text);
-    border-radius: 4px;
+    border-radius: 6px;
     padding: 8px 10px;
-    font-size: 0.95rem;
+    font-size: 0.93rem;
 }
 
 #st-is-tab-sleep-aid .sa-textarea {
@@ -152,6 +1591,25 @@
     margin-top: 10px;
 }
 
+#st-is-tab-sleep-aid .sa-anchor-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-anchor-label-row .sa-label {
+    margin-bottom: 0;
+}
+
+#st-is-tab-sleep-aid .sa-anchor-status-badge.is-saved {
+    color: var(--st-is-accent-primary);
+    border-color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 10%, var(--st-is-bg-tertiary));
+}
+
 /* 展开按钮 */
 #st-is-tab-sleep-aid .sa-expand-btn {
     background: transparent;
@@ -159,7 +1617,7 @@
     color: var(--st-is-accent-primary);
     cursor: pointer;
     padding: 4px 0;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     margin-top: 4px;
 }
 
@@ -176,30 +1634,10 @@
 
 #st-is-tab-sleep-aid .sa-narrator-title {
     margin: 0 0 8px 0;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--st-is-text-secondary);
     font-weight: 600;
     letter-spacing: 0.5px;
-}
-
-/* 折叠按钮 */
-#st-is-tab-sleep-aid .sa-collapse-btn {
-    background: transparent;
-    border: none;
-    color: var(--st-is-text-primary);
-    cursor: pointer;
-    padding: 0 6px 0 0;
-    font-size: 1rem;
-    vertical-align: middle;
-}
-
-#st-is-tab-sleep-aid .sa-collapse-icon {
-    display: inline-block;
-    transition: transform 0.2s ease;
-}
-
-#st-is-tab-sleep-aid .sa-collapse-btn.is-collapsed .sa-collapse-icon {
-    transform: rotate(0deg);
 }
 
 /* 操作区 */
@@ -370,9 +1808,443 @@
     line-height: 1.6;
 }
 
+#st-is-tab-sleep-aid .sa-audio-render-step {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-audio-step-header {
+    margin-bottom: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#st-is-tab-sleep-aid .sa-audio-quality-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-left: auto;
+}
+
+#st-is-tab-sleep-aid .sa-audio-hrtf-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--st-is-text-secondary);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+#st-is-tab-sleep-aid .sa-audio-hrtf-toggle input {
+    margin: 0;
+}
+
+#st-is-tab-sleep-aid .sa-audio-quality-label {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--st-is-text-secondary);
+    white-space: nowrap;
+}
+
+#st-is-tab-sleep-aid .sa-audio-quality-select {
+    min-width: 240px;
+    max-width: 100%;
+    font-size: 0.86rem;
+    padding: 5px 10px;
+}
+
+#st-is-tab-sleep-aid .sa-audio-render-actions {
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+#st-is-tab-sleep-aid .sa-audio-render-actions .sa-btn-generate {
+    margin-left: 0;
+}
+
+/* 疗愈中心独立音量参数面板 */
+#st-is-tab-sleep-aid .sa-volume-panel {
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: var(--st-is-bg-secondary);
+    border: 1px solid var(--st-is-border-color);
+    overflow: hidden;
+}
+
+#st-is-tab-sleep-aid .sa-volume-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--st-is-border-color);
+    background: var(--st-is-bg-primary);
+}
+
+#st-is-tab-sleep-aid .sa-volume-panel.is-collapsed .sa-volume-header {
+    border-bottom: none;
+}
+
+#st-is-tab-sleep-aid .sa-volume-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+#st-is-tab-sleep-aid .sa-volume-title {
+    font-weight: 600;
+    font-size: 0.94rem;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-volume-sub {
+    font-size: 0.8rem;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-volume-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#st-is-tab-sleep-aid .sa-volume-body {
+    padding: 12px 14px;
+}
+
+#st-is-tab-sleep-aid .sa-volume-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+}
+
+#st-is-tab-sleep-aid .sa-volume-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+#st-is-tab-sleep-aid .sa-volume-item.is-active-track {
+    border-color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-volume-item.is-unused-track {
+    opacity: 0.72;
+}
+
+#st-is-tab-sleep-aid .sa-volume-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#st-is-tab-sleep-aid .sa-volume-label-row label {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--st-is-text-primary);
+}
+
+#st-is-tab-sleep-aid .sa-volume-track-badge {
+    font-size: 0.74rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    color: var(--st-is-text-secondary);
+    background: var(--st-is-bg-secondary);
+    white-space: nowrap;
+}
+
+#st-is-tab-sleep-aid .sa-volume-track-badge:empty {
+    display: none;
+}
+
+#st-is-tab-sleep-aid .sa-volume-track-badge.is-always,
+#st-is-tab-sleep-aid .sa-volume-track-badge.is-present {
+    color: var(--st-is-accent-primary);
+    background: color-mix(in srgb, var(--st-is-accent-primary) 14%, transparent);
+    font-weight: 600;
+}
+
+#st-is-tab-sleep-aid .sa-volume-item .st-is-range-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#st-is-tab-sleep-aid .sa-volume-item .st-is-range-slider {
+    flex: 1;
+    min-width: 0;
+}
+
+#st-is-tab-sleep-aid .sa-volume-item .st-is-range-input {
+    width: 66px;
+    flex-shrink: 0;
+    text-align: center;
+}
+
+/* 试听调音按钮与实时试听状态栏 */
+#st-is-tab-sleep-aid .sa-btn-preview {
+    padding: 11px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 1px solid var(--st-is-accent-primary);
+    color: var(--st-is-accent-primary);
+}
+
+#st-is-tab-sleep-aid .sa-btn-preview:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#st-is-tab-sleep-aid .sa-btn-preview.is-playing {
+    background: var(--st-is-accent-primary);
+    color: var(--st-is-bg-primary, #fff);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-is-accent-primary) 26%, transparent);
+}
+
+#st-is-tab-sleep-aid .sa-btn-sfx-ping {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+}
+
+#st-is-tab-sleep-aid .sa-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--st-is-accent-primary) 10%, var(--st-is-bg-secondary));
+    border: 1px solid color-mix(in srgb, var(--st-is-accent-primary) 35%, var(--st-is-border-color));
+    font-size: 0.85rem;
+    color: var(--st-is-text-primary);
+    line-height: 1.5;
+}
+
+#st-is-tab-sleep-aid .sa-preview-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--st-is-accent-primary);
+    flex-shrink: 0;
+}
+
+#st-is-tab-sleep-aid .sa-preview-bar.is-playing .sa-preview-dot {
+    background: #3d9970;
+    animation: sa-preview-pulse 1.2s ease-in-out infinite;
+}
+
+#st-is-tab-sleep-aid .sa-preview-bar.is-loading .sa-preview-dot {
+    background: #c58b3b;
+    animation: sa-preview-pulse 0.8s ease-in-out infinite;
+}
+
+@keyframes sa-preview-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.45; }
+}
+
+#st-is-tab-sleep-aid .sa-preview-bar-text {
+    min-width: 0;
+    word-break: break-word;
+}
+
+/* 第三步：总进度条与实时运行日志 */
+#st-is-tab-sleep-aid .sa-render-progress-panel {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--st-is-bg-secondary);
+    border: 1px solid var(--st-is-border-color);
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 0.92em;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-label {
+    color: var(--st-is-text-primary);
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-elapsed {
+    color: var(--st-is-text-secondary);
+    font-size: 0.9em;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-percent {
+    color: var(--st-is-accent-primary);
+    font-weight: 700;
+    min-width: 38px;
+    text-align: right;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--st-is-bg-tertiary, rgba(128, 128, 128, 0.18));
+    overflow: hidden;
+    position: relative;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--st-is-accent-primary);
+    transition: width 0.25s ease, background-color 0.25s ease;
+    position: relative;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-running .sa-render-progress-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
+    animation: sa-progress-shimmer 1.4s infinite linear;
+}
+
+@keyframes sa-progress-shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-done .sa-render-progress-bar {
+    background: #3d9970;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-done .sa-render-progress-percent {
+    color: #3d9970;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-error .sa-render-progress-bar {
+    background: var(--st-is-danger-primary, #d9534f);
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-error .sa-render-progress-percent {
+    color: var(--st-is-danger-primary, #d9534f);
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-aborted .sa-render-progress-bar {
+    background: #c58b3b;
+}
+
+#st-is-tab-sleep-aid .sa-render-progress-panel.is-aborted .sa-render-progress-percent {
+    color: #c58b3b;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-box {
+    margin-top: 10px;
+    border-radius: 8px;
+    background: var(--st-is-bg-primary);
+    border: 1px solid var(--st-is-border-color);
+    overflow: hidden;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--st-is-border-color);
+    background: var(--st-is-bg-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-render-log-title {
+    font-size: 0.86em;
+    font-weight: 600;
+    color: var(--st-is-text-secondary);
+}
+
+#st-is-tab-sleep-aid .sa-render-log-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#st-is-tab-sleep-aid .sa-btn-xs {
+    padding: 2px 8px;
+    font-size: 0.8em;
+    line-height: 1.4;
+    min-height: 0;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-list {
+    max-height: 165px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.82em;
+    line-height: 1.55;
+    color: var(--st-is-text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    word-break: break-word;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-time {
+    color: var(--st-is-text-secondary);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-item.is-success .sa-render-log-msg {
+    color: #2e855e;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-item.is-warn .sa-render-log-msg {
+    color: #b87924;
+}
+
+#st-is-tab-sleep-aid .sa-render-log-item.is-error .sa-render-log-msg {
+    color: var(--st-is-danger-primary, #d9534f);
+    font-weight: 600;
+}
+
 #st-is-tab-sleep-aid .sa-audio-player {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 12px;
 }
 
 /* 预览区 */
@@ -392,20 +2264,55 @@
 #st-is-tab-sleep-aid .sa-preview-content {
     color: var(--st-is-text-primary);
     line-height: 1.8;
-    font-size: 0.95rem;
+    font-size: 0.93rem;
     white-space: pre-wrap;
 }
 
-/* 移动端 */
+/* 移动端适配 */
 @media (max-width: 768px) {
-    #st-is-tab-sleep-aid .sa-pill,
+    #st-is-tab-sleep-aid .sa-wizard-card {
+        padding: 16px 14px;
+    }
+
+    #st-is-tab-sleep-aid .sa-evidence-grid,
+    #st-is-tab-sleep-aid .sa-quiz-options-grid,
+    #st-is-tab-sleep-aid .sa-prep-grid,
+    #st-is-tab-sleep-aid .sa-category-grid,
+    #st-is-tab-sleep-aid .sa-clinical-panel,
+    #st-is-tab-sleep-aid .sa-goal-grid,
+    #st-is-tab-sleep-aid .sa-method-grid,
+    #st-is-tab-sleep-aid .sa-field-inline-pair {
+        grid-template-columns: 1fr;
+    }
+
+    #st-is-tab-sleep-aid .sa-methods-field {
+        padding: 13px 12px;
+    }
+
+    #st-is-tab-sleep-aid .sa-methods-toolbar {
+        width: 100%;
+    }
+
+    #st-is-tab-sleep-aid .sa-pill:not(.sa-goal-card),
     #st-is-tab-sleep-aid .sa-chip {
         padding: 8px 12px;
-        font-size: 0.88rem;
+        font-size: 0.87rem;
     }
 
     #st-is-tab-sleep-aid .sa-actions {
         justify-content: stretch;
+    }
+
+    #st-is-tab-sleep-aid .sa-wizard-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #st-is-tab-sleep-aid .sa-wizard-next-btn,
+    #st-is-tab-sleep-aid .sa-quiz-footer-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
     }
 
     #st-is-tab-sleep-aid .sa-result-header {
@@ -417,12 +2324,27 @@
         justify-content: flex-start;
     }
 
-    #st-is-tab-sleep-aid .sa-audio-grid {
+    #st-is-tab-sleep-aid .sa-audio-grid,
+    #st-is-tab-sleep-aid .sa-volume-grid {
         grid-template-columns: 1fr;
     }
 
-    #st-is-tab-sleep-aid .sa-audio-engine-select {
+    #st-is-tab-sleep-aid .sa-audio-render-actions {
+        justify-content: stretch;
+    }
+
+    #st-is-tab-sleep-aid .sa-btn-preview {
+        flex: 1 1 100%;
+    }
+
+    #st-is-tab-sleep-aid .sa-audio-engine-select,
+    #st-is-tab-sleep-aid .sa-audio-quality-select {
         min-width: 0;
+        width: 100%;
+    }
+
+    #st-is-tab-sleep-aid .sa-audio-quality-wrap {
+        margin-left: 0;
         width: 100%;
     }
 
@@ -433,5 +2355,16 @@
     #st-is-tab-sleep-aid .sa-btn-generate {
         flex: 1 1 100%;
         margin-left: 0;
+    }
+
+    #st-is-tab-sleep-aid .sa-complaint-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    #st-is-tab-sleep-aid .sa-complaint-footer-right {
+        width: 100%;
+        justify-content: flex-end;
     }
 }

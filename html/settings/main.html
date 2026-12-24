@@ -1,6 +1,15 @@
 <div class="st-is-tab-content active" id="st-is-tab-main">
-    <div class="st-is-settings-section">
-        <h3>主要设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="main_primary">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-sliders"></i> 主要设置</h3>
+                <span class="st-is-section-subtitle">插件总开关 · 阅读速度 · 歌词播放器模式</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="enable_plugin">启用插件</label>
             <div class="st-is-toggle">
@@ -22,9 +31,83 @@
                 <span class="st-is-slider"></span>
             </div>
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>辅助设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="main_channels">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-toggle-on"></i> 左侧渠道开关</h3>
+                <span class="st-is-section-subtitle">默认启用 Fish Audio 与 Edge TTS，开启后同步显示左侧菜单与引擎选项</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="st-is-grid" style="gap: 12px 24px;">
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_fish">🐟 Fish Audio</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_fish" data-channel="fish" type="checkbox" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_edge_tts">Edge TTS</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_edge_tts" data-channel="edge-tts" type="checkbox" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_tts">豆包 TTS</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_tts" data-channel="tts" type="checkbox" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_minimax">MiniMax</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_minimax" data-channel="minimax" type="checkbox" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_minimax_music">MiniMax 音乐</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_minimax_music" data-channel="minimax-music" type="checkbox" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_nimo">MiMo TTS</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_nimo" data-channel="nimo" type="checkbox" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_breeze">🌊 Breeze TTS</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_breeze" data-channel="breeze" type="checkbox" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="main_auxiliary">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-gears"></i> 辅助设置</h3>
+                <span class="st-is-section-subtitle">TTS 语音与旁白引擎 · 请求均衡 · 离线渲染</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="musicStartsWithParagraph">Music以段落开头</label>
             <div class="st-is-toggle">
@@ -43,6 +126,13 @@
             <label for="compatibility_edge" title="开启后，大于 600KB 的音频走 HTML5 <audio> 回退，规避移动端 decodeAudioData 对大 PCM 的限制。代价：回退音频不挂效果器/IR/空间化；iOS/WebKit 上 auto 自动震动可能失效。">兼容Edge（大文件 HTML5 回退）</label>
             <div class="st-is-toggle">
                 <input id="compatibility_edge" type="checkbox" />
+                <span class="st-is-slider"></span>
+            </div>
+        </div>
+        <div class="st-is-field">
+            <label for="mobile_low_power_spatial" title="所有设备生效。开启后将 3D 空间音频从 HRTF 卷积切换为轻量 equalpower（含响度补偿与温和双耳绕射，并跳过静态正前方默认语音的多余 3D 卷积），降低卡顿与杂音；关闭后使用完整 HRTF。">轻量 3D 音频（equalpower）</label>
+            <div class="st-is-toggle">
+                <input id="mobile_low_power_spatial" type="checkbox" />
                 <span class="st-is-slider"></span>
             </div>
         </div>
@@ -80,6 +170,8 @@
                 <option value="edge">Edge（微软语音）</option>
                 <option value="minimax">MiniMax（T2A v2）</option>
                 <option value="nimo">MiMo-V2.5-TTS（小米）</option>
+                <option value="breeze">Breeze（新一代拟真语音）</option>
+                <option value="fish">Fish Audio（S3 Pro / Drama 3）</option>
             </select>
         </div>
         <div class="st-is-field">
@@ -89,6 +181,8 @@
                 <option value="minimax">MiniMax（T2A v2）</option>
                 <option value="edge">Edge（微软语音）</option>
                 <option value="nimo">MiMo-V2.5-TTS（小米）</option>
+                <option value="breeze">Breeze（新一代拟真语音）</option>
+                <option value="fish">Fish Audio（S3 Pro / Drama 3）</option>
             </select>
         </div>
         <div class="st-is-field">
@@ -98,9 +192,19 @@
                 <option value="jiuguan">酒馆（服务端，跨设备）</option>
             </select>
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>语音优先设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_ducking">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-volume-low"></i> 语音优先设置</h3>
+                <span class="st-is-section-subtitle">说话时自动压低背景音乐</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="voiceDuckingEnabled">启用语音优先 (自动降低背景音乐)</label>
             <div class="st-is-toggle">
@@ -122,9 +226,19 @@
                 <input class="st-is-range-input" type="number" id="voiceDuckingFadeTime_value" data-for="voiceDuckingFadeTime" min="0" max="5" step="0.1" value="0.5">
             </div>
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>阅读高亮设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_highlight">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-highlighter"></i> 阅读高亮设置</h3>
+                <span class="st-is-section-subtitle">高亮底色 · 字体颜色 · 不透明度</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="highlightColor">高亮颜色</label>
             <input type="color" id="highlightColor" value="#007BFF" class="st-is-color-picker">
@@ -139,6 +253,7 @@
                 <input class="st-is-range-slider" type="range" id="highlightOpacity" min="0" max="1" step="0.1" value="0.4">
                 <input class="st-is-range-input" type="number" id="highlightOpacity_value" data-for="highlightOpacity" min="0" max="1" step="0.1" value="0.4">
             </div>
+        </div>
         </div>
     </div>
 </div>

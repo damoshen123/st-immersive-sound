@@ -1,0 +1,31 @@
+# 依赖与打包产物
+node_modules/
+dist/
+
+# 源码目录与非运行必需的开发/构建/文档文件（本分支仅发布打包后的根目录 index.js）
+utils/
+obfuscate.js
+package.json
+package-lock.json
+external_player_test.html
+external-player-api.md
+minimax语音接口.html
+声音复刻.js
+
+# 备份与临时文件
+*.bak
+*.tmp
+*.log
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 本地草稿、未引用文档与测试上下文导出
+code_artifact (1).md
+身体扫描许.md
+st_chatu8_test_context_*.json
+st_is_test_context_*.json

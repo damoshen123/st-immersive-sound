@@ -50,6 +50,34 @@
     gap: 10px;
 }
 
+#st-is-tab-effects-processor .section.st-is-collapsible-section {
+    border: 1px solid var(--st-is-border-color);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+}
+
+#st-is-tab-effects-processor .section.st-is-collapsible-section.is-collapsed {
+    padding: 13px 20px;
+}
+
+#st-is-tab-effects-processor .section.st-is-collapsible-section > .section-header {
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--st-is-border-color);
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+}
+
+#st-is-tab-effects-processor .section.st-is-collapsible-section.is-collapsed > .section-header {
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+#st-is-tab-effects-processor .section.st-is-collapsible-section.is-collapsed > .st-is-section-body {
+    display: none;
+}
+
 #st-is-tab-effects-processor .section-header h2 {
     font-size: 18px;
     color: var(--st-is-text-primary);

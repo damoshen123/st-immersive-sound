@@ -1,6 +1,15 @@
 <div class="st-is-tab-content" id="st-is-tab-3d-sound">
-    <div class="st-is-settings-section">
-        <h3>Music 3D 音效设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="sound3d_music">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-headphones"></i> Music 3D 音效设置</h3>
+                <span class="st-is-section-subtitle">背景音乐空间衰减与三维坐标</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="enable3dAudio_music">开启 Music 3D</label>
             <div class="st-is-toggle">
@@ -55,9 +64,19 @@
                 </div>
             </div>
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>Ambiance 3D 音效设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="sound3d_ambiance">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-wind"></i> Ambiance 3D 音效设置</h3>
+                <span class="st-is-section-subtitle">环境音空间衰减与三维坐标</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="enable3dAudio_ambiance">开启 Ambiance 3D</label>
             <div class="st-is-toggle">
@@ -111,6 +130,7 @@
                     <input class="st-is-range-input" type="number" id="ambiance_posZ_value" data-for="ambiance_posZ" min="-10" max="10" step="0.1" value="0">
                 </div>
             </div>
+        </div>
         </div>
     </div>
 </div>

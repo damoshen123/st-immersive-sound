@@ -30,6 +30,62 @@
     transition: border-radius 0.3s ease, width 0.3s ease, height 0.3s ease;
 }
 
+.st-is-lyrics-player.is-dragging-window {
+    will-change: left, top;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    cursor: move !important;
+}
+
+/* --- mini 小窗模式 ---
+ * 收起为「标题栏 + 进度条 + 功能按钮 + 单行当前歌词」，高度自适应。
+ * 关键点：overflow 必须放开，否则向下展开的音量面板会被容器裁剪。
+ * 相应的圆角补在首尾两段上，维持胶囊外观。
+ */
+.st-is-lyrics-player.lp-mini {
+    width: 380px;
+    height: auto;
+    max-height: 90vh;
+    overflow: visible;
+}
+
+@media (max-width: 767px), (max-height: 600px) {
+    .st-is-lyrics-player.lp-mini {
+        width: 92vw;
+    }
+}
+
+/* mini 下隐藏不需要的部分 */
+.st-is-lyrics-player.lp-mini .st-is-lyrics-content,
+.st-is-lyrics-player.lp-mini .st-is-lyrics-time,
+.st-is-lyrics-player.lp-mini .lp-fullscreen-btn {
+    display: none;
+}
+
+/* 默认非 mini 模式（展开大窗/全屏）：单行歌词必须隐藏，严禁遮挡滚动歌词 */
+.lp-mini-current-line {
+    display: none !important;
+    flex-shrink: 0;
+    min-height: 20px;
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--lp-titlebar-text, #fff);
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    opacity: 0.95;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: move;
+}
+
+/* 仅在 mini 小窗模式且非全屏时显示单行歌词 */
+.st-is-lyrics-player.lp-mini:not(.fullscreen) .lp-mini-current-line {
+    display: block !important;
+}
+
 /* 全屏模式 */
 .st-is-lyrics-player.fullscreen {
     top: 0 !important;
@@ -42,6 +98,14 @@
     border-radius: 0 !important;
     border: none !important;
     margin: 0 !important;
+}
+
+.st-is-lyrics-player.fullscreen .lp-mini-current-line {
+    display: none !important;
+}
+
+.st-is-lyrics-player.fullscreen .st-is-lyrics-content {
+    display: block !important;
 }
 
 /* --- 标题栏 --- */
@@ -128,6 +192,15 @@
     width: 0%;
     transition: width 0.1s linear;
     pointer-events: none;
+}
+
+.st-is-lyrics-progress-track.is-dragging .st-is-lyrics-progress-fill,
+.st-is-lyrics-progress-track.is-dragging .st-is-lyrics-progress-thumb {
+    transition: none !important;
+}
+
+.st-is-lyrics-progress-track.is-dragging {
+    cursor: grabbing !important;
 }
 
 .st-is-lyrics-progress-thumb {

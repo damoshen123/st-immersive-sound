@@ -1,7 +1,16 @@
 <div class="st-is-tab-content" id="st-is-tab-minimax-music">
 
-    <div class="st-is-settings-section">
-        <h3>MiniMax 音乐生成</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="minimax_music_main">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-music"></i> MiniMax 音乐生成</h3>
+                <span class="st-is-section-subtitle">文生歌曲 · 纯音乐 · AI 写词 · 翻唱</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <p style="opacity:.75; margin-top:-6px;">
             通过风格描述 prompt 与歌词 lyrics 生成音乐，复用「MiniMax」设置页的连接配置。<strong>本工具不持久化生成结果</strong>。
         </p>
@@ -104,11 +113,17 @@
                 <button class="st-is-btn-tag minimax-music-tag" data-tag="[Outro]\n" title="尾奏 Outro">🏁 尾奏 / Outro</button>
             </div>
 
-            <details style="margin-top:10px; background:rgba(102,126,234,.06); border-left:3px solid #667eea; border-radius:6px; padding:8px 12px;">
-                <summary style="cursor:pointer; font-weight:600; user-select:none;">
-                    📖 歌词结构教程：14 种段落标签的含义与使用时机
-                </summary>
-                <div style="margin-top:10px; font-size:13px; line-height:1.7;">
+            <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="minimax_music_lyrics_guide">
+                <div class="st-is-section-header">
+                    <div class="st-is-section-header-main">
+                        <span class="st-is-section-title">📖 歌词结构教程：14 种段落标签的含义与使用时机</span>
+                    </div>
+                    <div class="st-is-section-actions">
+                        <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                    </div>
+                </div>
+                <div class="st-is-section-body">
+                <div style="font-size:13px; line-height:1.7;">
                     <p style="opacity:.8; margin:4px 0 10px;">
                         在歌词最前面用 <code>[标签]</code> 单独占一行，告诉模型"接下来这一段是什么类型"。
                         模型会据此调整旋律走向、配器密度、能量曲线。
@@ -205,12 +220,23 @@
                         <li>风格描述（上方 prompt）决定"曲风"，段落标签决定"结构"，两者配合才能稳定出货。</li>
                     </ul>
                 </div>
-            </details>
+                </div>
+            </div>
+        </div>
         </div>
     </div>
 
-    <div class="st-is-settings-section">
-        <h4>音频参数</h4>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="minimax_music_audio_params">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h4 class="st-is-section-title"><i class="fa-solid fa-sliders"></i> 音频参数</h4>
+                <span class="st-is-section-subtitle">输出格式 · 采样率 · 比特率</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="minimax_music_format">格式</label>
             <select id="minimax_music_format" class="st-is-select">
@@ -235,6 +261,7 @@
                 <option value="64000">64 kbps</option>
                 <option value="32000">32 kbps</option>
             </select>
+        </div>
         </div>
     </div>
 

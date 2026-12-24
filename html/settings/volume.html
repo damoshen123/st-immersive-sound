@@ -1,6 +1,15 @@
 <div class="st-is-tab-content" id="st-is-tab-volume">
-    <div class="st-is-settings-section">
-        <h3>音量设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="volume_main">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-volume-high"></i> 音量设置</h3>
+                <span class="st-is-section-subtitle">整体及各音轨独立增益调节</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-grid">
             <div class="st-is-field">
                 <label for="masterVolume">整体音量</label>
@@ -38,16 +47,33 @@
                 </div>
             </div>
             <div class="st-is-field">
-                <label for="voiceVolume">VOICE 音量</label>
+                <label for="voiceVolume">说话音量 (VOICE)</label>
                 <div class="st-is-range-container">
                     <input class="st-is-range-slider" type="range" id="voiceVolume" min="0" max="2" step="0.01" value="1">
                     <input class="st-is-range-input" type="number" id="voiceVolume_value" data-for="voiceVolume" min="0" max="2" step="0.01" value="1">
                 </div>
             </div>
+            <div class="st-is-field">
+                <label for="narrationVolume">旁白音量 (Narration)</label>
+                <div class="st-is-range-container">
+                    <input class="st-is-range-slider" type="range" id="narrationVolume" min="0" max="2" step="0.01" value="1">
+                    <input class="st-is-range-input" type="number" id="narrationVolume_value" data-for="narrationVolume" min="0" max="2" step="0.01" value="1">
+                </div>
+            </div>
+        </div>
         </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>淡入淡出设置 (秒)</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="volume_fade">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-wave-square"></i> 淡入淡出设置 (秒)</h3>
+                <span class="st-is-section-subtitle">Music · Ambiance · SFX · VOICE 过渡时长</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-grid">
             <div class="st-is-field">
                 <label for="musicFadeIn">Music 淡入</label>
@@ -119,6 +145,7 @@
                     <input class="st-is-range-input" type="number" id="voiceFadeOut_value" data-for="voiceFadeOut" min="0" max="5" step="0.1" value="0.1">
                 </div>
             </div>
+        </div>
         </div>
     </div>
 </div>

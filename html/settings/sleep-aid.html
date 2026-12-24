@@ -1,489 +1,1443 @@
 <div class="st-is-tab-content" id="st-is-tab-sleep-aid">
 
-    <!-- 页面顶部介绍 -->
-    <div class="st-is-settings-section sa-intro">
-        <h3>🌙 助眠中心</h3>
-        <p class="sa-hint">
-            告诉我此刻的你想要什么，我会为你生成一段专属的助眠引导。<br>
-            点选即可，不想写字也没关系——所有需要打字的地方都是可选的。
-        </p>
-    </div>
+    <!-- ========================================================================= -->
+    <!-- 视图一：首次引导、科学背书、知情同意与单页建档问卷                            -->
+    <!-- ========================================================================= -->
+    <div id="sa-onboarding-view" class="sa-onboarding-view" hidden>
 
-    <!-- ───────────────────────── 第一层：核心选择 ───────────────────────── -->
-    <div class="st-is-settings-section sa-layer sa-layer-1" data-layer="1">
-        <h3>第一层 · 核心选择 <span class="sa-required-badge">必填</span></h3>
-        <p class="sa-hint">这几个选择决定了整段引导的方向。</p>
-
-        <!-- 当下状态 -->
-        <div class="sa-field">
-            <label class="sa-label">当下状态</label>
-            <div class="sa-pill-group" data-field="currentState" data-mode="single">
-                <button type="button" class="sa-pill" data-value="racing_thoughts">思绪停不下来</button>
-                <button type="button" class="sa-pill" data-value="tired_awake">身体很累但睡不着</button>
-                <button type="button" class="sa-pill" data-value="low_mood">情绪低落</button>
-                <button type="button" class="sa-pill" data-value="anxious">莫名焦虑</button>
-                <button type="button" class="sa-pill" data-value="just_relax">单纯想放松</button>
-                <button type="button" class="sa-pill" data-value="irritable">烦躁易怒</button>
-                <button type="button" class="sa-pill" data-value="empty">空虚发呆</button>
-                <button type="button" class="sa-pill" data-value="tense">紧绷难松</button>
-            </div>
-        </div>
-
-        <!-- 想去的场景 -->
-        <div class="sa-field">
-            <label class="sa-label">想去的场景</label>
-            <div class="sa-pill-group" data-field="scene" data-mode="single">
-                <button type="button" class="sa-pill" data-value="forest">🌲 森林</button>
-                <button type="button" class="sa-pill" data-value="ocean">🌊 海边</button>
-                <button type="button" class="sa-pill" data-value="snowy_cabin">❄️ 雪夜小屋</button>
-                <button type="button" class="sa-pill" data-value="space">🌌 宇宙飘浮</button>
-                <button type="button" class="sa-pill" data-value="childhood_room">🏠 童年房间</button>
-                <button type="button" class="sa-pill" data-value="mountain_stream">⛰️ 山间溪流</button>
-                <button type="button" class="sa-pill" data-value="quiet_temple">🛕 安静寺院</button>
-                <button type="button" class="sa-pill" data-value="rainy_window">🌧️ 雨夜窗边</button>
-                <button type="button" class="sa-pill" data-value="fireplace">🔥 壁炉旁</button>
-                <button type="button" class="sa-pill" data-value="clouds">☁️ 云端漂浮</button>
-                <button type="button" class="sa-pill" data-value="custom" data-expand="scene-custom">✏️ 自定义</button>
-            </div>
-            <div class="sa-sub-input" id="scene-custom" hidden>
-                <input type="text" class="st-is-text-input sa-input" data-field="sceneCustom"
-                    placeholder="描述一个你想去的地方……" maxlength="50">
-            </div>
-        </div>
-
-        <!-- 讲述人是谁 -->
-        <div class="sa-field">
-            <label class="sa-label">讲述人是谁</label>
-            <p class="sa-hint sa-hint-inline">不同身份会带来不同的语气和距离感。</p>
-
-            <div class="sa-narrator-group">
-                <div class="sa-narrator-section">
-                    <h4 class="sa-narrator-title">🌿 专业身份</h4>
-                    <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
-                        <button type="button" class="sa-pill" data-value="healer">🧘 疗愈师</button>
-                        <button type="button" class="sa-pill" data-value="therapist">💼 心理咨询师</button>
-                        <button type="button" class="sa-pill" data-value="meditation_guide">✨ 冥想导师</button>
-                    </div>
-                </div>
-                <div class="sa-narrator-section">
-                    <h4 class="sa-narrator-title">🏠 亲密关系</h4>
-                    <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
-                        <button type="button" class="sa-pill" data-value="sister">👩 温柔的姐姐</button>
-                        <button type="button" class="sa-pill" data-value="brother">🧑 可靠的哥哥</button>
-                        <button type="button" class="sa-pill" data-value="mother">💗 妈妈</button>
-                        <button type="button" class="sa-pill" data-value="father">🛡️ 爸爸</button>
-                        <button type="button" class="sa-pill" data-value="lover">💕 爱人</button>
-                    </div>
-                </div>
-                <div class="sa-narrator-section">
-                    <h4 class="sa-narrator-title">🌟 朋友与自己</h4>
-                    <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
-                        <button type="button" class="sa-pill" data-value="friend">🤝 亲近的朋友</button>
-                        <button type="button" class="sa-pill" data-value="inner_voice">🪞 你自己内在的声音</button>
-                    </div>
-                </div>
-                <div class="sa-narrator-section">
-                    <h4 class="sa-narrator-title">📖 想象身份</h4>
-                    <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
-                        <button type="button" class="sa-pill" data-value="custom" data-expand="narrator-custom">✏️ 自定义身份</button>
-                    </div>
-                </div>
-            </div>
-            <div class="sa-sub-input" id="narrator-custom" hidden>
-                <input type="text" class="st-is-text-input sa-input" data-field="narratorCustom"
-                    placeholder='例如：一只猫 / 森林里的精灵 / 我喜欢的某个角色' maxlength="50">
-            </div>
-        </div>
-
-        <!-- 对你的称呼 -->
-        <div class="sa-field">
-            <label class="sa-label">对你的称呼</label>
-            <p class="sa-hint sa-hint-inline">那个声音会怎么称呼你？选一个让你听了会放松的。</p>
-            <div class="sa-pill-group" data-field="address" data-mode="single">
-                <button type="button" class="sa-pill is-selected" data-value="you">你</button>
-                <button type="button" class="sa-pill" data-value="baby">宝贝</button>
-                <button type="button" class="sa-pill" data-value="dear">亲爱的</button>
-                <button type="button" class="sa-pill" data-value="child">孩子</button>
-                <button type="button" class="sa-pill" data-value="cutie">小可爱</button>
-                <button type="button" class="sa-pill" data-value="little_one">小家伙</button>
-                <button type="button" class="sa-pill" data-value="friend">朋友</button>
-                <button type="button" class="sa-pill" data-value="use_name" data-expand="address-name">（用我的名字）</button>
-                <button type="button" class="sa-pill" data-value="none">（不称呼）</button>
-                <button type="button" class="sa-pill" data-value="custom" data-expand="address-custom">✏️ 自己写一个</button>
-            </div>
-            <div class="sa-sub-input" id="address-name" hidden>
-                <input type="text" class="st-is-text-input sa-input" data-field="addressCustomName"
-                    placeholder="填你的名字或昵称……" maxlength="20">
-            </div>
-            <div class="sa-sub-input" id="address-custom" hidden>
-                <input type="text" class="st-is-text-input sa-input" data-field="addressCustomTerm"
-                    placeholder="自己写一个称呼……" maxlength="10">
-            </div>
-        </div>
-
-        <!-- 当前环境 -->
-        <div class="sa-field">
-            <label class="sa-label">当前环境</label>
-            <div class="sa-pill-group" data-field="environment" data-mode="single">
-                <button type="button" class="sa-pill" data-value="in_bed">🛏️ 床上准备入睡</button>
-                <button type="button" class="sa-pill" data-value="couch">🛋️ 沙发椅子小憩</button>
-                <button type="button" class="sa-pill" data-value="commute">🚇 通勤路上</button>
-                <button type="button" class="sa-pill" data-value="work_break">⚡ 工作间隙快速放松</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ───────────────────────── 第二层：精细化 ───────────────────────── -->
-    <div class="st-is-settings-section sa-layer sa-layer-2" data-layer="2">
-        <h3>
-            <button type="button" class="sa-collapse-btn" data-collapse-target="sa-layer-2-body" aria-expanded="true">
-                <span class="sa-collapse-icon">▾</span>
-            </button>
-            第二层 · 精细化 <span class="sa-optional-badge">可选</span>
-        </h3>
-        <div id="sa-layer-2-body" class="sa-collapsible-body">
-            <p class="sa-hint">如果你愿意多花一点时间告诉我更多，引导会更贴合你。所有项都可以跳过——<b>点选即可，不想写字也没关系</b>。</p>
-
-            <!-- 身体紧张点 -->
-            <div class="sa-field">
-                <label class="sa-label">今天身体哪里最累</label>
-                <div class="sa-chip-group" data-field="bodyTension" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="neck_shoulder">肩颈</button>
-                    <button type="button" class="sa-chip" data-value="chest">胸口</button>
-                    <button type="button" class="sa-chip" data-value="stomach">胃部</button>
-                    <button type="button" class="sa-chip" data-value="jaw">下颌</button>
-                    <button type="button" class="sa-chip" data-value="back">后背</button>
-                    <button type="button" class="sa-chip" data-value="waist">腰部</button>
-                    <button type="button" class="sa-chip" data-value="head">头部</button>
-                    <button type="button" class="sa-chip" data-value="eyes">眼睛</button>
-                    <button type="button" class="sa-chip" data-value="whole">全身</button>
-                </div>
+        <!-- ── 向导页 1：欢迎与科学循证效果展示 ── -->
+        <section class="st-is-settings-section sa-wizard-card" id="sa-step-intro" data-wizard-step="intro">
+            <div class="sa-hero">
+                <div class="sa-hero-badge">🌿 循证身心调节 · 个性化语音疗愈</div>
+                <h3 class="sa-hero-title">欢迎来到疗愈中心</h3>
+                <p class="sa-hero-desc">
+                    这不是玄学音频，而是一套结合<strong>呼吸神经科学、渐进式肌肉放松（PMR）、正念减压（MBSR）、舒尔茨自律训练与艾瑞克森非指令性引导</strong>的个性化身心调节工具。<br>
+                    我们会根据你的身体状态、当下情绪与个人边界，为你量身生成温和、可听、贴合此刻节奏的专属疗愈引导。
+                </p>
             </div>
 
-            <!-- 感官偏好 -->
-            <div class="sa-field">
-                <label class="sa-label">你更容易感受到什么</label>
-                <div class="sa-pill-group" data-field="sensoryPreference" data-mode="single">
-                    <button type="button" class="sa-pill" data-value="visual">看到的画面</button>
-                    <button type="button" class="sa-pill" data-value="auditory">听到的声音</button>
-                    <button type="button" class="sa-pill" data-value="kinesthetic">身体的感受</button>
-                    <button type="button" class="sa-pill" data-value="olfactory">气味或味道</button>
-                </div>
+            <div class="sa-evidence-header">
+                <h4>🔬 为什么声音与呼吸引导真的有效？</h4>
+                <p class="sa-hint sa-hint-inline">这些技术已在现代医学实验室、临床医院与高压实战环境中经过长期实践验证：</p>
             </div>
 
-            <!-- 困扰你的事 -->
-            <div class="sa-field">
-                <label class="sa-label">今天有什么困扰你的事</label>
-                <p class="sa-hint sa-hint-inline">点几个相关的就够，AI 会在引导开头温柔地承认它，然后帮你把它放在一边。</p>
-                <div class="sa-chip-group" data-field="troubles" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="work_pressure">工作压力</button>
-                    <button type="button" class="sa-chip" data-value="conflict">人际冲突</button>
-                    <button type="button" class="sa-chip" data-value="family">家庭事务</button>
-                    <button type="button" class="sa-chip" data-value="relationship">感情困扰</button>
-                    <button type="button" class="sa-chip" data-value="money">经济压力</button>
-                    <button type="button" class="sa-chip" data-value="health">健康担忧</button>
-                    <button type="button" class="sa-chip" data-value="unfinished">未完成的事</button>
-                    <button type="button" class="sa-chip" data-value="future_anxiety">对未来的焦虑</button>
-                    <button type="button" class="sa-chip" data-value="info_overload">信息过载</button>
-                    <button type="button" class="sa-chip" data-value="body_tired">身体疲惫</button>
-                    <button type="button" class="sa-chip" data-value="low_mood2">情绪低落</button>
-                    <button type="button" class="sa-chip" data-value="vague">说不清的烦躁</button>
-                </div>
-                <button type="button" class="sa-expand-btn" data-expand="troubles-custom">+ 还有别的话想说...</button>
-                <div class="sa-sub-input" id="troubles-custom" hidden>
-                    <textarea class="st-is-textarea sa-textarea" data-field="troublesCustom"
-                        placeholder="写几个词就好……" maxlength="100" rows="2"></textarea>
-                </div>
+            <div class="sa-evidence-grid">
+                <article class="sa-evidence-card">
+                    <div class="sa-evidence-tag">哈佛医学院 · 1970s 实证</div>
+                    <h5>放松反应（Relaxation Response）</h5>
+                    <p>
+                        心脏病学家赫伯特·本森在实验室监测发现：仅通过姿势放松、缓慢呼吸与平和专注，几分钟内受试者<strong>耗氧量即可下降 10%–17%</strong>，心率与血压平稳回落，主动关闭“战斗或逃跑”应激警报。
+                    </p>
+                </article>
+
+                <article class="sa-evidence-card">
+                    <div class="sa-evidence-tag">斯坦福神经科学实验室</div>
+                    <h5>生理叹息与非睡眠深度休息（NSDR）</h5>
+                    <p>
+                        神经生物学团队实证：2–3 轮“双吸长呼”能最快通过迷走神经降低心率；而 10–20 分钟去玄学化的 <strong>NSDR 深度放松</strong>，能迅速缓解午后脑雾、为疲惫的大脑清缓存。
+                    </p>
+                </article>
+
+                <article class="sa-evidence-card">
+                    <div class="sa-evidence-tag">特种部队 &amp; 经典飞行员训练</div>
+                    <h5>高压稳态与渐进肌肉卸力</h5>
+                    <p>
+                        特种部队将 4-4-4-4 箱式呼吸列为极端高压下“一分钟稳心率”的标准程序；经典美军飞行员肌肉放松训练通过系统松开面颌、肩背与四肢，帮助高应激人群快速卸力安睡。
+                    </p>
+                </article>
+
+                <article class="sa-evidence-card">
+                    <div class="sa-evidence-tag">英国 NICE 临床指南认可</div>
+                    <h5>脑-肠轴深度放松辅助</h5>
+                    <p>
+                        针对精神压力诱发的反复腹痛、腹胀与肠胃敏感，曼彻斯特大学医院历时数十年的临床对照试验表明：<strong>超过 70% 的受试者</strong>通过定向深度放松引导获得了显著且持久的缓解。
+                    </p>
+                </article>
             </div>
 
-            <!-- 小确幸 -->
-            <div class="sa-field">
-                <label class="sa-label">今天的一点点好</label>
-                <p class="sa-hint sa-hint-inline">哪怕只有一件也行。</p>
-                <div class="sa-chip-group" data-field="bright" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="hot_drink">一杯热饮</button>
-                    <button type="button" class="sa-chip" data-value="good_meal">一顿好饭</button>
-                    <button type="button" class="sa-chip" data-value="good_weather">好天气</button>
-                    <button type="button" class="sa-chip" data-value="music">一段音乐</button>
-                    <button type="button" class="sa-chip" data-value="friend_msg">朋友的消息</button>
-                    <button type="button" class="sa-chip" data-value="alone_moment">独处的片刻</button>
-                    <button type="button" class="sa-chip" data-value="task_done">完成了一件事</button>
-                    <button type="button" class="sa-chip" data-value="tender_moment">一个温柔的瞬间</button>
-                    <button type="button" class="sa-chip" data-value="body_relaxed">身体放松了一下</button>
-                    <button type="button" class="sa-chip" data-value="liked_thing">看到喜欢的东西</button>
-                    <button type="button" class="sa-chip" data-value="just_ok">没什么特别但还行</button>
-                </div>
-                <button type="button" class="sa-expand-btn" data-expand="bright-custom">+ 自己加一个...</button>
-                <div class="sa-sub-input" id="bright-custom" hidden>
-                    <input type="text" class="st-is-text-input sa-input" data-field="brightCustom"
-                        placeholder="自己加一个……" maxlength="50">
-                </div>
+            <div class="sa-expectation-box">
+                <strong>💬 心理咨询师的小贴士（建立科学预期）：</strong>
+                <span>
+                    放松是一种可以练习的神经技能，而非“一键催眠”。哪怕你在收听过程中全程保持清醒、没有“飘起来”的感觉，只要呼吸慢慢拉长、紧绷的肩膀松下来一毫米，你的副交感神经就已经在真实地帮你修复身体了。
+                </span>
             </div>
 
-            <!-- 今晚最想要的感觉 -->
-            <div class="sa-field">
-                <label class="sa-label">今晚最想要的感觉</label>
-                <p class="sa-hint sa-hint-inline">选 1-3 个最贴近的。</p>
-                <div class="sa-chip-group" data-field="mood" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="companied">被陪伴</button>
-                    <button type="button" class="sa-chip" data-value="allowed_to_rest">被允许什么都不做</button>
-                    <button type="button" class="sa-chip" data-value="understood">被理解</button>
-                    <button type="button" class="sa-chip" data-value="protected">被保护</button>
-                    <button type="button" class="sa-chip" data-value="witnessed">被见证</button>
-                    <button type="button" class="sa-chip" data-value="quiet">安静</button>
-                    <button type="button" class="sa-chip" data-value="warm">温暖</button>
-                    <button type="button" class="sa-chip" data-value="safe">安全感</button>
-                    <button type="button" class="sa-chip" data-value="restart">重新开始的感觉</button>
-                    <button type="button" class="sa-chip" data-value="blank">什么都不想</button>
-                    <button type="button" class="sa-chip" data-value="empty_mind">单纯放空</button>
-                </div>
-                <button type="button" class="sa-expand-btn" data-expand="mood-custom">+ 自己描述...</button>
-                <div class="sa-sub-input" id="mood-custom" hidden>
-                    <input type="text" class="st-is-text-input sa-input" data-field="moodCustom"
-                        placeholder="自己描述一下想要的感觉……" maxlength="50">
-                </div>
-            </div>
-
-            <!-- 目标时长 -->
-            <div class="sa-field">
-                <label class="sa-label">目标时长</label>
-                <div class="sa-pill-group" data-field="duration" data-mode="single">
-                    <button type="button" class="sa-pill" data-value="5">5 分钟</button>
-                    <button type="button" class="sa-pill is-selected" data-value="10">10 分钟</button>
-                    <button type="button" class="sa-pill" data-value="20">20 分钟</button>
-                    <button type="button" class="sa-pill" data-value="30">30 分钟</button>
-                </div>
-            </div>
-
-            <!-- 声音性别倾向 -->
-            <div class="sa-field">
-                <label class="sa-label">声音性别倾向</label>
-                <div class="sa-pill-group" data-field="voiceGender" data-mode="single">
-                    <button type="button" class="sa-pill is-selected" data-value="any">不限</button>
-                    <button type="button" class="sa-pill" data-value="female">女声</button>
-                    <button type="button" class="sa-pill" data-value="male">男声</button>
-                    <button type="button" class="sa-pill" data-value="neutral">中性</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ───────────────────────── 第三层：个性锚点 ───────────────────────── -->
-    <div class="st-is-settings-section sa-layer sa-layer-3" data-layer="3">
-        <h3>
-            <button type="button" class="sa-collapse-btn is-collapsed" data-collapse-target="sa-layer-3-body" aria-expanded="false">
-                <span class="sa-collapse-icon">▸</span>
-            </button>
-            第三层 · 个性锚点 <span class="sa-optional-badge">可选 · 高级</span>
-        </h3>
-        <div id="sa-layer-3-body" class="sa-collapsible-body" hidden>
-            <p class="sa-hint">这一层是给愿意深入的人准备的。你不需要全部回答——哪怕只填一项，引导都会变得更深刻、更贴合你。</p>
-
-            <!-- 安全记忆 -->
-            <div class="sa-field">
-                <label class="sa-label">安全记忆</label>
-                <p class="sa-hint sa-hint-inline">先点一个最接近的模板，再稍微改几个字就行——不需要自己从零写。</p>
-                <div class="sa-chip-group sa-template-group" data-field="safeMemoryTemplate" data-mode="single">
-                    <button type="button" class="sa-chip" data-value="childhood_grandma"
-                        data-template="小时候被外婆/外公搂在怀里，闻着熟悉的味道，外面的一切都和我无关。">🧓 童年外婆/外公怀里</button>
-                    <button type="button" class="sa-chip" data-value="rainy_bed"
-                        data-template="下雨天窝在被子里，听着雨声，什么都不用做。">🛏️ 雨天的被窝</button>
-                    <button type="button" class="sa-chip" data-value="library"
-                        data-template="在图书馆角落看书，周围只有翻页声和远处的脚步。">📚 安静的图书馆</button>
-                    <button type="button" class="sa-chip" data-value="bike_home"
-                        data-template="放学骑车回家，路灯把影子拉得很长，没有人催我。">🚲 放学回家的路</button>
-                    <button type="button" class="sa-chip" data-value="travel_view"
-                        data-template="一次旅行中看到的风景，让我愣在那里，时间像是停住了。">🌊 旅行中的风景</button>
-                    <button type="button" class="sa-chip" data-value="hot_drink_night"
-                        data-template="深夜里捧着一杯热饮，灯光很暗，外面很安静。">☕ 深夜的一杯热饮</button>
-                    <button type="button" class="sa-chip" data-value="pet"
-                        data-template="和我的宠物窝在一起，它的呼吸很平稳，我也跟着安静下来。">🐈 和宠物在一起</button>
-                    <button type="button" class="sa-chip" data-value="kitchen"
-                        data-template="家里厨房飘出的饭菜香，听到家人在外面说话的声音。">🍳 家里的厨房</button>
-                    <button type="button" class="sa-chip" data-value="afternoon_sun"
-                        data-template="午后阳光照进房间，什么都不用想，就这样靠着。">☀️ 午后的阳光</button>
-                    <button type="button" class="sa-chip" data-value="stargazing"
-                        data-template="一个人看着星空，觉得自己很小，但被某种温柔包裹着。">🌌 一个人看星空</button>
-                    <button type="button" class="sa-chip" data-value="custom"
-                        data-template="">✏️ 我自己写</button>
-                </div>
-                <textarea class="st-is-textarea sa-textarea sa-safe-memory-text" data-field="safeMemoryText"
-                    placeholder="选一个模板自动填入，或自己写……" maxlength="200" rows="3"></textarea>
-            </div>
-
-            <!-- 安全感的细节 -->
-            <div class="sa-field">
-                <label class="sa-label">在那个画面里，最让你感到安心的是什么</label>
-                <p class="sa-hint sa-hint-inline">可多选。</p>
-                <div class="sa-chip-group" data-field="safetyExtras" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="sound" title="如某人的呼吸、风声、雨声">一个声音</button>
-                    <button type="button" class="sa-chip" data-value="smell" title="如饭香、雨后泥土、香薰">一种气味</button>
-                    <button type="button" class="sa-chip" data-value="touch" title="如毛毯、温水、被子的重量">一种触感</button>
-                    <button type="button" class="sa-chip" data-value="light" title="如夕阳、烛光、月光">一种光线</button>
-                    <button type="button" class="sa-chip" data-value="distance" title="如有人在身边、独处">一种距离</button>
-                    <button type="button" class="sa-chip" data-value="warmth" title="如温暖、凉爽">一种温度</button>
-                </div>
-            </div>
-
-            <!-- 禁忌词 -->
-            <div class="sa-field">
-                <label class="sa-label">不想听到的词</label>
-                <p class="sa-hint sa-hint-inline">有些词语可能会让你不舒服或勾起不好的回忆。如果有，请列出来，AI 会避开它们。</p>
-                <div class="sa-chip-group" data-field="forbiddenWords" data-mode="multi">
-                    <button type="button" class="sa-chip" data-value="darkness">黑暗</button>
-                    <button type="button" class="sa-chip" data-value="pitch_black">漆黑</button>
-                    <button type="button" class="sa-chip" data-value="falling">坠落</button>
-                    <button type="button" class="sa-chip" data-value="sinking">下沉</button>
-                    <button type="button" class="sa-chip" data-value="disappear">消失</button>
-                    <button type="button" class="sa-chip" data-value="vanish">不见</button>
-                    <button type="button" class="sa-chip" data-value="alone">一个人</button>
-                    <button type="button" class="sa-chip" data-value="lonely">孤独</button>
-                    <button type="button" class="sa-chip" data-value="mother">母亲</button>
-                    <button type="button" class="sa-chip" data-value="father">父亲</button>
-                    <button type="button" class="sa-chip" data-value="home">家</button>
-                    <button type="button" class="sa-chip" data-value="death">死亡</button>
-                    <button type="button" class="sa-chip" data-value="forever">永远</button>
-                    <button type="button" class="sa-chip" data-value="end">结束</button>
-                    <button type="button" class="sa-chip" data-value="leave">离开</button>
-                    <button type="button" class="sa-chip" data-value="lose">失去</button>
-                    <button type="button" class="sa-chip" data-value="silence">沉默</button>
-                    <button type="button" class="sa-chip" data-value="empty_room">空荡</button>
-                </div>
-                <button type="button" class="sa-expand-btn" data-expand="forbidden-custom">+ 我还想加几个...</button>
-                <div class="sa-sub-input" id="forbidden-custom" hidden>
-                    <input type="text" class="st-is-text-input sa-input" data-field="forbiddenCustom"
-                        placeholder="用逗号分隔，例如：某个名字, 某个地方……" maxlength="100">
-                </div>
-            </div>
-
-            <!-- 结尾倾向 -->
-            <div class="sa-field">
-                <label class="sa-label">结尾倾向</label>
-                <p class="sa-hint sa-hint-inline">你希望这段引导以什么方式结束？</p>
-                <div class="sa-pill-group" data-field="endingStyle" data-mode="single">
-                    <button type="button" class="sa-pill" data-value="sleep">🌙 直接入睡</button>
-                    <button type="button" class="sa-pill" data-value="mindful">🧘 保留清醒做正念</button>
-                    <button type="button" class="sa-pill" data-value="wake">☀️ 轻轻唤醒</button>
-                    <button type="button" class="sa-pill" data-value="music_only">🎵 只留音乐</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ───────────────────────── 操作区 ───────────────────────── -->
-    <div class="st-is-settings-section sa-actions-section">
-        <div class="sa-actions">
-            <button type="button" class="st-is-btn sa-btn-secondary" id="sa-preview-btn">
-                <i class="fa-solid fa-eye"></i> 生成预览
-            </button>
-            <button type="button" class="st-is-btn sa-btn-secondary" id="sa-reset-btn">
-                <i class="fa-solid fa-rotate-left"></i> 清空表单
-            </button>
-            <button type="button" class="st-is-btn sa-btn-secondary" id="sa-abort-btn" hidden>
-                <i class="fa-solid fa-ban"></i> 中止
-            </button>
-            <button type="button" class="st-is-btn st-is-btn-primary sa-btn-generate" id="sa-generate-btn" disabled>
-                🌙 生成今晚的引导
-            </button>
-        </div>
-        <p class="sa-hint sa-validation-hint" id="sa-validation-hint" hidden>
-            请先完成第一层的全部选择
-        </p>
-
-        <div class="sa-preview" id="sa-preview-area" hidden>
-            <h4>当前选择</h4>
-            <div class="sa-preview-content" id="sa-preview-content"></div>
-        </div>
-
-        <div class="sa-result-area" id="sa-result-area" hidden>
-            <div class="sa-result-header">
-                <h4>🌙 今晚的引导</h4>
-                <div class="sa-result-meta">
-                    <span class="sa-result-status" id="sa-result-status"></span>
-                    <button type="button" class="st-is-btn sa-btn-secondary" id="sa-result-copy">
-                        <i class="fa-solid fa-copy"></i> 复制
-                    </button>
-                    <button type="button" class="st-is-btn sa-btn-secondary" id="sa-result-clear">
-                        <i class="fa-solid fa-eraser"></i> 清空
-                    </button>
-                </div>
-            </div>
-            <textarea class="st-is-textarea sa-result-text" id="sa-result-text"
-                rows="14" placeholder="点击「生成今晚的引导」后，文本会出现在这里。你可以自由修改，再用于朗读。"></textarea>
-            <p class="sa-hint sa-result-hint">
-                生成后可以自由编辑这段文字，再交给下一阶段的 TTS 进行朗读。
-            </p>
-        </div>
-
-        <div class="sa-audio-section" id="sa-audio-section">
-            <div class="sa-result-header">
-                <h4>🎧 助眠音频生成</h4>
-                <div class="sa-result-meta">
-                    <span class="sa-result-status" id="sa-audio-status">未开始</span>
-                </div>
-            </div>
-
-            <div class="sa-audio-toolbar">
-                <label class="sa-audio-engine-label" for="sa-audio-engine">TTS 引擎</label>
-                <select id="sa-audio-engine" class="st-is-select sa-audio-engine-select">
-                    <option value="edge">Edge（微软语音）</option>
-                    <option value="minimax">MiniMax（T2A v2）</option>
-                    <option value="nimo">MiMo-V2.5-TTS（小米）</option>
-                </select>
-            </div>
-
-            <div class="sa-audio-context-override">
-                <label class="sa-audio-context-toggle">
-                    <input type="checkbox" id="sa-audio-context-override-enabled">
-                    <span>启用全局 `context_texts` 替换（仅对助眠中心音频生效）</span>
-                </label>
-                <textarea
-                    class="st-is-textarea sa-audio-context-text"
-                    id="sa-audio-context-override-text"
-                    rows="3"
-                    spellcheck="false"
-                    placeholder="开启后，所有 VOICE 段落的 context_texts 都会统一替换为这里的内容。"
-                    disabled
-                ></textarea>
-            </div>
-
-            <div class="sa-actions sa-audio-actions">
-                <button type="button" class="st-is-btn st-is-btn-primary sa-btn-generate" id="sa-generate-audio-btn" disabled>
-                    🎧 生成音频
+            <div class="sa-wizard-footer">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-intro-back-main" hidden>
+                    ← 返回疗愈中心
                 </button>
-                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-abort-btn" hidden>
+                <button type="button" class="st-is-btn st-is-btn-primary sa-wizard-next-btn" id="sa-intro-next">
+                    下一步：阅读安全须知与知情确认 →
+                </button>
+            </div>
+        </section>
+
+        <!-- ── 向导页 2：注意事项、非医疗声明与禁忌筛查 ── -->
+        <section class="st-is-settings-section sa-wizard-card" id="sa-step-consent" data-wizard-step="consent" hidden>
+            <div class="sa-consent-header">
+                <h3>🛡️ 使用前知情同意与安全边界</h3>
+                <p class="sa-hint">
+                    真正的专业疗愈，始终以<strong>安全与边界</strong>为第一前提。开始建档前，请花一分钟认真阅读以下说明。
+                </p>
+            </div>
+
+            <div class="sa-notice-card sa-notice-info">
+                <h4>1. 非医疗服务声明</h4>
+                <p>
+                    本「疗愈中心」属于<strong>日常身心放松与情绪自助工具</strong>，旨在辅助缓解日常压力、改善睡前紧绷与情绪耗竭；它<strong>不构成医疗诊断、处方建议或临床心理治疗，绝不能替代执业医师、精神科药物或面对面心理咨询</strong>。
+                </p>
+            </div>
+
+            <div class="sa-notice-card sa-notice-danger">
+                <h4>2. 以下严重情形禁止使用（临床绝对禁忌）</h4>
+                <ul class="sa-notice-list">
+                    <li>正在经历<strong>重度抑郁发作、重度焦虑症急性期、持续惊恐发作</strong>；</li>
+                    <li>处于<strong>双相情感障碍躁狂期、精神分裂症急性期、伴随妄想或幻觉状态</strong>；</li>
+                    <li>当前存在<strong>自伤冲动、自杀念头</strong>，或处于<strong>重度创伤后应激障碍（PTSD）急性期 / 重度解离状态</strong>；</li>
+                    <li><strong>严禁在驾驶车辆、骑行、高空作业或操作危险机械期间收听任何放松或助眠音频。</strong></li>
+                </ul>
+            </div>
+
+            <div class="sa-notice-card sa-notice-warn">
+                <h4>3. 特殊体质温和适配说明（相对慎用）</h4>
+                <p>
+                    如果你有<strong>哮喘急性期、慢阻肺、心脏/血压偏敏感、癫痫病史、正处于孕期</strong>，或者平时<strong>一闭眼放松反而容易心慌闷堵（放松诱发焦虑）</strong>，请在接下来的基础建档中如实点选。系统会自动为你关闭屏息呼吸与高强度闭眼诱导，切换至更安全的温和模式。
+                </p>
+            </div>
+
+            <div class="sa-consent-checks">
+                <label class="sa-consent-check-item">
+                    <input type="checkbox" class="sa-consent-checkbox" id="sa-consent-medical">
+                    <span>我已清楚了解本工具仅为日常身心放松辅助，不能替代医院诊断、药物或专业心理治疗。</span>
+                </label>
+                <label class="sa-consent-check-item">
+                    <input type="checkbox" class="sa-consent-checkbox" id="sa-consent-contraindication">
+                    <span>我确认自己目前<strong>未处于</strong>上述重度抑郁/焦虑急性期、妄想幻觉状态或自伤自杀危机中。</span>
+                </label>
+                <label class="sa-consent-check-item">
+                    <input type="checkbox" class="sa-consent-checkbox" id="sa-consent-driving">
+                    <span>我承诺仅在安静、静止、安全的环境下收听，绝不在驾驶或危险操作时使用。</span>
+                </label>
+            </div>
+
+            <div class="sa-wizard-footer sa-wizard-footer-consent">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-consent-prev">
+                    ← 返回介绍页
+                </button>
+                <button type="button" class="st-is-btn sa-btn-soft-danger" id="sa-consent-need-help">
+                    我目前正处于上述严重困扰中
+                </button>
+                <button type="button" class="st-is-btn st-is-btn-primary sa-wizard-next-btn" id="sa-consent-next" disabled>
+                    我已知情，进入基础建档 →
+                </button>
+            </div>
+        </section>
+
+        <!-- ── 向导页 2B：严重困扰“软着陆”关怀与求助指引页 ── -->
+        <section class="st-is-settings-section sa-wizard-card sa-crisis-card" id="sa-step-crisis" data-wizard-step="crisis" hidden>
+            <div class="sa-crisis-header">
+                <h3>🤍 谢谢你如此诚实地照顾此刻的自己</h3>
+                <p>
+                    你愿意停下来辨认自己此刻的状态，这本身就需要很大的勇气。当身心正承受剧烈风暴、重度抑郁或强烈不安时，单纯依靠自助音频很容易力不从心——此刻，你值得获得<strong>真人专业医生或心理治疗师面对面的稳妥托底</strong>。
+                </p>
+            </div>
+
+            <div class="sa-crisis-resources">
+                <h4>📞 你可以立刻联系的专业支持渠道</h4>
+                <ul>
+                    <li><strong>全国统一心理援助热线</strong>：拨打 <strong>12356</strong>（公益心理支持，可咨询各地 24 小时值守热线）</li>
+                    <li><strong>紧急生命安全求助</strong>：若当下感到极度痛苦或有伤害自己的冲动，请立即拨打 <strong>120</strong> 或 <strong>110</strong>，并前往最近医院急诊科</li>
+                    <li><strong>规范医疗评估</strong>：优先预约当地三甲医院<strong>精神心理科 / 临床心理科</strong>，获得科学系统的评估与治疗方案</li>
+                    <li><strong>身边人的陪伴</strong>：给一位信任的家人或朋友发一句简短的话，不必解释太多，先让有人知道你此刻需要陪伴</li>
+                </ul>
+            </div>
+
+            <div class="sa-crisis-grounding">
+                <h4>🌿 如果你此刻有些发慌，可以先试试这 30 秒落地小动作</h4>
+                <p>
+                    请<strong>保持睁开眼睛</strong>，不要急着闭眼深呼吸。把双脚平平稳稳地踩在地板上，感受脚底与地面的硬度；喝一小口温水；然后慢慢环顾房间，在心里轻声说出眼前看到的 <strong>3 件日常物品的名字</strong>，提醒身体：此时此刻，你正在安全的房间里。
+                </p>
+            </div>
+
+            <div class="sa-wizard-footer">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-crisis-back">
+                    ← 返回知情说明页
+                </button>
+            </div>
+        </section>
+
+        <!-- ── 向导页 3：单页式温柔基础建档问卷（每页 1 题） ── -->
+        <section class="st-is-settings-section sa-wizard-card" id="sa-step-intake" data-wizard-step="intake" hidden>
+            <div class="sa-intake-topbar">
+                <div class="sa-intake-progress-meta">
+                    <span class="sa-intake-step-label" id="sa-quiz-step-label">第 1 / 8 题</span>
+                    <span class="sa-privacy-pill">🔒 零强隐私：不收集真实姓名、住址、身份证号，仅保存在本地</span>
+                </div>
+                <div class="sa-progress-track">
+                    <div class="sa-progress-fill" id="sa-quiz-progress-fill" style="width: 12.5%;"></div>
+                </div>
+            </div>
+
+            <div class="sa-quiz-stage">
+
+                <!-- 第 1 页：称呼与年龄阶段 -->
+                <div class="sa-quiz-page" data-quiz-page="1">
+                    <div class="sa-quiz-kicker">初次见面 · 轻轻认识一下</div>
+                    <h4 class="sa-quiz-question">那个陪伴你的声音，怎么称呼你会觉得最舒服？</h4>
+                    <p class="sa-quiz-sub">只需要选一个让你听着放松的称呼（请勿填写真实姓名或隐私信息）。</p>
+
+                    <div class="sa-field">
+                        <label class="sa-label">偏好称呼</label>
+                        <div class="sa-pill-group" data-profile-field="addressType" data-mode="single">
+                            <button type="button" class="sa-pill is-selected" data-value="you">你</button>
+                            <button type="button" class="sa-pill" data-value="dear">亲爱的</button>
+                            <button type="button" class="sa-pill" data-value="baby">宝贝</button>
+                            <button type="button" class="sa-pill" data-value="friend">朋友</button>
+                            <button type="button" class="sa-pill" data-value="none">（不使用称呼）</button>
+                            <button type="button" class="sa-pill" data-value="custom" data-profile-expand="profile-address-custom">✏️ 自定义小名/昵称</button>
+                        </div>
+                        <div class="sa-sub-input" id="profile-address-custom" hidden>
+                            <input type="text" class="st-is-text-input sa-input" data-profile-input="addressCustom"
+                                placeholder="例如：小安 / 阿晴（请用昵称，勿填真实姓名）" maxlength="12">
+                        </div>
+                    </div>
+
+                    <div class="sa-field">
+                        <label class="sa-label">大致年龄阶段 <span class="sa-optional-badge">可选</span></label>
+                        <p class="sa-hint sa-hint-inline">帮助咨询师调整更贴合你生活节奏的共情口吻。</p>
+                        <div class="sa-pill-group" data-profile-field="ageGroup" data-mode="single">
+                            <button type="button" class="sa-pill" data-value="18_25">18–25 岁</button>
+                            <button type="button" class="sa-pill" data-value="26_35">26–35 岁</button>
+                            <button type="button" class="sa-pill" data-value="36_45">36–45 岁</button>
+                            <button type="button" class="sa-pill" data-value="46_plus">46 岁及以上</button>
+                            <button type="button" class="sa-pill" data-value="prefer_not">先保密</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第 2 页：身高/体重区间与日常身体体感 -->
+                <div class="sa-quiz-page" data-quiz-page="2" hidden>
+                    <div class="sa-quiz-kicker">了解你的身体感受 · 完全可选</div>
+                    <h4 class="sa-quiz-question">平时你的大致身高体重区间与身体体感更接近哪一种？</h4>
+                    <p class="sa-quiz-sub">
+                        这些信息仅用于后台微调放松时的重力、承托与温热比喻，<strong>绝不会在语音中念出任何具体数字</strong>，不想填可以直接跳过。
+                    </p>
+
+                    <div class="sa-field">
+                        <label class="sa-label">大致身高区间 <span class="sa-optional-badge">可选</span></label>
+                        <div class="sa-pill-group" data-profile-field="heightRange" data-mode="single">
+                            <button type="button" class="sa-pill" data-value="under_160">160 cm 以下</button>
+                            <button type="button" class="sa-pill" data-value="160_170">160–170 cm</button>
+                            <button type="button" class="sa-pill" data-value="170_180">170–180 cm</button>
+                            <button type="button" class="sa-pill" data-value="over_180">180 cm 以上</button>
+                            <button type="button" class="sa-pill" data-value="skip">先跳过</button>
+                        </div>
+                    </div>
+
+                    <div class="sa-field">
+                        <label class="sa-label">大致体重区间 <span class="sa-optional-badge">可选</span></label>
+                        <div class="sa-pill-group" data-profile-field="weightRange" data-mode="single">
+                            <button type="button" class="sa-pill" data-value="under_50">50 kg 以下</button>
+                            <button type="button" class="sa-pill" data-value="50_65">50–65 kg</button>
+                            <button type="button" class="sa-pill" data-value="65_80">65–80 kg</button>
+                            <button type="button" class="sa-pill" data-value="over_80">80 kg 以上</button>
+                            <button type="button" class="sa-pill" data-value="skip">先跳过</button>
+                        </div>
+                    </div>
+
+                    <div class="sa-field">
+                        <label class="sa-label">平时最明显的身体体感 <span class="sa-optional-badge">可多选</span></label>
+                        <div class="sa-chip-group" data-profile-field="bodyTempFeel" data-mode="multi">
+                            <button type="button" class="sa-chip" data-value="cold_hands_feet">手脚容易冰凉</button>
+                            <button type="button" class="sa-chip" data-value="warm_sweaty">容易燥热或出汗</button>
+                            <button type="button" class="sa-chip" data-value="heavy_tired">常觉得身体沉甸甸没力气</button>
+                            <button type="button" class="sa-chip" data-value="stiff_muscles">肌肉容易不知不觉发紧</button>
+                            <button type="button" class="sa-chip" data-value="balanced">整体体感比较平稳</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第 3 页：家庭与亲近关系支持感 -->
+                <div class="sa-quiz-page" data-quiz-page="3" hidden>
+                    <div class="sa-quiz-kicker">身边的支持感</div>
+                    <h4 class="sa-quiz-question">最近身边的家庭或亲近关系，总体带给你怎样的感觉？</h4>
+                    <p class="sa-quiz-sub">
+                        了解你的支持感有助于我们选择合适的温暖意象——如果家庭关系目前有些消耗你，我们也会轻柔绕开容易刺痛的“家/父母”话题。
+                    </p>
+
+                    <div class="sa-quiz-options-stack" data-profile-field="familyRelation" data-mode="single">
+                        <button type="button" class="sa-quiz-option-card" data-value="warm_support">
+                            <span class="sa-option-title">🌤️ 温暖有支持，累了有人可以靠一靠</span>
+                            <span class="sa-option-desc">关系整体融洽，能感受到基本的理解与陪伴</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="calm_busy">
+                            <span class="sa-option-title">🍃 总体平淡，大家各自忙碌</span>
+                            <span class="sa-option-desc">没有明显冲突，但情绪上的深度交流不算多</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="some_pressure">
+                            <span class="sa-option-title">🌧️ 偶尔有些摩擦、期待压力或牵挂</span>
+                            <span class="sa-option-desc">有时会被家事、沟通不畅或角色责任消耗精力</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="tense_draining">
+                            <span class="sa-option-title">⚡ 关系比较紧张，容易让我感到紧绷内耗</span>
+                            <span class="sa-option-desc">将自动为你开启家庭敏感意象轻柔避让</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="solo_free">
+                            <span class="sa-option-title">🌙 独自生活为主，比较自在但偶尔有点孤单</span>
+                            <span class="sa-option-desc">更适合温柔、有边界感的静谧陪伴</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="prefer_not">
+                            <span class="sa-option-title">🔒 暂时不想聊这部分</span>
+                            <span class="sa-option-desc">保持中性安全意象，不主动涉及家庭场景</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第 4 页：身体最近哪里“悄悄在喊累”（轻松版过往身心状况） -->
+                <div class="sa-quiz-page" data-quiz-page="4" hidden>
+                    <div class="sa-quiz-kicker">替身体说句话 · 安全护栏筛查</div>
+                    <h4 class="sa-quiz-question">最近或平时，身体有没有哪些小地方经常“悄悄在喊累”？</h4>
+                    <p class="sa-quiz-sub">
+                        不用把它当成严肃的病史汇报，随手勾出常来打扰你的小毛病就好。涉及呼吸、心脏、孕期或声光敏感的选项会自动为你开启专业安全保护。
+                    </p>
+
+                    <div class="sa-quiz-options-grid" data-profile-field="bodySignals" data-mode="multi">
+                        <button type="button" class="sa-quiz-option-card" data-value="neck_back">
+                            <span class="sa-option-title">💆 肩颈、后背或腰容易僵硬酸痛</span>
+                            <span class="sa-option-desc">久坐、低头或压力大时特别明显</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="gut_sensitive">
+                            <span class="sa-option-title">🍵 一紧张就容易胃胀、腹痛或肠胃敏感</span>
+                            <span class="sa-option-desc">脑-肠轴偏敏感，适合温和腹部温热放松</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="head_jaw">
+                            <span class="sa-option-title">😣 容易头胀偏头痛、眼累或咬紧牙关</span>
+                            <span class="sa-option-desc">适合眼周、舌根与下颌深度卸力</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card sa-option-guard" data-value="breath_sensitive">
+                            <span class="sa-option-title">🌬️ 容易胸闷喘不上气，或有哮喘/呼吸敏感</span>
+                            <span class="sa-option-desc">将自动禁用憋气类呼吸，改用无屏息柔和长呼气</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card sa-option-guard" data-value="cardio_pregnant">
+                            <span class="sa-option-title">💗 血压/心脏偏敏感，或目前处于孕期</span>
+                            <span class="sa-option-desc">将自动避开强力绷紧与冷水刺激，仅用柔和模式</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card sa-option-guard" data-value="epilepsy_audio">
+                            <span class="sa-option-title">🎧 有过癫痫史，或对强节律高频声特别敏感</span>
+                            <span class="sa-option-desc">将自动避开双耳节拍与强烈节律声效</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="cold_limbs">
+                            <span class="sa-option-title">🧣 经常手脚冰凉，睡前很久才暖和</span>
+                            <span class="sa-option-desc">适合加入舒尔茨掌心与脚底温热引导</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="mostly_fine" data-exclusive="true">
+                            <span class="sa-option-title">✨ 整体挺好的，没什么特别不舒服</span>
+                            <span class="sa-option-desc">按常规健康身心放松节奏安排</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第 5 页：闭眼与放松反应筛查（防 RIA） -->
+                <div class="sa-quiz-page" data-quiz-page="5" hidden>
+                    <div class="sa-quiz-kicker">神经敏感度校准</div>
+                    <h4 class="sa-quiz-question">平时试着闭上眼睛、放慢呼吸时，你通常会觉得？</h4>
+                    <p class="sa-quiz-sub">
+                        每个人的神经系统节奏不同。大约有五分之一的人一闭眼反而会心慌（这在心理学中叫“放松诱发焦虑”，非常正常），提前告诉我们就能完美避开。
+                    </p>
+
+                    <div class="sa-quiz-options-stack" data-profile-field="relaxResponse" data-mode="single">
+                        <button type="button" class="sa-quiz-option-card" data-value="comfortable">
+                            <span class="sa-option-title">🌿 很舒服，比较容易跟着安静下来</span>
+                            <span class="sa-option-desc">适合标准的渐进放松与多感官沉浸</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="mind_racing">
+                            <span class="sa-option-title">💭 身体停住了，但脑子反而转得更快、杂念停不住</span>
+                            <span class="sa-option-desc">优先为你搭配容器外化、认知洗牌或数字消融</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card sa-option-guard" data-value="ria_anxious">
+                            <span class="sa-option-title">👁️ 一闭眼或太安静时，反而会莫名心慌、闷堵或想睁眼</span>
+                            <span class="sa-option-desc">将自动开启防闭眼心慌护栏：允许睁眼、优先宽视野与外部著陆</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="unsure">
+                            <span class="sa-option-title">🌱 很少这样尝试过，不太确定</span>
+                            <span class="sa-option-desc">采用循序渐进、完全许可式的柔和引导</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第 6 页：近期睡眠与精力基线 -->
+                <div class="sa-quiz-page" data-quiz-page="6" hidden>
+                    <div class="sa-quiz-kicker">睡眠与精力基线</div>
+                    <h4 class="sa-quiz-question">回想最近一两周，你的睡眠和日常精力更接近哪种状态？</h4>
+                    <p class="sa-quiz-sub">这能帮助我们在你每次打开疗愈中心时，更懂你平时的底色。</p>
+
+                    <div class="sa-quiz-options-stack" data-profile-field="sleepBaseline" data-mode="single">
+                        <button type="button" class="sa-quiz-option-card" data-value="hard_to_sleep">
+                            <span class="sa-option-title">🌙 躺下入睡比较慢，脑子还在反复放电影</span>
+                            <span class="sa-option-desc">适合睡前降频、思维寄存与认知洗牌</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="wake_early">
+                            <span class="sa-option-title">🕒 容易半夜醒或早醒，总觉得睡得不够沉</span>
+                            <span class="sa-option-desc">适合消除时钟焦虑与二次安稳回睡引导</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="daytime_fog">
+                            <span class="sa-option-title">☁️ 睡得不算少，但白天仍容易脑雾疲惫、提不起劲</span>
+                            <span class="sa-option-desc">适合日间 10–15 分钟 NSDR 快充与清晰唤醒</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="day_stress">
+                            <span class="sa-option-title">⚡ 睡眠还凑合，主要是白天压力大或情绪容易耗竭</span>
+                            <span class="sa-option-desc">适合下班情绪断联、躯体扫描与自我慈悲</span>
+                        </button>
+                        <button type="button" class="sa-quiz-option-card" data-value="maintenance">
+                            <span class="sa-option-title">🌿 整体状态还不错，想把它当作日常身心保养</span>
+                            <span class="sa-option-desc">适合每日 10 分钟呼吸放松与正念保养</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第 7 页：默认陪伴者身份与声音倾向 -->
+                <div class="sa-quiz-page" data-quiz-page="7" hidden>
+                    <div class="sa-quiz-kicker">选择让你安心的声音</div>
+                    <h4 class="sa-quiz-question">平时你更习惯由哪种身份的声音陪伴你放松？</h4>
+                    <p class="sa-quiz-sub">这里设定的会成为你的默认偏好，每次开始疗愈前你依然可以随时切换。</p>
+
+                    <div class="sa-field">
+                        <label class="sa-label">默认陪伴者身份</label>
+                        <div class="sa-pill-group" data-profile-field="defaultNarrator" data-mode="single">
+                            <button type="button" class="sa-pill is-selected" data-value="therapist">💼 心理咨询师</button>
+                            <button type="button" class="sa-pill" data-value="healer">🧘 疗愈师</button>
+                            <button type="button" class="sa-pill" data-value="meditation_guide">✨ 冥想导师</button>
+                            <button type="button" class="sa-pill" data-value="sister">👩 温柔的姐姐</button>
+                            <button type="button" class="sa-pill" data-value="brother">🧑 可靠的哥哥</button>
+                            <button type="button" class="sa-pill" data-value="friend">🤝 亲近的朋友</button>
+                            <button type="button" class="sa-pill" data-value="lover">💕 爱人</button>
+                            <button type="button" class="sa-pill" data-value="mother">💗 妈妈</button>
+                            <button type="button" class="sa-pill" data-value="father">🛡️ 爸爸</button>
+                            <button type="button" class="sa-pill" data-value="inner_voice">🪞 自己内在的声音</button>
+                        </div>
+                    </div>
+
+                    <div class="sa-field">
+                        <label class="sa-label">默认声音性别倾向</label>
+                        <div class="sa-pill-group" data-profile-field="defaultVoiceGender" data-mode="single">
+                            <button type="button" class="sa-pill is-selected" data-value="any">不限</button>
+                            <button type="button" class="sa-pill" data-value="female">女声</button>
+                            <button type="button" class="sa-pill" data-value="male">男声</button>
+                            <button type="button" class="sa-pill" data-value="neutral">中性柔和</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第 8 页：个人长期避雷词 -->
+                <div class="sa-quiz-page" data-quiz-page="8" hidden>
+                    <div class="sa-quiz-kicker">最后一步 · 划定你的语言舒适区</div>
+                    <h4 class="sa-quiz-question">有没有某些词语，一听到就会让你不太舒服或发紧？</h4>
+                    <p class="sa-quiz-sub">
+                        没有也没关系，直接点击完成即可。选出的词会存入你的长期保护名单，之后每次生成引导都会自动避开它们及其近义变体。
+                    </p>
+
+                    <div class="sa-field">
+                        <div class="sa-chip-group" data-profile-field="longTermForbidden" data-mode="multi">
+                            <button type="button" class="sa-chip" data-value="darkness">黑暗</button>
+                            <button type="button" class="sa-chip" data-value="pitch_black">漆黑</button>
+                            <button type="button" class="sa-chip" data-value="falling">坠落</button>
+                            <button type="button" class="sa-chip" data-value="sinking">下沉</button>
+                            <button type="button" class="sa-chip" data-value="suffocate">窒息/深水</button>
+                            <button type="button" class="sa-chip" data-value="disappear">消失</button>
+                            <button type="button" class="sa-chip" data-value="alone">一个人</button>
+                            <button type="button" class="sa-chip" data-value="lonely">孤独</button>
+                            <button type="button" class="sa-chip" data-value="mother">母亲</button>
+                            <button type="button" class="sa-chip" data-value="father">父亲</button>
+                            <button type="button" class="sa-chip" data-value="home">家</button>
+                            <button type="button" class="sa-chip" data-value="death">死亡</button>
+                            <button type="button" class="sa-chip" data-value="forever">永远</button>
+                            <button type="button" class="sa-chip" data-value="end">结束</button>
+                            <button type="button" class="sa-chip" data-value="leave">离开</button>
+                            <button type="button" class="sa-chip" data-value="lose">失去</button>
+                            <button type="button" class="sa-chip" data-value="silence">沉默</button>
+                            <button type="button" class="sa-chip" data-value="empty_room">空荡</button>
+                        </div>
+                    </div>
+
+                    <div class="sa-field">
+                        <label class="sa-label">想额外避开的词 <span class="sa-optional-badge">可选</span></label>
+                        <input type="text" class="st-is-text-input sa-input" data-profile-input="longTermForbiddenCustom"
+                            placeholder="用逗号分隔，例如：医院, 考试, 某个不想听到的意象……" maxlength="100">
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="sa-wizard-footer sa-quiz-footer">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-quiz-prev">
+                    ← 上一题
+                </button>
+                <div class="sa-quiz-footer-right">
+                    <button type="button" class="st-is-btn sa-btn-ghost" id="sa-quiz-skip">
+                        跳过此题
+                    </button>
+                    <button type="button" class="st-is-btn st-is-btn-primary sa-wizard-next-btn" id="sa-quiz-next">
+                        下一题 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── 向导页 4：专属档案已建立摘要页 ── -->
+        <section class="st-is-settings-section sa-wizard-card" id="sa-step-complete" data-wizard-step="complete" hidden>
+            <div class="sa-complete-hero">
+                <div class="sa-complete-icon">🌿</div>
+                <h3>你的专属疗愈档案已建立</h3>
+                <p class="sa-hint">
+                    这些偏好仅保存在你的本地浏览器中，你随时可以修改或清空。接下来每次疗愈，我们都会默默把这些安全边界记在心里。
+                </p>
+            </div>
+
+            <div class="sa-profile-summary-box" id="sa-profile-summary-box"></div>
+            <div class="sa-guardrail-summary" id="sa-complete-guardrails"></div>
+
+            <div class="sa-wizard-footer">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-complete-edit">
+                    ← 返回修改问卷
+                </button>
+                <button type="button" class="st-is-btn st-is-btn-primary sa-wizard-next-btn" id="sa-complete-enter">
+                    🌿 进入疗愈中心
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 视图二：疗愈中心主工作台（完成基础登记后进入）                                -->
+    <!-- ========================================================================= -->
+    <div id="sa-main-view" class="sa-main-view" hidden>
+
+        <!-- 顶部欢迎与个人档案快捷栏 -->
+        <div class="st-is-settings-section sa-intro sa-main-header">
+            <div class="sa-main-header-top">
+                <div>
+                    <h3>🌿 疗愈中心</h3>
+                    <p class="sa-hint sa-welcome-line" id="sa-welcome-line">
+                        告诉我此刻的身心状态，我会为你定制一段专业、温和、贴合节奏的专属疗愈引导。
+                    </p>
+                </div>
+                <div class="sa-header-tools">
+                    <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-open-profile-btn" title="重新填写或微调你的基础档案">
+                        <i class="fa-solid fa-user-check"></i> 我的档案
+                    </button>
+                    <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-open-guide-btn" title="查看科学原理与安全须知">
+                        <i class="fa-solid fa-book-medical"></i> 原理与须知
+                    </button>
+                    <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-reset-onboarding-btn" title="清除本地基础档案并重新进行首次引导">
+                        <i class="fa-solid fa-rotate"></i> 重置档案
+                    </button>
+                </div>
+            </div>
+
+            <!-- 当前自动生效的临床安全护栏徽章 -->
+            <div class="sa-active-guardrails" id="sa-active-guardrails" hidden></div>
+        </div>
+
+        <!-- 开局前准备仪式提示卡（视觉 + 语音开场双保险） -->
+        <div class="st-is-settings-section sa-prep-banner">
+            <div class="sa-prep-title">
+                <span>🎧 开始前的 30 秒准备</span>
+                <span class="sa-prep-note">生成的引导开场也会温柔陪你逐项确认</span>
+            </div>
+            <div class="sa-prep-grid">
+                <div class="sa-prep-item">
+                    <span class="sa-prep-emoji">🎧</span>
+                    <div>
+                        <strong>佩戴舒适耳机</strong>
+                        <p>戴上耳机能隔绝杂音，获得更细腻的包裹感与空间声场</p>
+                    </div>
+                </div>
+                <div class="sa-prep-item">
+                    <span class="sa-prep-emoji">🔕</span>
+                    <div>
+                        <strong>安静安全的空间</strong>
+                        <p>调暗灯光、消息静音；切勿在驾驶或操作危险机械时收听</p>
+                    </div>
+                </div>
+                <div class="sa-prep-item">
+                    <span class="sa-prep-emoji">🛋️</span>
+                    <div>
+                        <strong>先安顿好身体</strong>
+                        <p>松开领口，按下方所选姿态舒服地躺下或稳稳坐靠好</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ───────────────────────── 第一层：本次疗愈核心定制 ───────────────────────── -->
+        <div class="st-is-settings-section sa-layer sa-layer-1 st-is-collapsible-section" data-layer="1" data-section-id="sleep_aid_layer1">
+            <div class="st-is-section-header">
+                <div class="st-is-section-header-main">
+                    <h3 class="st-is-section-title">第一层 · 本次疗愈选择 <span class="sa-required-badge">必填</span></h3>
+                    <span class="st-is-section-subtitle">疗愈功能 · 疗愈方式 · 用户主诉 · 当前姿态 · 目标时长 · 陪伴者</span>
+                </div>
+                <div class="st-is-section-actions">
+                    <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                </div>
+            </div>
+            <div class="st-is-section-body">
+
+                <!-- 1. 疗愈功能选择（一级大分类 + 详细说明 + 二级具体功能） -->
+                <div class="sa-field sa-goal-hierarchy-field">
+                    <div class="sa-goal-step-header">
+                        <label class="sa-label">1. 选择本次疗愈方向（先选大分类，再选具体场景）</label>
+                        <span class="sa-selected-goal-pill" id="sa-selected-goal-pill" hidden></span>
+                    </div>
+                    <p class="sa-hint sa-hint-inline">
+                        我们依据循证心理与行为医学的 14 大核心应用场景，将其归纳为 4 大疗愈方向。先选最贴近你此刻状态的大类，即可查看详细说明与细分场景。
+                    </p>
+
+                    <!-- 一级：四大疗愈大分类卡片 -->
+                    <div class="sa-category-grid" id="sa-goal-category-grid" role="tablist" aria-label="疗愈大分类">
+                        <button type="button" class="sa-category-card" data-category="sleep_energy">
+                            <div class="sa-category-card-top">
+                                <span class="sa-category-title">🌙 睡眠、放松与精力修复</span>
+                                <span class="sa-category-count">4 项场景</span>
+                            </div>
+                            <p class="sa-category-summary">
+                                帮长期高负荷运转的神经系统切换回修复模式——涵盖日常感官降噪、失眠入睡困难、午后脑雾快充，以及长期过劳后的下班断联与心理边界重建。
+                            </p>
+                            <div class="sa-category-tags">日常减压 · 深度助眠 · 日间NSDR · 职业倦怠</div>
+                        </button>
+
+                        <button type="button" class="sa-category-card" data-category="emotion_safety">
+                            <div class="sa-category-card-top">
+                                <span class="sa-category-title">💭 情绪稳压、安全感与场景恐慌</span>
+                                <span class="sa-category-count">5 项场景</span>
+                            </div>
+                            <p class="sa-category-summary">
+                                在情绪翻涌、经历丧失或旧日不安被勾起时稳稳接住你——涵盖惊恐/暴怒/崩溃急救、低落反刍解离、创伤知情稳定化、术前/产前恐慌安抚，以及失恋、亲人或宠物离世与人生变故的哀伤陪伴。
+                            </p>
+                            <div class="sa-category-tags">情绪急救 · 低落反刍 · 安全稳定化 · 术前/产前 · 哀伤丧失</div>
+                        </button>
+
+                        <button type="button" class="sa-category-card" data-category="somatic_body">
+                            <div class="sa-category-card-top">
+                                <span class="sa-category-title">🫀 躯体紧张、肠胃与亲密心身调节</span>
+                                <span class="sa-category-count">3 项场景</span>
+                            </div>
+                            <p class="sa-category-summary">
+                                自下而上照料藏在身体里的压力——涵盖压力性腹痛/肠易激敏感（脑-肠轴）、肩颈牙关与急慢性痛感舒缓，以及亲密接触时的表现焦虑与正念感官共调。
+                            </p>
+                            <div class="sa-category-tags">脑-肠轴舒缓 · 躯体与痛感 · 亲密感官共调</div>
+                        </button>
+
+                        <button type="button" class="sa-category-card" data-category="growth_focus">
+                            <div class="sa-category-card-top">
+                                <span class="sa-category-title">🎯 自信社恐、专注备考与冲动管理</span>
+                                <span class="sa-category-count">3 项场景</span>
+                            </div>
+                            <p class="sa-category-summary">
+                                清醒、平稳地找回行动掌控感——涵盖上台汇报与社交焦虑缓释、内向者社交回血、备考走神与防拖延微启动，以及情绪进食/刷手机等冲动缓释。
+                            </p>
+                            <div class="sa-category-tags">社恐与自信 · 备考防拖延 · 冲动与习惯矫正</div>
+                        </button>
+                    </div>
+
+                    <!-- 大分类详细导读说明卡 -->
+                    <div class="sa-category-detail-box" id="sa-category-detail-box" hidden>
+                        <div class="sa-category-detail-head">
+                            <h4 id="sa-category-detail-title"></h4>
+                            <span class="sa-category-detail-badge" id="sa-category-detail-badge"></span>
+                        </div>
+                        <p class="sa-category-detail-desc" id="sa-category-detail-desc"></p>
+                    </div>
+
+                    <!-- 二级：当前大分类下的具体疗愈功能选项 -->
+                    <div class="sa-subgoal-wrapper" id="sa-subgoal-wrapper" hidden>
+                        <div class="sa-subgoal-label">请选择该分类下的具体疗愈场景（二级选项）：</div>
+                        <div class="sa-goal-grid sa-subgoal-grid" id="sa-goal-subgrid" data-field="therapyGoal" data-mode="single">
+                            <!-- 由 ui-sleep-aid.js 依据所选大分类动态渲染二级疗愈卡片 -->
+                        </div>
+                    </div>
+
+                    <!-- 选中二级功能后的「起效原理 & 医学安全边界」提示面板 -->
+                    <div class="sa-clinical-panel" id="sa-goal-clinical-panel" hidden>
+                        <div class="sa-clinical-col sa-clinical-mechanism">
+                            <strong>🔬 核心起效原理</strong>
+                            <p id="sa-clinical-mechanism-text"></p>
+                        </div>
+                        <div class="sa-clinical-col sa-clinical-boundary">
+                            <strong>🛡️ 医学与安全边界提醒</strong>
+                            <p id="sa-clinical-boundary-text"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1B. 疗愈方式组合选择（按音频阶段分类：前导放松 / 中段核心 / 最后收尾，支持推荐视图与全库测试） -->
+                <div class="sa-field sa-methods-field" id="sa-methods-section" hidden>
+                    <div class="sa-methods-header">
+                        <div class="sa-methods-title-wrap">
+                            <label class="sa-label">
+                                1B. 选择疗愈方式组合（按音频阶段分类）
+                                <span class="sa-optional-badge">已按类型智能推荐 · 可微调与单测</span>
+                            </label>
+                            <p class="sa-hint sa-hint-inline">
+                                音频底层采用<strong>黄金五段式</strong>（3–5 分钟短时自动收束为<strong>三段式</strong>）：开场定锚与整合过渡由系统顺滑衔接，下方可自由勾选<strong>前导、中段、最后收尾</strong>的具体方式卡片，也方便你逐项测试试听。
+                            </p>
+                        </div>
+                        <div class="sa-methods-toolbar">
+                            <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-methods-toggle-all-btn" title="在「当前场景推荐」与「全库 39 项手法」间切换">
+                                📚 展开全部方式（全库试听）
+                            </button>
+                            <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-methods-restore-btn" title="恢复当前疗愈类型的默认推荐卡片组合">
+                                ✨ 恢复推荐
+                            </button>
+                            <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sm" id="sa-methods-clear-btn" title="清空已选卡片，方便只勾选 1 张卡片单独测试">
+                                🧹 清空自选
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 音频分段流水线实时预览 + 严格单测模式开关 -->
+                    <div class="sa-pipeline-box" id="sa-methods-pipeline-box">
+                        <div class="sa-pipeline-top">
+                            <span class="sa-pipeline-title" id="sa-methods-structure-badge">🎼 黄金五段式结构</span>
+                            <label class="sa-strict-test-toggle" title="开启后，脚本将严格聚焦你勾选的卡片（重心约 80% 放在所选方式），不额外混入未选技法，最适合逐项对比试听">
+                                <input type="checkbox" id="sa-methods-strict-test">
+                                <span>🧪 严格单测模式（仅聚焦已选卡片试听）</span>
+                            </label>
+                        </div>
+                        <div class="sa-pipeline-flow" id="sa-methods-pipeline-flow">
+                            <!-- 由 ui-sleep-aid.js 实时渲染五段式/三段式阶段节点 -->
+                        </div>
+                    </div>
+
+                    <!-- 阶段快速切换标签栏 -->
+                    <div class="sa-stage-tabs" id="sa-methods-stage-tabs" role="tablist" aria-label="疗愈方式阶段筛选">
+                        <button type="button" class="sa-stage-tab is-active" data-stage-filter="all">
+                            📋 全部三阶段
+                        </button>
+                        <button type="button" class="sa-stage-tab" data-stage-filter="opening">
+                            🌬️ 前导放松 <span class="sa-stage-tab-count" id="sa-count-opening">0</span>
+                        </button>
+                        <button type="button" class="sa-stage-tab" data-stage-filter="core">
+                            🌿 中段核心 <span class="sa-stage-tab-count" id="sa-count-core">0</span>
+                        </button>
+                        <button type="button" class="sa-stage-tab" data-stage-filter="closing">
+                            🌙 最后收尾 <span class="sa-stage-tab-count" id="sa-count-closing">0</span>
+                        </button>
+                    </div>
+
+                    <!-- 三阶段卡片容器（由 ui-sleep-aid.js 动态渲染） -->
+                    <div class="sa-methods-stages" id="sa-methods-stages">
+                        <!-- 阶段一：前导放松 -->
+                        <div class="sa-method-stage" data-stage="opening">
+                            <div class="sa-method-stage-head">
+                                <div class="sa-method-stage-info">
+                                    <span class="sa-method-stage-badge">第 2 段 · 前导放松</span>
+                                    <strong class="sa-method-stage-title">🌬️ 生理降频与躯体引入</strong>
+                                    <span class="sa-method-stage-tip">可多选（建议 1–2 项）：先让呼吸放慢、隐蔽肌肉卸力，打开放松接收态</span>
+                                </div>
+                            </div>
+                            <div class="sa-method-grid" id="sa-method-grid-opening" data-method-stage="opening"></div>
+                        </div>
+
+                        <!-- 阶段二：中段核心 -->
+                        <div class="sa-method-stage" data-stage="core">
+                            <div class="sa-method-stage-head">
+                                <div class="sa-method-stage-info">
+                                    <span class="sa-method-stage-badge">第 3 段 · 中段核心</span>
+                                    <strong class="sa-method-stage-title">🌿 情绪安放、深度舒缓与赋能</strong>
+                                    <span class="sa-method-stage-tip">可多选（建议 1–2 项）：围绕主诉展开的核心慢镜头疗愈主菜</span>
+                                </div>
+                            </div>
+                            <div class="sa-method-grid" id="sa-method-grid-core" data-method-stage="core"></div>
+                        </div>
+
+                        <!-- 阶段三：最后收尾 -->
+                        <div class="sa-method-stage" data-stage="closing">
+                            <div class="sa-method-stage-head">
+                                <div class="sa-method-stage-info">
+                                    <span class="sa-method-stage-badge">第 5 段 · 最后收尾</span>
+                                    <strong class="sa-method-stage-title">🌙 整合巩固与状态着陆</strong>
+                                    <span class="sa-method-stage-tip">单选 1 项（与第二层「结尾方式」自动同步）：决定入睡渐隐、清晰唤醒或设锚回归</span>
+                                </div>
+                            </div>
+                            <div class="sa-method-grid sa-method-grid-closing" id="sa-method-grid-closing" data-method-stage="closing"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 用户主诉（今天遇到了什么、哪里不舒服、有什么烦恼、最想解决什么问题） -->
+                <div class="sa-field sa-dynamic-mood-field sa-chief-complaint-field" id="sa-dynamic-mood-field">
+                    <div class="sa-complaint-header">
+                        <label class="sa-label" for="sa-chief-complaint-input">
+                            2. 你的主诉（此刻最想解决的问题）
+                            <span class="sa-optional-badge" id="sa-mood-badge">推荐填写 · 选填</span>
+                        </label>
+                    </div>
+                    <p class="sa-hint sa-hint-inline sa-counselor-tip" id="sa-mood-counselor-tip">
+                        就像在安静的咨询室里坐下一样，随便和我说说今天遇到了什么、哪里不太舒服，或此刻卡住你的烦恼。
+                    </p>
+                    <div class="sa-complaint-guide-bar" aria-label="主诉引导维度">
+                        <span class="sa-complaint-guide-item">📌 今天遇到了什么事</span>
+                        <span class="sa-complaint-guide-item">🫧 身体或心里哪里不舒服</span>
+                        <span class="sa-complaint-guide-item">💭 现在有什么具体烦恼</span>
+                        <span class="sa-complaint-guide-item">🎯 这次最想解决什么问题</span>
+                    </div>
+                    <div class="sa-complaint-editor-wrap" id="sa-mood-custom-wrap">
+                        <textarea
+                            class="st-is-textarea sa-textarea sa-chief-complaint-textarea"
+                            id="sa-chief-complaint-input"
+                            data-field="chiefComplaint"
+                            placeholder="例如：今天加班到很晚还被临时改方案，现在躺下了脑子还在反复复盘停不下来，胸口有点闷、肩颈发硬，很怕明天起不来状态差，希望能先把脑子清空安稳睡着……（选填，留空也能直接生成）"
+                            maxlength="600"
+                            rows="5"
+                        ></textarea>
+                        <div class="sa-complaint-footer">
+                            <span class="sa-complaint-footer-hint">支持自由倾诉，无需在意条理；选填，留空时将按所选疗愈方向温和承接</span>
+                            <div class="sa-complaint-footer-right">
+                                <button type="button" class="sa-complaint-clear-btn" id="sa-complaint-clear-btn" hidden>清空</button>
+                                <span class="sa-complaint-counter" id="sa-complaint-counter">0 / 600</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sa-complaint-examples-wrap" id="sa-complaint-examples-wrap" hidden>
+                        <div class="sa-complaint-examples-label">💡 不知道怎么开头？点一条参考填入上方，再按你的真实情况修改：</div>
+                        <div class="sa-complaint-examples-list" id="sa-complaint-examples-list">
+                            <!-- 由 ui-sleep-aid.js 依据所选疗愈方向动态渲染可点击启发示例 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 当前姿态（独立核心选择） -->
+                <div class="sa-field">
+                    <label class="sa-label">3. 你此刻的身体姿态</label>
+                    <p class="sa-hint sa-hint-inline">引导开场会严格贴合你的真实姿态，不会出现坐着却让你“陷进床垫”的违和感。</p>
+                    <div class="sa-pill-group" data-field="posture" data-mode="single">
+                        <button type="button" class="sa-pill" data-value="lying_flat">🛏️ 平躺（床铺 / 瑜伽垫）</button>
+                        <button type="button" class="sa-pill" data-value="lying_side">🌙 侧躺 / 蜷缩</button>
+                        <button type="button" class="sa-pill" data-value="sitting_supported">🪑 舒适端坐 / 半靠椅背</button>
+                        <button type="button" class="sa-pill" data-value="standing_walking">🚶 站立或缓慢走动</button>
+                    </div>
+                </div>
+
+                <!-- 4. 目标时长 -->
+                <div class="sa-field">
+                    <label class="sa-label">4. 本次疗愈时长</label>
+                    <div class="sa-pill-group" data-field="duration" data-mode="single">
+                        <button type="button" class="sa-pill" data-value="3">3 分钟（极速稳压）</button>
+                        <button type="button" class="sa-pill" data-value="5">5 分钟（短时调节）</button>
+                        <button type="button" class="sa-pill is-selected" data-value="10">10 分钟（标准疗愈）</button>
+                        <button type="button" class="sa-pill" data-value="15">15 分钟（深度修复）</button>
+                        <button type="button" class="sa-pill" data-value="20">20 分钟（沉浸疗愈）</button>
+                        <button type="button" class="sa-pill" data-value="30">30 分钟（长时深度）</button>
+                    </div>
+                    <p class="sa-route-hint" id="sa-route-hint" hidden></p>
+                </div>
+
+                <!-- 5. 当前环境与听音方式 -->
+                <div class="sa-field sa-field-inline-pair">
+                    <div class="sa-inline-col">
+                        <label class="sa-label">5. 当前环境</label>
+                        <div class="sa-pill-group" data-field="environment" data-mode="single">
+                            <button type="button" class="sa-pill" data-value="in_bed">🛏️ 安静卧室 / 床上</button>
+                            <button type="button" class="sa-pill" data-value="couch">🛋️ 客厅沙发 / 书房</button>
+                            <button type="button" class="sa-pill" data-value="work_break">💼 办公午休 / 独处间隙</button>
+                            <button type="button" class="sa-pill" data-value="commute">🚇 外出静坐 / 便携降噪</button>
+                        </div>
+                    </div>
+                    <div class="sa-inline-col">
+                        <label class="sa-label">听音方式</label>
+                        <div class="sa-pill-group" data-field="listeningMode" data-mode="single">
+                            <button type="button" class="sa-pill is-selected" data-value="headphones">🎧 已佩戴耳机（推荐）</button>
+                            <button type="button" class="sa-pill" data-value="speaker">🔊 手机 / 电脑外放</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. 陪伴者身份（从档案自动继承，可随时微调） -->
+                <div class="sa-field">
+                    <label class="sa-label">6. 陪伴你的讲述人身份</label>
+                    <p class="sa-hint sa-hint-inline">已为你带入档案默认偏好，不同身份会呈现不同的专业距离感与用词温度。</p>
+
+                    <div class="sa-narrator-group">
+                        <div class="sa-narrator-section">
+                            <h4 class="sa-narrator-title">🌿 专业身份</h4>
+                            <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
+                                <button type="button" class="sa-pill is-selected" data-value="therapist">💼 心理咨询师</button>
+                                <button type="button" class="sa-pill" data-value="healer">🧘 疗愈师</button>
+                                <button type="button" class="sa-pill" data-value="meditation_guide">✨ 冥想导师</button>
+                            </div>
+                        </div>
+                        <div class="sa-narrator-section">
+                            <h4 class="sa-narrator-title">🏠 亲近陪伴</h4>
+                            <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
+                                <button type="button" class="sa-pill" data-value="sister">👩 温柔的姐姐</button>
+                                <button type="button" class="sa-pill" data-value="brother">🧑 可靠的哥哥</button>
+                                <button type="button" class="sa-pill" data-value="mother">💗 妈妈</button>
+                                <button type="button" class="sa-pill" data-value="father">🛡️ 爸爸</button>
+                                <button type="button" class="sa-pill" data-value="lover">💕 爱人</button>
+                            </div>
+                        </div>
+                        <div class="sa-narrator-section">
+                            <h4 class="sa-narrator-title">🌟 朋友、内在与自定义</h4>
+                            <div class="sa-pill-group" data-field="narrator" data-mode="single" data-shared-group="narrator">
+                                <button type="button" class="sa-pill" data-value="friend">🤝 亲近的朋友</button>
+                                <button type="button" class="sa-pill" data-value="inner_voice">🪞 你自己内在的声音</button>
+                                <button type="button" class="sa-pill" data-value="custom" data-expand="narrator-custom">✏️ 自定义身份</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sa-sub-input" id="narrator-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="narratorCustom"
+                            placeholder='例如：森林里的守护精灵 / 温暖的树洞 / 喜欢的角色' maxlength="50">
+                    </div>
+                </div>
+
+                <!-- 7. 对你的称呼 -->
+                <div class="sa-field">
+                    <label class="sa-label">7. 对你的称呼</label>
+                    <div class="sa-pill-group" data-field="address" data-mode="single">
+                        <button type="button" class="sa-pill is-selected" data-value="you">你</button>
+                        <button type="button" class="sa-pill" data-value="dear">亲爱的</button>
+                        <button type="button" class="sa-pill" data-value="baby">宝贝</button>
+                        <button type="button" class="sa-pill" data-value="child">孩子</button>
+                        <button type="button" class="sa-pill" data-value="cutie">小可爱</button>
+                        <button type="button" class="sa-pill" data-value="little_one">小家伙</button>
+                        <button type="button" class="sa-pill" data-value="friend">朋友</button>
+                        <button type="button" class="sa-pill" data-value="use_name" data-expand="address-name">（用我的昵称）</button>
+                        <button type="button" class="sa-pill" data-value="none">（不称呼）</button>
+                        <button type="button" class="sa-pill" data-value="custom" data-expand="address-custom">✏️ 自己写一个</button>
+                    </div>
+                    <div class="sa-sub-input" id="address-name" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="addressCustomName"
+                            placeholder="填你的昵称或小名（勿填真实姓名）……" maxlength="20">
+                    </div>
+                    <div class="sa-sub-input" id="address-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="addressCustomTerm"
+                            placeholder="自己写一个称呼……" maxlength="10">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ───────────────────────── 第二层：精细化定制 ───────────────────────── -->
+        <div class="st-is-settings-section sa-layer sa-layer-2 st-is-collapsible-section is-collapsed" data-layer="2" data-section-id="sleep_aid_layer2">
+            <div class="st-is-section-header">
+                <div class="st-is-section-header-main">
+                    <h3 class="st-is-section-title">第二层 · 精细化定制 <span class="sa-optional-badge">可选</span></h3>
+                    <span class="st-is-section-subtitle">想去的场景 · 今日紧绷部位 · 感官偏好 · 小确幸 · 结尾倾向</span>
+                </div>
+                <div class="st-is-section-actions">
+                    <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                </div>
+            </div>
+            <div id="sa-layer-2-body" class="sa-collapsible-body st-is-section-body">
+                <p class="sa-hint">所有项目均为可选；不填时系统会结合你的疗愈功能与个人档案自动做最合适的专业编排。</p>
+
+                <!-- 想去的场景 -->
+                <div class="sa-field">
+                    <label class="sa-label">想去的意象场景</label>
+                    <p class="sa-hint sa-hint-inline">急救或纯躯体放松时，推荐选择「无需想象画面」，把注意力完全留给呼吸和身体。</p>
+                    <div class="sa-pill-group" data-field="scene" data-mode="single">
+                        <button type="button" class="sa-pill is-selected" data-value="auto_match">✨ 交给咨询师自动匹配</button>
+                        <button type="button" class="sa-pill" data-value="no_scene">🧘 无需想象画面（专注当下身体）</button>
+                        <button type="button" class="sa-pill" data-value="forest">🌲 森林微风</button>
+                        <button type="button" class="sa-pill" data-value="ocean">🌊 静谧海边</button>
+                        <button type="button" class="sa-pill" data-value="rainy_window">🌧️ 雨夜窗边</button>
+                        <button type="button" class="sa-pill" data-value="snowy_cabin">❄️ 雪夜小屋</button>
+                        <button type="button" class="sa-pill" data-value="fireplace">🔥 温暖壁炉旁</button>
+                        <button type="button" class="sa-pill" data-value="mountain_stream">⛰️ 山间溪流</button>
+                        <button type="button" class="sa-pill" data-value="quiet_temple">🛕 安静庭院</button>
+                        <button type="button" class="sa-pill" data-value="clouds">☁️ 柔软云端</button>
+                        <button type="button" class="sa-pill" data-value="space">🌌 静谧星空</button>
+                        <button type="button" class="sa-pill" data-value="childhood_room">🏠 安心旧房间</button>
+                        <button type="button" class="sa-pill" data-value="custom" data-expand="scene-custom">✏️ 自定义场景</button>
+                    </div>
+                    <div class="sa-sub-input" id="scene-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="sceneCustom"
+                            placeholder="描述一个让你感到绝对安全、平静的地方……" maxlength="50">
+                    </div>
+                </div>
+
+                <!-- 身体紧张点 -->
+                <div class="sa-field">
+                    <label class="sa-label">今天身体哪里最紧绷或疲惫</label>
+                    <div class="sa-chip-group" data-field="bodyTension" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="neck_shoulder">肩颈</button>
+                        <button type="button" class="sa-chip" data-value="chest">胸口</button>
+                        <button type="button" class="sa-chip" data-value="stomach">胃部 / 腹部</button>
+                        <button type="button" class="sa-chip" data-value="jaw">下颌 / 牙关</button>
+                        <button type="button" class="sa-chip" data-value="back">后背</button>
+                        <button type="button" class="sa-chip" data-value="waist">腰部</button>
+                        <button type="button" class="sa-chip" data-value="head">头部 / 眉心</button>
+                        <button type="button" class="sa-chip" data-value="eyes">眼睛</button>
+                        <button type="button" class="sa-chip" data-value="whole">全身发沉</button>
+                    </div>
+                </div>
+
+                <!-- 感官偏好 -->
+                <div class="sa-field">
+                    <label class="sa-label">你更容易感受到哪类细节</label>
+                    <div class="sa-pill-group" data-field="sensoryPreference" data-mode="single">
+                        <button type="button" class="sa-pill" data-value="visual">看到的柔和画面</button>
+                        <button type="button" class="sa-pill" data-value="auditory">听到的环境声响</button>
+                        <button type="button" class="sa-pill" data-value="kinesthetic">身体的温度与触感</button>
+                        <button type="button" class="sa-pill" data-value="olfactory">舒缓的气味</button>
+                    </div>
+                </div>
+
+                <!-- 压力来源补充 -->
+                <div class="sa-field">
+                    <label class="sa-label">近期主要的压力来源</label>
+                    <p class="sa-hint sa-hint-inline">点选即可，咨询师会在开头温柔承接，再帮你把它暂时存进安全容器。</p>
+                    <div class="sa-chip-group" data-field="troubles" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="work_pressure">工作/学业压力</button>
+                        <button type="button" class="sa-chip" data-value="conflict">人际沟通消耗</button>
+                        <button type="button" class="sa-chip" data-value="family">家庭事务</button>
+                        <button type="button" class="sa-chip" data-value="relationship">亲密关系困扰</button>
+                        <button type="button" class="sa-chip" data-value="money">经济现实压力</button>
+                        <button type="button" class="sa-chip" data-value="health">健康担忧</button>
+                        <button type="button" class="sa-chip" data-value="unfinished">未完成待办</button>
+                        <button type="button" class="sa-chip" data-value="future_anxiety">对未来的不确定</button>
+                        <button type="button" class="sa-chip" data-value="info_overload">信息过载</button>
+                        <button type="button" class="sa-chip" data-value="body_tired">长期身体透支</button>
+                        <button type="button" class="sa-chip" data-value="vague">说不清的疲惫烦躁</button>
+                    </div>
+                    <button type="button" class="sa-expand-btn" data-expand="troubles-custom">+ 补充几个关键词...</button>
+                    <div class="sa-sub-input" id="troubles-custom" hidden>
+                        <textarea class="st-is-textarea sa-textarea" data-field="troublesCustom"
+                            placeholder="写几个词就好……" maxlength="100" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <!-- 小确幸 -->
+                <div class="sa-field">
+                    <label class="sa-label">今天的一点点好（正向资源锚点）</label>
+                    <div class="sa-chip-group" data-field="bright" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="hot_drink">一杯热饮</button>
+                        <button type="button" class="sa-chip" data-value="good_meal">一顿踏实的饭</button>
+                        <button type="button" class="sa-chip" data-value="good_weather">好天气 / 晚风</button>
+                        <button type="button" class="sa-chip" data-value="music">一段喜欢的音乐</button>
+                        <button type="button" class="sa-chip" data-value="friend_msg">友好的问候</button>
+                        <button type="button" class="sa-chip" data-value="alone_moment">难得的独处片刻</button>
+                        <button type="button" class="sa-chip" data-value="task_done">完成了一件小事</button>
+                        <button type="button" class="sa-chip" data-value="tender_moment">一个温柔瞬间</button>
+                        <button type="button" class="sa-chip" data-value="body_relaxed">身体松快了一下</button>
+                        <button type="button" class="sa-chip" data-value="just_ok">平安撑过了今天</button>
+                    </div>
+                    <button type="button" class="sa-expand-btn" data-expand="bright-custom">+ 自己加一个...</button>
+                    <div class="sa-sub-input" id="bright-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="brightCustom"
+                            placeholder="自己加一件小事……" maxlength="50">
+                    </div>
+                </div>
+
+                <!-- 最想要的感觉 -->
+                <div class="sa-field">
+                    <label class="sa-label">这次最想获得的感觉</label>
+                    <div class="sa-chip-group" data-field="mood" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="safe">安全稳妥</button>
+                        <button type="button" class="sa-chip" data-value="allowed_to_rest">被允许什么都不做</button>
+                        <button type="button" class="sa-chip" data-value="understood">被温和理解</button>
+                        <button type="button" class="sa-chip" data-value="companied">安静的陪伴</button>
+                        <button type="button" class="sa-chip" data-value="protected">被托底守护</button>
+                        <button type="button" class="sa-chip" data-value="quiet">脑内彻底清静</button>
+                        <button type="button" class="sa-chip" data-value="warm">身体暖和松软</button>
+                        <button type="button" class="sa-chip" data-value="restart">清空重启的力量</button>
+                        <button type="button" class="sa-chip" data-value="empty_mind">单纯放空</button>
+                    </div>
+                    <button type="button" class="sa-expand-btn" data-expand="mood-custom">+ 自己描述...</button>
+                    <div class="sa-sub-input" id="mood-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="moodCustom"
+                            placeholder="自己描述一下想要的感觉……" maxlength="50">
+                    </div>
+                </div>
+
+                <!-- 声音性别倾向与结尾倾向 -->
+                <div class="sa-field sa-field-inline-pair">
+                    <div class="sa-inline-col">
+                        <label class="sa-label">声音性别倾向</label>
+                        <div class="sa-pill-group" data-field="voiceGender" data-mode="single">
+                            <button type="button" class="sa-pill is-selected" data-value="any">不限</button>
+                            <button type="button" class="sa-pill" data-value="female">女声</button>
+                            <button type="button" class="sa-pill" data-value="male">男声</button>
+                            <button type="button" class="sa-pill" data-value="neutral">中性</button>
+                        </div>
+                    </div>
+                    <div class="sa-inline-col">
+                        <label class="sa-label">结尾方式（已按功能智能推荐）</label>
+                        <div class="sa-pill-group" data-field="endingStyle" data-mode="single">
+                            <button type="button" class="sa-pill" data-value="sleep">🌙 直接入睡</button>
+                            <button type="button" class="sa-pill" data-value="wake">☀️ 轻轻唤醒（日间推荐）</button>
+                            <button type="button" class="sa-pill" data-value="mindful">🧘 保留清醒与平静</button>
+                            <button type="button" class="sa-pill" data-value="music_only">🎵 轻柔收尾只留音乐</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ───────────────────────── 第三层：深度锚点与避雷护栏 ───────────────────────── -->
+        <div class="st-is-settings-section sa-layer sa-layer-3 st-is-collapsible-section is-collapsed" data-layer="3" data-section-id="sleep_aid_layer3">
+            <div class="st-is-section-header">
+                <div class="st-is-section-header-main">
+                    <h3 class="st-is-section-title">第三层 · 安全锚点与临时禁忌 <span class="sa-optional-badge">可选 · 高级</span></h3>
+                    <span class="st-is-section-subtitle">安全记忆模板 · 安心感官细节 · 合并个人档案禁忌词</span>
+                </div>
+                <div class="st-is-section-actions">
+                    <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                </div>
+            </div>
+            <div id="sa-layer-3-body" class="sa-collapsible-body st-is-section-body">
+                <p class="sa-hint">如果你希望引导更具专属安全感，可以选一个安心记忆锚点与安心感官细节——它们会自动长期记住到你的个人档案中（刷新页面或重置本次选择均会保留）；个人档案中设置过的长期避雷词也已自动生效。</p>
+
+                <!-- 安全记忆 -->
+                <div class="sa-field">
+                    <div class="sa-anchor-label-row">
+                        <label class="sa-label">安全空间 / 安心记忆锚点 <span class="sa-optional-badge sa-anchor-status-badge" id="sa-safe-anchor-status">自动长期记忆</span></label>
+                        <button type="button" class="sa-complaint-clear-btn sa-anchor-clear-btn" id="sa-clear-safe-anchor-btn" hidden>清空已记住锚点</button>
+                    </div>
+                    <p class="sa-hint sa-hint-inline">点一个最接近的模板自动填入，或微调几个字即可，修改会自动同步记入你的长期档案。</p>
+                    <div class="sa-chip-group sa-template-group" data-field="safeMemoryTemplate" data-mode="single">
+                        <button type="button" class="sa-chip" data-value="rainy_bed"
+                            data-template="下雨天窝在温暖柔软的被子里，听着窗外淅沥的雨声，什么都不用做。">🛏️ 雨天的被窝</button>
+                        <button type="button" class="sa-chip" data-value="afternoon_sun"
+                            data-template="午后斜照进房间的暖阳，空气里有干净的棉布味，就这样安静靠着。">☀️ 午后的暖阳</button>
+                        <button type="button" class="sa-chip" data-value="hot_drink_night"
+                            data-template="深夜里双手捧着一杯温热的水，灯光柔和，世界安静了下来。">☕ 深夜的一杯热饮</button>
+                        <button type="button" class="sa-chip" data-value="library"
+                            data-template="在安静图书馆的一角，只有轻柔的翻页声和安心的木质书香。">📚 安静的图书馆</button>
+                        <button type="button" class="sa-chip" data-value="pet"
+                            data-template="和信任的小动物靠在一起，听着它平稳的小呼吸，心也跟着软下来。">🐈 和小动物在一起</button>
+                        <button type="button" class="sa-chip" data-value="travel_view"
+                            data-template="一次旅途中见过的辽阔风景，微风吹过脸颊，时间像是温柔地停住了。">🌊 辽阔的风景</button>
+                        <button type="button" class="sa-chip" data-value="childhood_grandma"
+                            data-template="小时候被温柔长辈搂在怀里，闻着熟悉安心的味道，外面的一切都和我无关。">🧓 童年安心的怀抱</button>
+                        <button type="button" class="sa-chip" data-value="stargazing"
+                            data-template="一个人抬头看着静谧星空，觉得自己虽小，但正被某种温柔稳稳托住。">🌌 静谧星空下</button>
+                        <button type="button" class="sa-chip" data-value="custom"
+                            data-template="">✏️ 我自己写</button>
+                    </div>
+                    <textarea class="st-is-textarea sa-textarea sa-safe-memory-text" data-field="safeMemoryText"
+                        placeholder="选一个模板自动填入，或写下让你感到踏实的画面……" maxlength="200" rows="3"></textarea>
+                </div>
+
+                <!-- 安全感的细节 -->
+                <div class="sa-field">
+                    <label class="sa-label">最能让你感到踏实安心的感官细节 <span class="sa-optional-badge">自动长期记忆</span></label>
+                    <div class="sa-chip-group" data-field="safetyExtras" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="sound">柔和的声音（雨声/风声/呼吸）</button>
+                        <button type="button" class="sa-chip" data-value="smell">干净的气味（木香/晒过太阳的棉布）</button>
+                        <button type="button" class="sa-chip" data-value="touch">稳妥的触感（毛毯重量/温水）</button>
+                        <button type="button" class="sa-chip" data-value="light">低亮度柔光（夕阳/月光/暖灯）</button>
+                        <button type="button" class="sa-chip" data-value="distance">舒适的边界距离</button>
+                        <button type="button" class="sa-chip" data-value="warmth">刚刚好的温度</button>
+                    </div>
+                </div>
+
+                <!-- 禁忌词 -->
+                <div class="sa-field">
+                    <label class="sa-label">本次额外避开的词</label>
+                    <p class="sa-hint sa-hint-inline" id="sa-inherited-forbidden-hint">已自动继承你在个人档案中设定的避雷词。</p>
+                    <div class="sa-chip-group" data-field="forbiddenWords" data-mode="multi">
+                        <button type="button" class="sa-chip" data-value="darkness">黑暗</button>
+                        <button type="button" class="sa-chip" data-value="pitch_black">漆黑</button>
+                        <button type="button" class="sa-chip" data-value="falling">坠落</button>
+                        <button type="button" class="sa-chip" data-value="sinking">下沉</button>
+                        <button type="button" class="sa-chip" data-value="suffocate">窒息/深水</button>
+                        <button type="button" class="sa-chip" data-value="disappear">消失</button>
+                        <button type="button" class="sa-chip" data-value="vanish">不见</button>
+                        <button type="button" class="sa-chip" data-value="alone">一个人</button>
+                        <button type="button" class="sa-chip" data-value="lonely">孤独</button>
+                        <button type="button" class="sa-chip" data-value="mother">母亲</button>
+                        <button type="button" class="sa-chip" data-value="father">父亲</button>
+                        <button type="button" class="sa-chip" data-value="home">家</button>
+                        <button type="button" class="sa-chip" data-value="death">死亡</button>
+                        <button type="button" class="sa-chip" data-value="forever">永远</button>
+                        <button type="button" class="sa-chip" data-value="end">结束</button>
+                        <button type="button" class="sa-chip" data-value="leave">离开</button>
+                        <button type="button" class="sa-chip" data-value="lose">失去</button>
+                        <button type="button" class="sa-chip" data-value="silence">沉默</button>
+                        <button type="button" class="sa-chip" data-value="empty_room">空荡</button>
+                    </div>
+                    <button type="button" class="sa-expand-btn" data-expand="forbidden-custom">+ 本次额外添加...</button>
+                    <div class="sa-sub-input" id="forbidden-custom" hidden>
+                        <input type="text" class="st-is-text-input sa-input" data-field="forbiddenCustom"
+                            placeholder="用逗号分隔，例如：某个名字, 某个场景……" maxlength="100">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ───────────────────────── 操作与音频生成区 ───────────────────────── -->
+        <div class="st-is-settings-section sa-actions-section">
+            <div class="sa-actions">
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-preview-btn">
+                    <i class="fa-solid fa-eye"></i> 预览疗愈方案
+                </button>
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-reset-btn">
+                    <i class="fa-solid fa-rotate-left"></i> 重置本次选择
+                </button>
+                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-abort-btn" hidden>
                     <i class="fa-solid fa-ban"></i> 中止
                 </button>
-                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-reparse-btn" disabled title="使用上方编辑后的配置重新解析，不提前请求 TTS">
-                    🔄 重新解析
-                </button>
-                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-render-audio-btn" disabled>
-                    🎼 生成音频文件
-                </button>
-                <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-download-btn" disabled>
-                    💾 下载
+                <button type="button" class="st-is-btn st-is-btn-primary sa-btn-generate" id="sa-generate-btn" disabled>
+                    🌿 生成专属疗愈引导
                 </button>
             </div>
-
-            <p class="sa-hint sa-audio-hint" id="sa-audio-hint">
-                先生成脚本文本，再点击「生成音频」产出配置；如有需要可「重新解析」检查配置；点击「生成音频文件」时才会统一请求 TTS 并离线渲染，随后可下载为 MP3（192 kbps）。
+            <p class="sa-hint sa-validation-hint" id="sa-validation-hint" hidden>
+                请先完成第一层的必选项目（疗愈功能、当前姿态、环境、陪伴者与称呼）
             </p>
 
-            <div class="sa-result-area sa-audio-result-area" id="sa-audio-result-area" hidden>
-                <div class="sa-audio-grid">
-                    <div class="sa-audio-pane">
-                        <label class="sa-label" for="sa-audio-raw-config">LLM 返回的音频配置（可编辑）</label>
-                        <textarea class="st-is-textarea sa-result-text sa-audio-text" id="sa-audio-raw-config" rows="10" spellcheck="false" placeholder="LLM 生成或手动编辑的音频配置；编辑后点击「重新解析」更新摘要，真正的 TTS 会在「生成音频文件」时统一请求。"></textarea>
-                    </div>
-                    <div class="sa-audio-pane">
-                        <label class="sa-label" for="sa-audio-parsed-summary">解析结果摘要</label>
-                        <textarea class="st-is-textarea sa-result-text sa-audio-text" id="sa-audio-parsed-summary" rows="10" readonly></textarea>
-                    </div>
-                </div>
+            <div class="sa-preview" id="sa-preview-area" hidden>
+                <h4>📋 本次疗愈定制单预览</h4>
+                <div class="sa-preview-content" id="sa-preview-content"></div>
             </div>
 
-            <audio id="sa-audio-player" class="sa-audio-player" controls preload="metadata"></audio>
+            <div class="sa-result-area" id="sa-result-area" hidden>
+                <div class="sa-result-header">
+                    <h4>🌿 本次专属疗愈引导脚本</h4>
+                    <div class="sa-result-meta">
+                        <span class="sa-result-status" id="sa-result-status"></span>
+                        <button type="button" class="st-is-btn sa-btn-secondary" id="sa-result-copy">
+                            <i class="fa-solid fa-copy"></i> 复制
+                        </button>
+                        <button type="button" class="st-is-btn sa-btn-secondary" id="sa-result-clear">
+                            <i class="fa-solid fa-eraser"></i> 清空
+                        </button>
+                    </div>
+                </div>
+                <textarea class="st-is-textarea sa-result-text" id="sa-result-text"
+                    rows="14" placeholder="点击「生成专属疗愈引导」后，温和可朗读的纯文本会出现在这里。你可以自由编辑，再用于语音合成。"></textarea>
+                <p class="sa-hint sa-result-hint">
+                    提示：生成后你可以自由润色任意句子，确认满意后再交给下方 TTS 引擎合成专属疗愈音频。
+                </p>
+            </div>
+
+            <div class="sa-audio-section" id="sa-audio-section">
+                <div class="sa-result-header">
+                    <h4>🎧 疗愈音频合成与离线渲染</h4>
+                    <div class="sa-result-meta">
+                        <span class="sa-result-status" id="sa-audio-status">未开始</span>
+                    </div>
+                </div>
+
+                <div class="sa-audio-toolbar">
+                    <label class="sa-audio-engine-label" for="sa-audio-engine">TTS 引擎</label>
+                    <select id="sa-audio-engine" class="st-is-select sa-audio-engine-select">
+                        <option value="edge">Edge（微软语音）</option>
+                        <option value="minimax">MiniMax（T2A v2）</option>
+                        <option value="nimo">MiMo-V2.5-TTS（小米）</option>
+                        <option value="breeze">Breeze（新一代拟真语音）</option>
+                        <option value="fish">Fish Audio（S3 Pro / Drama 3）</option>
+                    </select>
+                </div>
+
+                <div class="sa-audio-context-override">
+                    <label class="sa-audio-context-toggle">
+                        <input type="checkbox" id="sa-audio-context-override-enabled">
+                        <span>启用全局 `context_texts` 替换（仅对疗愈中心音频生效）</span>
+                    </label>
+                    <textarea
+                        class="st-is-textarea sa-audio-context-text"
+                        id="sa-audio-context-override-text"
+                        rows="3"
+                        spellcheck="false"
+                        placeholder="开启后，所有 VOICE 段落的 context_texts 都会统一替换为这里的内容。"
+                        disabled
+                    ></textarea>
+                </div>
+
+                <div class="sa-actions sa-audio-actions">
+                    <button type="button" class="st-is-btn st-is-btn-primary sa-btn-generate" id="sa-generate-audio-btn" disabled>
+                        🎧 生成音频配置
+                    </button>
+                    <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-abort-btn" hidden>
+                        <i class="fa-solid fa-ban"></i> 中止
+                    </button>
+                    <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-reparse-btn" disabled title="使用下方编辑后的配置重新解析，不提前请求 TTS">
+                        🔄 重新解析
+                    </button>
+                </div>
+
+                <p class="sa-hint sa-audio-hint" id="sa-audio-hint">
+                    先生成疗愈脚本文本，再点击「生成音频配置」；如有需要可编辑后点「重新解析」检查摘要；确认无误后在下方第三步可先试听调音，再点击「生成音频文件」统一请求 TTS、离线渲染并直接封装 MP3 供播放与秒下载。
+                </p>
+
+                <div class="sa-result-area sa-audio-result-area" id="sa-audio-result-area" hidden>
+                    <div class="sa-audio-grid">
+                        <div class="sa-audio-pane">
+                            <label class="sa-label" for="sa-audio-raw-config">LLM 返回的音频配置（可编辑）</label>
+                            <textarea class="st-is-textarea sa-result-text sa-audio-text" id="sa-audio-raw-config" rows="10" spellcheck="false" placeholder="LLM 生成或手动编辑的音频配置；编辑后点击「重新解析」更新摘要，真正的 TTS 会在下方「生成音频文件」时统一请求。"></textarea>
+                        </div>
+                        <div class="sa-audio-pane">
+                            <label class="sa-label" for="sa-audio-parsed-summary">解析结果摘要</label>
+                            <textarea class="st-is-textarea sa-result-text sa-audio-text" id="sa-audio-parsed-summary" rows="10" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第三步：音频生成与试听下载 -->
+                <div class="sa-audio-render-step" id="sa-audio-render-step">
+                    <div class="sa-result-header sa-audio-step-header">
+                        <h4>🎼 第三步 · 音频生成</h4>
+                        <div class="sa-audio-quality-wrap">
+                            <label class="sa-audio-quality-label" for="sa-audio-quality">导出音质</label>
+                            <select id="sa-audio-quality" class="st-is-select sa-audio-quality-select" title="控制离线渲染采样率、声道与 MP3 码率；默认 CD 音质（约 0.96 MB/分钟）">
+                                <option value="cd">CD 音质 · 44.1kHz 128k 立体声（约 0.96 MB/分）</option>
+                                <option value="balanced">均衡清晰 · 32kHz 96k 立体声（约 0.72 MB/分）</option>
+                                <option value="lite">轻量助眠 · 24kHz 64k 立体声（约 0.48 MB/分）</option>
+                                <option value="compact">极致精简 · 24kHz 48k 单声道（约 0.36 MB/分）</option>
+                            </select>
+                            <label class="sa-audio-hrtf-toggle" title="默认关闭以保留 3D 正前方头外临场质感及 IR 混响收束；勾选后正前方语音将跳过 HRTF 卷积改为贴耳直通干声（试听与生成同步生效）">
+                                <input type="checkbox" id="sa-skip-center-hrtf">
+                                <span>正前方人声跳过 HRTF</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 疗愈中心独立音量参数（不影响全局音量，且禁用语音闪避） -->
+                    <div class="sa-volume-panel" id="sa-volume-panel">
+                        <div class="sa-volume-header">
+                            <div class="sa-volume-title-group">
+                                <span class="sa-volume-title">🎚️ 疗愈独立音量</span>
+                                <span class="sa-volume-sub">独立于全局设置 · 不启用语音闪避 · 试听时拖动滑块实时生效</span>
+                            </div>
+                            <div class="sa-volume-tools">
+                                <button type="button" class="st-is-btn sa-btn-secondary sa-btn-xs" id="sa-vol-sync-global-btn" title="复制当前「音量设置」中的全局数值到疗愈独立音量">同步全局</button>
+                                <button type="button" class="st-is-btn sa-btn-secondary sa-btn-xs" id="sa-vol-reset-btn" title="恢复固定疗愈推荐初始值">恢复默认</button>
+                                <button type="button" class="st-is-btn sa-btn-secondary sa-btn-xs" id="sa-vol-toggle-btn">收起</button>
+                            </div>
+                        </div>
+                        <div class="sa-volume-body" id="sa-volume-body">
+                            <div class="sa-volume-grid">
+                                <div class="sa-volume-item" data-vol-track="master">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-master">整体音量 (Master)</label>
+                                        <span class="sa-volume-track-badge is-always">总控</span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-master" data-vol-key="master" min="0" max="2" step="0.01" value="1">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-master-value" data-vol-key="master" min="0" max="2" step="0.01" value="1">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="music">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-music">Music 音量</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="music"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-music" data-vol-key="music" min="0" max="2" step="0.01" value="0.15">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-music-value" data-vol-key="music" min="0" max="2" step="0.01" value="0.15">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="ambiance">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-ambiance">Ambiance 音量</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="ambiance"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-ambiance" data-vol-key="ambiance" min="0" max="2" step="0.01" value="0.5">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-ambiance-value" data-vol-key="ambiance" min="0" max="2" step="0.01" value="0.5">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="voice">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-voice">说话音量 (VOICE)</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="voice"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-voice" data-vol-key="voice" min="0" max="2" step="0.01" value="1">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-voice-value" data-vol-key="voice" min="0" max="2" step="0.01" value="1">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="narration">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-narration">旁白音量 (Narration)</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="narration"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-narration" data-vol-key="narration" min="0" max="2" step="0.01" value="1">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-narration-value" data-vol-key="narration" min="0" max="2" step="0.01" value="1">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="sfx">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-sfx">SFX 音量</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="sfx"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-sfx" data-vol-key="sfx" min="0" max="2" step="0.01" value="0.3">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-sfx-value" data-vol-key="sfx" min="0" max="2" step="0.01" value="0.3">
+                                    </div>
+                                </div>
+                                <div class="sa-volume-item" data-vol-track="sfx_wait">
+                                    <div class="sa-volume-label-row">
+                                        <label for="sa-vol-sfx_wait">SFX_WAIT 音量</label>
+                                        <span class="sa-volume-track-badge" data-vol-badge="sfx_wait"></span>
+                                    </div>
+                                    <div class="st-is-range-container">
+                                        <input class="st-is-range-slider sa-vol-slider" type="range" id="sa-vol-sfx_wait" data-vol-key="sfx_wait" min="0" max="2" step="0.01" value="0.8">
+                                        <input class="st-is-range-input sa-vol-number" type="number" id="sa-vol-sfx_wait-value" data-vol-key="sfx_wait" min="0" max="2" step="0.01" value="0.8">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sa-actions sa-audio-render-actions">
+                        <button type="button" class="st-is-btn sa-btn-secondary sa-btn-preview" id="sa-preview-audio-btn" disabled title="使用当前音频配置的首条素材与首句语音实时混音试听，拖动上方滑块可即时生效">
+                            🔊 试听调音
+                        </button>
+                        <button type="button" class="st-is-btn sa-btn-secondary sa-btn-sfx-ping" id="sa-preview-sfx-btn" hidden title="手动触发一次当前配置的 SFX / SFX_WAIT 音效，方便校准音效响度">
+                            ✨ 播一次音效
+                        </button>
+                        <button type="button" class="st-is-btn st-is-btn-primary sa-btn-generate" id="sa-render-audio-btn" disabled>
+                            🎼 生成音频文件
+                        </button>
+                        <button type="button" class="st-is-btn sa-btn-secondary" id="sa-render-abort-btn" hidden>
+                            <i class="fa-solid fa-ban"></i> 中止
+                        </button>
+                        <button type="button" class="st-is-btn sa-btn-secondary" id="sa-audio-download-btn" disabled>
+                            💾 下载 MP3
+                        </button>
+                    </div>
+
+                    <!-- 实时试听状态栏（仅试听加载或播放时展示） -->
+                    <div class="sa-preview-bar" id="sa-preview-bar" hidden>
+                        <span class="sa-preview-dot" aria-hidden="true"></span>
+                        <span class="sa-preview-bar-text" id="sa-preview-bar-text">准备实时试听中...</span>
+                    </div>
+
+                    <!-- 总进度条与实时生成日志 -->
+                    <div class="sa-render-progress-panel" id="sa-render-progress-panel" hidden>
+                        <div class="sa-render-progress-top">
+                            <span class="sa-render-progress-label" id="sa-render-progress-label">准备中...</span>
+                            <div class="sa-render-progress-meta">
+                                <span class="sa-render-progress-elapsed" id="sa-render-progress-elapsed">0.0s</span>
+                                <span class="sa-render-progress-percent" id="sa-render-progress-percent">0%</span>
+                            </div>
+                        </div>
+                        <div class="sa-render-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sa-render-progress-track">
+                            <div class="sa-render-progress-bar" id="sa-render-progress-bar" style="width: 0%;"></div>
+                        </div>
+                        <div class="sa-render-log-box">
+                            <div class="sa-render-log-header">
+                                <span class="sa-render-log-title">📋 生成日志</span>
+                                <div class="sa-render-log-tools">
+                                    <button type="button" class="st-is-btn sa-btn-secondary sa-btn-xs" id="sa-render-log-toggle">收起</button>
+                                    <button type="button" class="st-is-btn sa-btn-secondary sa-btn-xs" id="sa-render-log-clear">清空</button>
+                                </div>
+                            </div>
+                            <div class="sa-render-log-list" id="sa-render-log-list"></div>
+                        </div>
+                    </div>
+
+                    <audio id="sa-audio-player" class="sa-audio-player" controls preload="metadata"></audio>
+                </div>
+            </div>
         </div>
+
     </div>
 
 </div>

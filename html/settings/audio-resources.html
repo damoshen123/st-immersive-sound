@@ -1,17 +1,52 @@
 <div class="st-is-tab-content" id="st-is-tab-audio-resources">
-    <div class="st-is-settings-section">
-        <h3>音效设定</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="audio_res_sfx">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-list-ul"></i> 音效设定</h3>
+                <span class="st-is-section-subtitle">音效设定预设与条目列表</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="audio_resources_profile_select">音效设定预设</label>
             <div class="st-is-profile-controls">
                 <select id="audio_resources_profile_select" class="st-is-select"></select>
-                <button class="st-is-icon-btn" id="new_audio_resources_profile_button" title="新建"><i class="fa-solid fa-plus"></i></button>
-                <button class="st-is-icon-btn" id="save_audio_resources_profile_button" title="保存"><i class="fa-solid fa-save"></i></button>
-                <button class="st-is-icon-btn" id="import_audio_resources_profile_button" title="导入"><i class="fa-solid fa-file-import"></i></button>
-                <button class="st-is-icon-btn" id="export_audio_resources_profile_button" title="导出当前"><i class="fa-solid fa-file-export"></i></button>
-                <button class="st-is-icon-btn" id="export_all_audio_resources_profile_button" title="导出全部"><i class="fa-solid fa-folder-open"></i></button>
-                <button class="st-is-icon-btn" id="rename_audio_resources_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="st-is-icon-btn danger" id="delete_audio_resources_profile_button" title="删除"><i class="fa-solid fa-trash"></i></button>
+                <div class="st-is-preset-box-wrapper">
+                    <button type="button" class="st-is-icon-btn st-is-preset-box-btn" title="预设操作收纳盒">
+                        <i class="fa-solid fa-table-cells"></i>
+                    </button>
+                    <div class="st-is-preset-box-dropdown">
+                        <div class="st-is-preset-box-header">
+                            <span class="st-is-preset-box-title"><i class="fa-solid fa-box-archive"></i> 音效设定操作</span>
+                            <button type="button" class="st-is-preset-box-close" title="关闭">&times;</button>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">预设管理</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="new_audio_resources_profile_button" title="新建"><i class="fa-solid fa-plus"></i><span>新建</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="save_audio_resources_profile_button" title="保存"><i class="fa-solid fa-save"></i><span>保存</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="rename_audio_resources_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i><span>重命名</span></button>
+                            </div>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">导入与导出</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="import_audio_resources_profile_button" title="导入"><i class="fa-solid fa-file-import"></i><span>导入</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="export_audio_resources_profile_button" title="导出当前"><i class="fa-solid fa-file-export"></i><span>导出当前</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="export_all_audio_resources_profile_button" title="导出全部"><i class="fa-solid fa-folder-open"></i><span>导出全部</span></button>
+                            </div>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">危险操作</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item danger" id="delete_audio_resources_profile_button" title="删除"><i class="fa-solid fa-trash"></i><span>删除</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="st-is-add-entry-area">
@@ -25,20 +60,56 @@
         <div id="st-is-audio-resources-entries" class="st-is-preset-entries-container">
             <!-- Audio resources entries will be dynamically inserted here -->
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h3>资源预设</h3>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="audio_res_assets">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-database"></i> 资源预设</h3>
+                <span class="st-is-section-subtitle">添加音频链接条目与批量编辑资源列表</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="audio_asset_profile_select">资源预设</label>
             <div class="st-is-profile-controls">
                 <select id="audio_asset_profile_select" class="st-is-select"></select>
-                <button class="st-is-icon-btn" id="new_audio_asset_profile_button" title="新建"><i class="fa-solid fa-plus"></i></button>
-                <button class="st-is-icon-btn" id="save_audio_asset_profile_button" title="保存"><i class="fa-solid fa-save"></i></button>
-                <button class="st-is-icon-btn" id="import_audio_asset_profile_button" title="导入"><i class="fa-solid fa-file-import"></i></button>
-                <button class="st-is-icon-btn" id="export_audio_asset_profile_button" title="导出当前"><i class="fa-solid fa-file-export"></i></button>
-                <button class="st-is-icon-btn" id="export_all_audio_asset_profile_button" title="导出全部"><i class="fa-solid fa-folder-open"></i></button>
-                <button class="st-is-icon-btn" id="rename_audio_asset_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="st-is-icon-btn danger" id="delete_audio_asset_profile_button" title="删除"><i class="fa-solid fa-trash"></i></button>
+                <div class="st-is-preset-box-wrapper">
+                    <button type="button" class="st-is-icon-btn st-is-preset-box-btn" title="预设操作收纳盒">
+                        <i class="fa-solid fa-table-cells"></i>
+                    </button>
+                    <div class="st-is-preset-box-dropdown">
+                        <div class="st-is-preset-box-header">
+                            <span class="st-is-preset-box-title"><i class="fa-solid fa-box-archive"></i> 资源预设操作</span>
+                            <button type="button" class="st-is-preset-box-close" title="关闭">&times;</button>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">预设管理</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="new_audio_asset_profile_button" title="新建"><i class="fa-solid fa-plus"></i><span>新建</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="save_audio_asset_profile_button" title="保存"><i class="fa-solid fa-save"></i><span>保存</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="rename_audio_asset_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i><span>重命名</span></button>
+                            </div>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">导入与导出</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="import_audio_asset_profile_button" title="导入"><i class="fa-solid fa-file-import"></i><span>导入</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="export_audio_asset_profile_button" title="导出当前"><i class="fa-solid fa-file-export"></i><span>导出当前</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="export_all_audio_asset_profile_button" title="导出全部"><i class="fa-solid fa-folder-open"></i><span>导出全部</span></button>
+                            </div>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">危险操作</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item danger" id="delete_audio_asset_profile_button" title="删除"><i class="fa-solid fa-trash"></i><span>删除</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div id="st-is-audio-assets-editor">
@@ -75,6 +146,7 @@
                 <label for="st-is-audio-assets-textarea">资源列表 (格式: 名称=链接=上传者=音量=震动)</label>
                 <textarea id="st-is-audio-assets-textarea" class="st-is-textarea" rows="15"></textarea>
             </div>
+        </div>
         </div>
     </div>
 </div>

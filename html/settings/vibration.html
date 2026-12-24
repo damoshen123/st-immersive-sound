@@ -1,6 +1,14 @@
 <div class="st-is-tab-content" id="st-is-tab-vibration">
-    <div class="st-is-settings-section">
-        <h3>震动设置</h3>
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="vibration_main">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-mobile-screen-button"></i> 震动设置</h3>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="enable_vibration">启用震动</label>
             <div class="st-is-toggle">
@@ -8,17 +16,48 @@
                 <span class="st-is-slider"></span>
             </div>
         </div>
+        </div>
     </div>
-    <div class="st-is-settings-section">
-        <h4>自定义震动模式</h4>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="vibration_custom">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h4 class="st-is-section-title"><i class="fa-solid fa-wave-square"></i> 自定义震动模式</h4>
+                <span class="st-is-section-subtitle">震动配置预设 · 模式编辑与测试</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
         <div class="st-is-field">
             <label for="vibration_profile_select">震动配置</label>
             <div class="st-is-profile-controls">
                 <select id="vibration_profile_select" class="st-is-select"></select>
-                <button class="st-is-icon-btn" id="new_vibration_profile_button" title="新建"><i class="fa-solid fa-plus"></i></button>
-                <button class="st-is-icon-btn" id="save_vibration_profile_button" title="保存"><i class="fa-solid fa-save"></i></button>
-                <button class="st-is-icon-btn" id="rename_vibration_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="st-is-icon-btn danger" id="delete_vibration_profile_button" title="删除"><i class="fa-solid fa-trash"></i></button>
+                <div class="st-is-preset-box-wrapper">
+                    <button type="button" class="st-is-icon-btn st-is-preset-box-btn" title="预设操作收纳盒">
+                        <i class="fa-solid fa-table-cells"></i>
+                    </button>
+                    <div class="st-is-preset-box-dropdown">
+                        <div class="st-is-preset-box-header">
+                            <span class="st-is-preset-box-title"><i class="fa-solid fa-box-archive"></i> 震动配置操作</span>
+                            <button type="button" class="st-is-preset-box-close" title="关闭">&times;</button>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">预设管理</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item" id="new_vibration_profile_button" title="新建"><i class="fa-solid fa-plus"></i><span>新建</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="save_vibration_profile_button" title="保存"><i class="fa-solid fa-save"></i><span>保存</span></button>
+                                <button type="button" class="st-is-preset-box-item" id="rename_vibration_profile_button" title="重命名"><i class="fa-solid fa-pen-to-square"></i><span>重命名</span></button>
+                            </div>
+                        </div>
+                        <div class="st-is-preset-box-group">
+                            <span class="st-is-preset-box-group-label">危险操作</span>
+                            <div class="st-is-preset-box-grid">
+                                <button type="button" class="st-is-preset-box-item danger" id="delete_vibration_profile_button" title="删除"><i class="fa-solid fa-trash"></i><span>删除</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="st-is-field-col">
@@ -27,6 +66,7 @@
             <div style="text-align: right; margin-top: 10px;">
                 <button class="st-is-btn" id="test_vibration_button">测试震动</button>
             </div>
+        </div>
         </div>
     </div>
 </div>
