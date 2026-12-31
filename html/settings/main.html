@@ -102,6 +102,13 @@
                         <span class="st-is-slider"></span>
                     </div>
                 </div>
+                <div class="st-is-field" style="margin-bottom: 0; flex-direction: row; align-items: center;">
+                    <label for="channel_enable_audiocpp">audio.cpp（本地多模型）</label>
+                    <div class="st-is-toggle">
+                        <input id="channel_enable_audiocpp" data-channel="audiocpp" type="checkbox" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -131,7 +138,7 @@
             </div>
         </div>
         <div class="st-is-field">
-            <label for="compatibility_edge" title="开启后，大于 600KB 的音频走 HTML5 <audio> 回退，规避移动端 decodeAudioData 对大 PCM 的限制。代价：回退音频不挂效果器/IR/空间化；iOS/WebKit 上 auto 自动震动可能失效。">兼容Edge（大文件 HTML5 回退）</label>
+            <label for="compatibility_edge" title="开启后，大于 600KB 的音频走 HTML5 <audio> 回退，规避移动端 decodeAudioData 对大 PCM 的限制。回退音频仍会接入效果器/IR/空间化处理；iOS/WebKit 上 auto 自动震动可能失效。">兼容Edge（大文件 HTML5 回退）</label>
             <div class="st-is-toggle">
                 <input id="compatibility_edge" type="checkbox" />
                 <span class="st-is-slider"></span>
@@ -141,6 +148,13 @@
             <label for="mobile_low_power_spatial" title="所有设备生效。开启后将 3D 空间音频从 HRTF 卷积切换为轻量 equalpower（含响度补偿与温和双耳绕射，并跳过静态正前方默认语音的多余 3D 卷积），降低卡顿与杂音；关闭后使用完整 HRTF。">轻量 3D 音频（equalpower）</label>
             <div class="st-is-toggle">
                 <input id="mobile_low_power_spatial" type="checkbox" />
+                <span class="st-is-slider"></span>
+            </div>
+        </div>
+        <div class="st-is-field">
+            <label for="closeEarProximityEnabled" title="当角色 VOICE 空间位置靠近监听者（距离 < 0.75m，如靠近左/右耳、脸上）时，自动补充温和的 < 230 Hz 近讲低频温暖感。默认开启。">贴耳近场低频温暖感（&lt; 230 Hz）</label>
+            <div class="st-is-toggle">
+                <input id="closeEarProximityEnabled" type="checkbox" checked />
                 <span class="st-is-slider"></span>
             </div>
         </div>
@@ -155,6 +169,13 @@
             <label for="offline_rendering_enabled">离线渲染</label>
             <div class="st-is-toggle">
                 <input id="offline_rendering_enabled" type="checkbox" />
+                <span class="st-is-slider"></span>
+            </div>
+        </div>
+        <div class="st-is-field">
+            <label for="stream_playback_enabled" title="仅歌词播放器（lyrics）模式生效：等待前 6 条语音准备好后开始播放，播放中遇到未就绪语音会暂停等待；超过等待时限则按估算时长继续。离线渲染与 MP3 导出仍会等待全部音频完成。默认关闭。">边生成边播放（流式语音，仅歌词播放器）</label>
+            <div class="st-is-toggle">
+                <input id="stream_playback_enabled" type="checkbox" />
                 <span class="st-is-slider"></span>
             </div>
         </div>
@@ -180,6 +201,7 @@
                 <option value="nimo">MiMo-V2.5-TTS（小米）</option>
                 <option value="breeze">Breeze（新一代拟真语音）</option>
                 <option value="fish">Fish Audio（S3 Pro / Drama 3）</option>
+                <option value="audiocpp">audio.cpp（本地多模型）</option>
             </select>
         </div>
         <div class="st-is-field">
@@ -191,6 +213,7 @@
                 <option value="nimo">MiMo-V2.5-TTS（小米）</option>
                 <option value="breeze">Breeze（新一代拟真语音）</option>
                 <option value="fish">Fish Audio（S3 Pro / Drama 3）</option>
+                <option value="audiocpp">audio.cpp（本地多模型）</option>
             </select>
         </div>
         <div class="st-is-field">
@@ -200,6 +223,249 @@
                 <option value="jiuguan">酒馆（服务端，跨设备）</option>
             </select>
         </div>
+        </div>
+    </div>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_auto_switch_preset">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> 自动开关预设管理</h3>
+                <span class="st-is-section-subtitle">选择源预设 · 生成/同步 · 切换 · 导出</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div style="border-left:3px solid #f59e0b; background:rgba(245,158,11,0.10); border-radius:0 6px 6px 0; padding:8px 11px; margin-bottom:10px; font-size:12px; line-height:1.55;">
+                <strong><i class="fa-solid fa-circle-info"></i> 核心作用：</strong>下方的 <strong>「长对白自动分句」</strong> 与 <strong>「多语种对白与字幕」</strong>（含专有名词翻译表）都需要配套本栏生成的 <code>[源预设]-自动开关版</code> 来向 LLM 完整注入规则；使用 <code>audio.cpp</code> Irodori v5 时，请在 <code>audio.cpp</code> 面板单独生成并切换 <code>[源预设]-Irodoriv5专用</code>。<br />
+                派生过程<strong>不会改动原预设</strong>；下方分句与多语种开关全关时，提示词与所选源预设逐字一致。
+            </div>
+            <div class="st-is-field">
+                <label for="auto_switch_base_preset_select" title="选择任意插件内正文 LLM 预设作为基础源预设，派生出「源预设名-自动开关版」，不改动原预设。">基础源预设（生成 <code>[源预设]-自动开关版</code>）</label>
+                <select id="auto_switch_base_preset_select" class="st-is-select" style="max-width:300px;"></select>
+            </div>
+            <div id="auto_switch_preset_status" style="font-size:12px; opacity:.88; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="st-is-btn" id="long_split_sync_preset_btn"><i class="fa-solid fa-rotate"></i> 生成/同步自动开关版</button>
+                <button type="button" class="st-is-btn" id="long_split_use_preset_btn"><i class="fa-solid fa-check"></i> 切换为自动开关版</button>
+                <button type="button" class="st-is-btn" id="long_split_restore_orig_btn"><i class="fa-solid fa-rotate-left"></i> 切回源预设</button>
+                <button type="button" class="st-is-btn" id="long_split_export_preset_btn"><i class="fa-solid fa-file-export"></i> 导出 JSON</button>
+            </div>
+        </div>
+    </div>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_long_split">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-scissors"></i> 长对白自动分句</h3>
+                <span class="st-is-section-subtitle">子分段 Sxx.1 / Sxx.2 · 拆分阈值</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div style="border-left:3px solid #f59e0b; background:rgba(245,158,11,0.10); border-radius:0 6px 6px 0; padding:6px 10px; margin-bottom:10px; font-size:12px; line-height:1.45;">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> 配套要求：</strong>需在上方 <strong>「自动开关预设管理」</strong> 生成并切换为 <code>[源预设]-自动开关版</code>（Irodori v5 请在 <code>audio.cpp</code> 面板切换 <code>[源预设]-Irodoriv5专用</code>）以获得完整分句编排效果。
+            </div>
+            <div class="st-is-field">
+                <label for="long_split_enabled" title="开启后，超过阈值的多句带引号对白将无缝切出 Sxx.1 / Sxx.2 子分段，并在 LLM 请求时注入分句规则；关闭时恢复传统分段且不注入规则。">启用长对白自动分句（子分段 Sxx.1 / Sxx.2）</label>
+                <div class="st-is-toggle">
+                    <input id="long_split_enabled" type="checkbox" />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+            <div class="st-is-field">
+                <label for="long_split_threshold" title="仅当带引号对白长度超过该字数且包含多句时才切出子分段；范围 25~400，默认 70。">长引号对白拆分阈值（字数，默认 70）</label>
+                <input id="long_split_threshold" type="number" class="st-is-text-input" min="25" max="400" step="5" value="70" style="max-width:110px;" />
+            </div>
+            <p style="opacity:.72; font-size:12px; margin:-4px 0 0;">
+                主编号 <code>Sxx</code> 保持不变（兼容旧存档），仅对超长多句引号对白无缝切出 <code>Sxx.1 / Sxx.2</code>，不漏字给旁白 TTS。
+            </p>
+        </div>
+    </div>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_multilang">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-language"></i> 多语种对白与字幕</h3>
+                <span class="st-is-section-subtitle">角色语种路由 · 字幕切换 · 专有名词翻译表</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div style="border-left:3px solid #f59e0b; background:rgba(245,158,11,0.10); border-radius:0 6px 6px 0; padding:6px 10px; margin-bottom:10px; font-size:12px; line-height:1.45;">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> 配套要求：</strong>需在上方 <strong>「自动开关预设管理」</strong> 生成并切换为 <code>[源预设]-自动开关版</code>（Irodori v5 请在 <code>audio.cpp</code> 面板切换 <code>[源预设]-Irodoriv5专用</code>）以向 LLM 注入完整多语种与专有名词规则。
+            </div>
+            <div class="st-is-field">
+                <label for="multilang_enabled" title="默认关闭；关闭时完全退化为原有单语种设置与预设行为，不追加多语种指令、不显示歌词播放器语种按钮。">启用多语种对白输出（可选）</label>
+                <div class="st-is-toggle">
+                    <input id="multilang_enabled" type="checkbox" />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+            <p style="opacity:.72; font-size:12px; margin:-4px 0 10px; line-height:1.55;">
+                仅对 <code>&lt;VOICE&gt;</code>（角色对白、内心独白与「角色声源·独立/对白」拟声词/喘息声）翻译并按角色语种配音；旁白、旁白内嵌拟声词与机械/物体声响一律不翻译。修改角色语种规则后无需重调 LLM，直接重播即可生效。
+                <br />
+                <strong>使用 <code>audio.cpp</code> Irodori v5（<code>irodori-v5-f16</code>）时：</strong>需配套切换到 <code>[源预设]-Irodoriv5专用</code>（兼容旧版 <code>自动开关版新预设Irodoriv5专用</code>）。该组合下<strong>即使关闭本开关</strong>，对白仍强制按 <code>text_ja</code> 生成日语配音，且播放器保留中文原文/译文与 <code>[中]/[英]/[日]</code> 字幕切换按钮（仅停用下方角色语种与音色覆盖规则）；切回 Fish Audio / audio.cpp 等多语种引擎后，关闭本开关则会退回单语种模式。
+            </p>
+            <div id="multilang_config_body" style="display: none;">
+                <div class="st-is-field">
+                    <label>LLM 输出语种（至少保留 1 个）</label>
+                    <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:normal;">
+                            <input type="checkbox" id="multilang_out_zh" data-ml-out-lang="zh" style="width:auto;" /> 中文 (zh)
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:normal;">
+                            <input type="checkbox" id="multilang_out_en" data-ml-out-lang="en" style="width:auto;" /> 英文 (en)
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:normal;">
+                            <input type="checkbox" id="multilang_out_ja" data-ml-out-lang="ja" style="width:auto;" /> 日文 (ja)
+                        </label>
+                    </div>
+                </div>
+                <div class="st-is-field">
+                    <label for="multilang_default_voice_lang" title="当角色名与音色名都未命中下方规则表时，使用此默认配音语种。">默认对白配音语种</label>
+                    <select id="multilang_default_voice_lang" class="st-is-select">
+                        <option value="orig">保留原文语种</option>
+                        <option value="zh">中文 (zh)</option>
+                        <option value="en">英文 (en)</option>
+                        <option value="ja">日文 (ja)</option>
+                    </select>
+                </div>
+                <div class="st-is-field-col" style="margin-bottom:12px;">
+                    <label>角色 / 音色语种规则（优先匹配角色名 <code>character</code>，其次音色名 <code>speaker</code>；可选指定音色，留空时 Fish Audio 自动联动同角色对应语种音色）</label>
+                    <div id="multilang_char_rules_list" style="display:flex; flex-direction:column; gap:8px; margin:6px 0;"></div>
+                    <div>
+                        <button type="button" class="st-is-btn" id="multilang_add_char_rule_btn"><i class="fa-solid fa-plus"></i> 添加角色/音色语种规则</button>
+                    </div>
+                </div>
+                <div class="st-is-field">
+                    <label for="multilang_cosyvoice_crosslingual" title="开启后，当 CosyVoice 3 某句对白语种与参考音频 ref_text 语种不一致时，自动省略 ref_text 让服务端走跨语种复刻，避免参考文本语种干扰发音。">CosyVoice 3 跨语种自动省略 ref_text</label>
+                    <div class="st-is-toggle">
+                        <input id="multilang_cosyvoice_crosslingual" type="checkbox" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="glossary_manager_box" style="border-top:1px dashed rgba(255,255,255,0.16); margin-top:12px; padding-top:12px;">
+                <div class="st-is-field" style="margin-bottom:6px;">
+                    <label for="glossary_enabled" title="开启多语种对白输出或使用 audio.cpp Irodori 时自动将当前作用域命中的专有名词对照表注入 LLM 请求。">专有名词翻译对照表（LLM 译名统一）</label>
+                    <div class="st-is-toggle">
+                        <input id="glossary_enabled" type="checkbox" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <p style="opacity:.72; font-size:12px; margin:0 0 8px; line-height:1.5;">
+                    即使关闭多语种总开关，使用 <code>audio.cpp</code> Irodori 时仍会自动注入日文译名。优先级：<strong>消息 &gt; 角色卡 &gt; 全局</strong>（同名原词以更高优先级覆盖）。
+                </p>
+                <div id="glossary_context_status" style="font-size:12px; opacity:.85; margin-bottom:8px; padding:6px 9px; border-radius:6px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);"></div>
+                <div style="font-size:11.5px; opacity:.75; margin-bottom:4px;">选择要编辑的词表（下拉仅用于切换编辑；所有已勾选「启用」且命中当前作用域的词表会<strong>同时叠加生效</strong>）：</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                    <select id="glossary_pack_select" class="st-is-select" style="flex:1; min-width:170px;"></select>
+                    <button type="button" class="st-is-btn" id="glossary_pack_add_btn" title="新建词表"><i class="fa-solid fa-plus"></i> 新建</button>
+                    <button type="button" class="st-is-btn" id="glossary_pack_del_btn" title="删除当前词表"><i class="fa-solid fa-trash"></i> 删除</button>
+                    <button type="button" class="st-is-btn" id="glossary_import_btn" title="导入词表 JSON"><i class="fa-solid fa-file-import"></i> 导入</button>
+                    <button type="button" class="st-is-btn" id="glossary_export_btn" title="导出全部词表 JSON"><i class="fa-solid fa-file-export"></i> 导出</button>
+                    <input type="file" id="glossary_import_file" accept=".json,application/json" style="display:none;" />
+                </div>
+                <div id="glossary_pack_editor" style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; background:rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:grid; grid-template-columns:minmax(120px,1fr) 125px auto; gap:8px; align-items:center;">
+                        <input type="text" id="glossary_pack_name" class="st-is-text-input" placeholder="词表名称（如：作品专有名词）" />
+                        <select id="glossary_pack_scope" class="st-is-select">
+                            <option value="global">全局生效</option>
+                            <option value="character">仅指定角色卡</option>
+                            <option value="chat">仅指定消息</option>
+                        </select>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; white-space:nowrap;">
+                            <input type="checkbox" id="glossary_pack_enabled" style="width:auto;" checked /> 启用
+                        </label>
+                    </div>
+                    <div id="glossary_pack_target_row" style="display:none; gap:8px; align-items:center;">
+                        <input type="text" id="glossary_pack_target" class="st-is-text-input" placeholder="输入目标名称，多个用逗号分隔" style="flex:1;" />
+                        <button type="button" class="st-is-btn" id="glossary_pack_fill_current_btn" style="white-space:nowrap;"><i class="fa-solid fa-crosshairs"></i> 填入当前</button>
+                    </div>
+                    <div style="font-size:11px; opacity:.65; display:grid; grid-template-columns:minmax(80px,1fr) minmax(85px,1fr) minmax(85px,1fr) minmax(70px,0.9fr) auto; gap:6px; padding:0 2px;">
+                        <span>原词</span><span>日文 (ja)</span><span>英文 (en)</span><span>备注/中文</span><span></span>
+                    </div>
+                    <div id="glossary_entries_list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                    <div>
+                        <button type="button" class="st-is-btn" id="glossary_add_entry_btn"><i class="fa-solid fa-plus"></i> 添加词条</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_pronunciation">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-spell-check"></i> 读音与断句矫正</h3>
+                <span class="st-is-section-subtitle">中文多音拼音 · 日文假名注音 · 断句停顿 · 按引擎自动编译</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="st-is-field" style="margin-bottom:6px;">
+                <label for="pron_corr_enabled" title="仅在发送给 TTS 引擎前编译文本，播放器字幕与原文保持洁净；修改词典后直接重播即可生效。">启用读音与断句矫正（不污染字幕）</label>
+                <div class="st-is-toggle">
+                    <input id="pron_corr_enabled" type="checkbox" checked />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+            <p style="opacity:.72; font-size:12px; margin:0 0 8px; line-height:1.5;">
+                统一维护一份词典，按目标引擎自动编译：Fish Audio（<code>&lt;|phoneme_start|&gt;</code> / <code>[break]</code>）、IndexTTS 2.5（<code>&lt;字|PINYIN&gt;</code>）、CosyVoice 3（声调拼音）、Irodori v5（假名 / <code>[short pause]</code>）、MiniMax（<code>pronunciation_dict</code>）。优先级：<strong>消息 &gt; 角色卡 &gt; 全局</strong>。
+            </p>
+            <div id="pron_context_status" style="font-size:12px; opacity:.85; margin-bottom:8px; padding:6px 9px; border-radius:6px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);"></div>
+            <div style="font-size:11.5px; opacity:.75; margin-bottom:4px;">选择要编辑的词库（下拉仅用于切换编辑；所有已勾选「启用」且命中当前作用域的词库会<strong>同时叠加生效</strong>）：</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <select id="pron_pack_select" class="st-is-select" style="flex:1; min-width:170px;"></select>
+                <button type="button" class="st-is-btn" id="pron_pack_add_btn" title="新建矫正词库"><i class="fa-solid fa-plus"></i> 新建</button>
+                <button type="button" class="st-is-btn" id="pron_pack_del_btn" title="删除当前词库"><i class="fa-solid fa-trash"></i> 删除</button>
+                <button type="button" class="st-is-btn" id="pron_import_btn" title="导入矫正词库 JSON"><i class="fa-solid fa-file-import"></i> 导入</button>
+                <button type="button" class="st-is-btn" id="pron_export_btn" title="导出全部矫正词库 JSON"><i class="fa-solid fa-file-export"></i> 导出</button>
+                <input type="file" id="pron_import_file" accept=".json,application/json" style="display:none;" />
+            </div>
+            <div id="pron_pack_editor" style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; background:rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <div style="display:grid; grid-template-columns:minmax(120px,1fr) 125px auto; gap:8px; align-items:center;">
+                    <input type="text" id="pron_pack_name" class="st-is-text-input" placeholder="词库名称（如：作品专有名词读音）" />
+                    <select id="pron_pack_scope" class="st-is-select">
+                        <option value="global">全局生效</option>
+                        <option value="character">仅指定角色卡</option>
+                        <option value="chat">仅指定消息</option>
+                    </select>
+                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; white-space:nowrap;">
+                        <input type="checkbox" id="pron_pack_enabled" style="width:auto;" checked /> 启用
+                    </label>
+                </div>
+                <div id="pron_pack_target_row" style="display:none; gap:8px; align-items:center;">
+                    <input type="text" id="pron_pack_target" class="st-is-text-input" placeholder="输入目标名称，多个用逗号分隔" style="flex:1;" />
+                    <button type="button" class="st-is-btn" id="pron_pack_fill_current_btn" style="white-space:nowrap;"><i class="fa-solid fa-crosshairs"></i> 填入当前</button>
+                </div>
+                <div id="pron_entries_list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div>
+                    <button type="button" class="st-is-btn" id="pron_add_entry_btn"><i class="fa-solid fa-plus"></i> 添加矫正规则</button>
+                </div>
+            </div>
+            <div style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; background:rgba(255,255,255,0.02); display:flex; flex-direction:column; gap:8px;">
+                <div style="font-size:12px; font-weight:600; opacity:.9;"><i class="fa-solid fa-flask"></i> 多引擎编译实时预览</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <input type="text" id="pron_preview_input" class="st-is-text-input" placeholder="输入测试句子（如：我要重来，源石准备好了。）" style="flex:1; min-width:180px;" />
+                    <select id="pron_preview_channel" class="st-is-select" style="width:auto;">
+                        <option value="voice">对白</option>
+                        <option value="narration">旁白</option>
+                    </select>
+                    <select id="pron_preview_lang" class="st-is-select" style="width:auto;">
+                        <option value="auto">自动语种</option>
+                        <option value="zh">中文 (zh)</option>
+                        <option value="ja">日文 (ja)</option>
+                        <option value="en">英文 (en)</option>
+                    </select>
+                </div>
+                <div id="pron_preview_output" style="font-size:11.5px; font-family:monospace; white-space:pre-wrap; word-break:break-all; line-height:1.55; opacity:.88;"></div>
+            </div>
         </div>
     </div>
     <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="main_ducking">
@@ -232,6 +498,20 @@
             <div class="st-is-range-container">
                 <input class="st-is-range-slider" type="range" id="voiceDuckingFadeTime" min="0" max="5" step="0.1" value="0.5">
                 <input class="st-is-range-input" type="number" id="voiceDuckingFadeTime_value" data-for="voiceDuckingFadeTime" min="0" max="5" step="0.1" value="0.5">
+            </div>
+        </div>
+        <div class="st-is-field">
+            <label for="voiceDuckingSfxEnabled" title="开启后，人声说话时会同步温和压低背景 SFX，在换气/停顿间隙自动浮出，让听感更有呼吸感。默认关闭。">同时温和闪避背景 SFX</label>
+            <div class="st-is-toggle">
+                <input id="voiceDuckingSfxEnabled" type="checkbox" />
+                <span class="st-is-slider"></span>
+            </div>
+        </div>
+        <div class="st-is-field">
+            <label for="voiceDuckingSfxPercentage">SFX 降低幅度 (%)</label>
+            <div class="st-is-range-container">
+                <input class="st-is-range-slider" type="range" id="voiceDuckingSfxPercentage" min="0" max="80" step="1" value="25">
+                <input class="st-is-range-input" type="number" id="voiceDuckingSfxPercentage_value" data-for="voiceDuckingSfxPercentage" min="0" max="80" step="1" value="25">
             </div>
         </div>
         </div>

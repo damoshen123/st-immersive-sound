@@ -1,0 +1,628 @@
+/* ============================================================
+ * audio.cpp 本地多模型语音设置页样式
+ * 严格限定于 #st-immersive-sound-settings-modal #st-is-tab-audiocpp
+ * 复用 settings-glass.css 全部 --sg-* 与 --st-is-* 变量，兼容 21+ 主题
+ * ============================================================ */
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-muted {
+    margin: 0 0 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--st-is-text-secondary);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-hint {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--st-is-text-secondary);
+    opacity: 0.86;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-hint code,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-muted code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.92em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: var(--sg-glass-chip, rgba(128, 128, 128, 0.14));
+    color: var(--st-is-text-primary);
+    border: 1px solid var(--sg-border-subtle, rgba(128, 128, 128, 0.22));
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+}
+
+/* 顶部连接状态横幅 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: var(--sg-radius-sub, 12px);
+    background: var(--sg-subcard-bg);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 220px;
+    flex: 1;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--st-is-text-primary);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--st-is-text-secondary);
+    opacity: 0.55;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-dot.is-ok {
+    background: #22c55e;
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-dot.is-err {
+    background: #ef4444;
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-status-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--st-is-text-secondary);
+    background: var(--sg-glass-chip);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-chip.is-loaded {
+    color: var(--st-is-accent-primary);
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 42%, transparent);
+    font-weight: 600;
+}
+
+/* 干净的 2 列 / 3 列堆叠表单网格（标签在输入框上方） */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    align-items: start;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 14px;
+    align-items: start;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2 > .st-is-field-col,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 > .st-is-field-col {
+    margin-bottom: 0;
+    gap: 6px;
+    min-width: 0;
+    justify-content: flex-start;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2 .st-is-text-input,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2 .st-is-select,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 .st-is-text-input,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 .st-is-select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2 .st-is-range-container,
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 .st-is-range-container {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-span-2 {
+    grid-column: span 2;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 12px;
+    margin-top: 10px;
+    border-radius: var(--sg-radius-ctrl, 10px);
+    background: var(--sg-subcard-bg);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-toggle-row > label {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--st-is-text-primary);
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-subcard {
+    padding: 14px 16px;
+    margin-top: 14px;
+    border-radius: var(--sg-radius-sub, 12px);
+    background: var(--sg-subcard-bg);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-subcard-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-subcard-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--st-is-text-primary);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-subcard-title i {
+    color: var(--st-is-accent-primary);
+    font-size: 0.82rem;
+}
+
+/* 模型参数分栏切换条 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--sg-subcard-bg);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-tab-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--st-is-text-secondary);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-tab-btn:hover {
+    color: var(--st-is-text-primary);
+    background: var(--sg-glass-chip);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-tab-btn.is-active {
+    color: var(--st-is-text-primary);
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 42%, transparent);
+    font-weight: 600;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-default-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--st-is-accent-primary);
+    box-shadow: 0 0 6px var(--st-is-accent-primary);
+    display: none;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-model-tab-btn.has-default-dot .acpp-default-dot {
+    display: inline-block;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-param-panel {
+    display: none;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-param-panel.is-active {
+    display: block;
+}
+
+/* 远端 refs 多目录扫描区 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1.05fr) auto auto auto auto;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--st-is-bg-primary) 45%, transparent);
+    border: 1px solid var(--sg-border-subtle);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-depth {
+    width: auto;
+    min-width: 108px;
+    padding: 5px 8px;
+    font-size: 0.76rem;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row.is-disabled {
+    opacity: 0.6;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row .st-is-text-input {
+    width: 100%;
+    padding: 6px 10px;
+    font-size: 0.79rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-badge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    white-space: nowrap;
+    background: var(--sg-glass-chip);
+    border: 1px solid var(--sg-border-subtle);
+    color: var(--st-is-text-secondary);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-badge.is-ok {
+    color: #22c55e;
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.35);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-badge.is-err {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-scan-summary {
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--st-is-text-secondary);
+    margin-top: 6px;
+}
+
+/* 可折叠音色卡片 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-toolbar .st-is-text-input {
+    flex: 1 1 200px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card {
+    border-radius: 11px;
+    border: 1px solid var(--sg-border-subtle);
+    background: color-mix(in srgb, var(--st-is-bg-primary) 42%, transparent);
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card:hover {
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 28%, var(--sg-border-subtle));
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card.is-current {
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 48%, transparent);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    flex-wrap: wrap;
+    cursor: pointer;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--st-is-text-primary);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    color: var(--st-is-text-secondary);
+    background: var(--sg-glass-chip);
+    border: 1px solid var(--sg-border-subtle);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-badge.is-accent {
+    color: var(--st-is-accent-primary);
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 36%, transparent);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-badge.is-lang {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.36);
+    font-weight: 600;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-badge.is-warn {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.42);
+    font-weight: 600;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-badge.is-muted {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.32);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card.is-unknown-lang {
+    border-color: rgba(245, 158, 11, 0.48);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card.is-missing-ref {
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--sg-border-subtle);
+    background: var(--sg-glass-chip);
+    color: var(--st-is-text-secondary);
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-pill:hover {
+    color: var(--st-is-text-primary);
+    background: var(--sg-accent-soft);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-pill.is-active {
+    color: var(--st-is-text-primary);
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 48%, transparent);
+    font-weight: 600;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-pill.is-warn.is-active {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.48);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-lang-pill.is-danger.is-active {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.48);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp select[data-voice-field="model"]:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--sg-border-subtle);
+    background: var(--sg-glass-chip);
+    color: var(--st-is-text-primary);
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-mini-btn:hover {
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 40%, transparent);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-mini-btn.is-danger:hover {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #ef4444;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-drawer {
+    display: none;
+    padding: 12px 12px 14px;
+    border-top: 1px solid var(--sg-border-subtle);
+    background: color-mix(in srgb, var(--st-is-bg-tertiary) 42%, transparent);
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-voice-card.is-expanded .acpp-voice-drawer {
+    display: block;
+}
+
+/* 快捷标签 / 示例芯片条 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-chip-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-chip-label {
+    font-size: 0.72rem;
+    color: var(--st-is-text-secondary);
+    margin-right: 2px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-chip-btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--sg-border-subtle);
+    background: var(--sg-glass-chip);
+    color: var(--st-is-text-primary);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-chip-btn:hover {
+    background: var(--sg-accent-soft);
+    border-color: color-mix(in srgb, var(--st-is-accent-primary) 42%, transparent);
+    color: var(--st-is-accent-primary);
+}
+
+/* 测试工具 JSON 实时预览 */
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-json-preview {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    max-height: 240px;
+    overflow: auto;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid var(--sg-border-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.76rem;
+    line-height: 1.48;
+    color: var(--st-is-text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-test-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 12px 0 8px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-inline-row .st-is-text-input {
+    flex: 1;
+}
+
+@media (max-width: 820px) {
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row {
+        grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    }
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row .acpp-refdir-remote,
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-refdir-row .acpp-refdir-depth {
+        grid-column: 2 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-2,
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #st-immersive-sound-settings-modal #st-is-tab-audiocpp .acpp-span-2 {
+        grid-column: span 1;
+    }
+}

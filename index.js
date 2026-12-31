@@ -13,6 +13,1510 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+var MULTILANG_LANG_CODES = ["zh", "en", "ja"];
+var MULTILANG_LANG_META = {
+  zh: { label: "\u4E2D\u6587", short: "\u4E2D", ttsCode: "zh" },
+  en: { label: "\u82F1\u6587", short: "\u82F1", ttsCode: "en" },
+  ja: { label: "\u65E5\u6587", short: "\u65E5", ttsCode: "ja" }
+};
+var MULTILANG_BASE_PRESET_NAME = "\u62DF\u58F0\u8BCD\u4F7F\u7528\u5BF9\u767D\u6A21\u578B\uFF08\u5DF2\u7EDF\u4E00\u65E7\u53E3\u5F84\uFF09";
+var AUTO_SWITCH_PRESET_NAME = "自动开关版新预设";
+var AUTO_SWITCH_PRESET_SUFFIX = "-自动开关版";
+var IRODORI_V5_PRESET_SUFFIX = "-Irodoriv5专用";
+var MULTILANG_DERIVED_PRESET_NAME = AUTO_SWITCH_PRESET_NAME;
+var MULTILANG_RULE_PLACEHOLDER = "{{\u591A\u8BED\u79CD\u5BF9\u767D\u89C4\u5219}}";
+var MULTILANG_EXAMPLE_PLACEHOLDER = "{{\u591A\u8BED\u79CD\u5BF9\u767D\u793A\u4F8B}}";
+var MULTILANG_TRACKS_PLACEHOLDER = "{{多语种字段说明}}";
+var MULTILANG_COPY_NOTE_PLACEHOLDER = "{{多语种抄写例外说明}}";
+var MULTILANG_COT_PLACEHOLDER = "{{多语种译文核查}}";
+var LONG_SPLIT_BASE_PRESET_NAME = AUTO_SWITCH_PRESET_NAME;
+var LONG_SPLIT_RULE_PLACEHOLDER = "{{长对白分句规则}}";
+var LONG_SPLIT_TRACKS_PLACEHOLDER = "{{长对白分句字段说明}}";
+var LONG_SPLIT_RULES_PLACEHOLDER = "{{长对白分句合法性规则}}";
+var LONG_SPLIT_COT_PLACEHOLDER = "{{长对白分句核查}}";
+var LONG_SPLIT_TRACKS_BLOCK = "\n\n### 长对白子分段 `Sxx.1 / Sxx.2` 说明（开启长对白自动分句时生效）\n- 当某段带引号长对白超过设置阈值时，预处理会将其无缝切为 `Sxx.1`、`Sxx.2` 等子分段（首尾严丝合缝，无字符间隙）；可直接用 `at=Sxx.1` 或 `range=Sxx.1-Sxx.2` 引用。\n- 长多句对白与长内心独白应按句间情绪、语气、节奏与对象转换拆分为多条短 `<VOICE>`（单条建议 1~2 句），分别填写精准的 `context_texts`。";
+var LONG_SPLIT_RULES_BLOCK = "\n- **子分段锚点合法性**：预处理给出的 `Sxx.1`、`Sxx.2` 等均为合法系统分段 ID，引用时必须逐字保持编号、不得跳漏中间子分段（避免未覆盖部分被旁白 TTS 接管）。";
+var LONG_SPLIT_COT_BLOCK = "\n- **长对白分句核查**：确认长内心独白（如连续多句 `S294-S303`）与长引号子分段（`Sxx.1 / Sxx.2`）已按情绪/语气转折拆成多条短 `<VOICE>`（每条约 1~2 句），未把 200+ 字合并进一条超大 `range`，且同一段长对白的所有子分段均已完整覆盖无遗漏。";
+var MULTILANG_TRACKS_BLOCK = "\n- **character / text_zh / text_en / text_ja（仅在开启多语种模式时生效）**：用于为 `<VOICE>` 条目（对白、内心独白及「角色声源·独立/对白」拟声词）提供说话角色名与各目标语种自然译文，使用 `/.../` 包裹。原文锚点仍使用 `at`/`range`/`kw`，严禁翻译旁白、旁白内嵌拟声词或非角色声源拟声词。";
+var MULTILANG_COPY_NOTE_BLOCK = "（开启多语种模式时，`<VOICE>` 中的 `text_zh`/`text_en`/`text_ja` 为按规则输出的目标语种译文，不属于抄写原文）";
+var MULTILANG_COT_BLOCK = "\n8. **多语种译文核查**：确认仅为已列入 `VOICE_think` 的条目（对白、内心独白、「角色声源·独立/对白」拟声词）附带 `character` 与对应 `text_zh`/`text_en`/`text_ja=/.../`；确认各目标语种译文与原文保持同等的直白与露骨程度、未主动做无害化/委婉化或平淡化改写且表达自然口语；所有旁白与旁白内嵌/非角色拟声词未生成 `<VOICE>` 也未翻译。";
+var DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD = 70;
+function getLongDialogueSplitSettings(rootSettings) {
+  const raw = rootSettings && typeof rootSettings.long_dialogue_split === "object" && !Array.isArray(rootSettings.long_dialogue_split)
+    ? rootSettings.long_dialogue_split
+    : {};
+  const enabled = raw.enabled === true;
+  const parsed = Number(raw.threshold);
+  const threshold = Number.isFinite(parsed)
+    ? Math.min(400, Math.max(25, Math.round(parsed)))
+    : DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD;
+  return { enabled, threshold };
+}
+function buildLongDialogueSplitPromptInstruction(splitCfg) {
+  const cfg = splitCfg && typeof splitCfg === "object"
+    ? getLongDialogueSplitSettings({ long_dialogue_split: splitCfg })
+    : { enabled: true, threshold: DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD };
+  const t = cfg.threshold;
+  return [
+    `【长对白与长内心独白分句配音规则（当前已启用，拆分阈值：${t} 字）】`,
+    `1. **引号长对白子分段（\`Sxx.1 / Sxx.2 / ...\`）**：超过 ${t} 字的多句引号对白已被预处理无缝拆为子分段 \`Sxx.1\`、\`Sxx.2\` 等。**禁止把全部子分段糊成一条超长 \`<VOICE>\`**；单条 \`<VOICE>\` 建议控制在 **1~2 句（约 30~${t} 字）**，一旦句间出现情绪、语气、节奏、称呼或对象转换，必须拆分为多条独立 \`<VOICE>\` 各自填写精准的 \`context_texts\`（及演技标签）。若相邻 2 个很短的子分段语气完全一致，允许用 \`range=Sxx.1-Sxx.2\` 合并。`,
+    "2. **长内心独白 / 连续多分段（如 `S294-S303`）**：同理禁止把 5~20 个连续分段一次性合并成单个超大 `range=S294-S303`；应按语义与情绪转折拆成多条短 `range=` 或 `at=` `<VOICE>`，每条约 1~2 句。",
+    "3. **严禁漏段**：同一段长对白的全部子分段（如 `S320.1` ~ `S320.4`）必须完整覆盖，不可遗漏中间子分段，否则未覆盖部分会被旁白 TTS 接管。"
+  ].join("\n");
+}
+function getMultilangSettings(rootSettings) {
+  const raw = rootSettings && typeof rootSettings.multilang_dialogue === "object" && !Array.isArray(rootSettings.multilang_dialogue)
+    ? rootSettings.multilang_dialogue
+    : {};
+  const enabled = raw.enabled === true;
+  const outputLanguages = Array.isArray(raw.outputLanguages)
+    ? [...new Set(raw.outputLanguages.map((c) => String(c || "").trim().toLowerCase()).filter((c) => MULTILANG_LANG_CODES.includes(c)))]
+    : ["zh", "ja", "en"];
+  const safeOutputLanguages = outputLanguages.length > 0 ? outputLanguages : ["zh", "ja", "en"];
+  const subtitleLanguages = Array.isArray(raw.subtitleLanguages)
+    ? [...new Set(raw.subtitleLanguages.map((c) => String(c || "").trim().toLowerCase()).filter((c) => MULTILANG_LANG_CODES.includes(c)))]
+    : ["zh", "ja"];
+  const safeSubtitleLanguages = subtitleLanguages.length > 0 ? subtitleLanguages : [safeOutputLanguages[0] || "zh"];
+  const rawDefaultLang = String(raw.defaultVoiceLanguage || "orig").trim().toLowerCase();
+  const defaultVoiceLanguage = ["orig", ...MULTILANG_LANG_CODES].includes(rawDefaultLang) ? rawDefaultLang : "orig";
+  const characterRules = Array.isArray(raw.characterRules)
+    ? raw.characterRules.map((rule, idx) => {
+      const r = rule && typeof rule === "object" ? rule : {};
+      const lang = String(r.language || "orig").trim().toLowerCase();
+      return {
+        id: String(r.id || `ml_rule_${idx + 1}`),
+        pattern: String(r.pattern || "").trim(),
+        language: ["orig", ...MULTILANG_LANG_CODES].includes(lang) ? lang : "orig",
+        speaker: String(r.speaker || "").trim()
+      };
+    })
+    : [];
+  const cosyvoiceAutoCrossLingual = raw.cosyvoiceAutoCrossLingual !== false;
+  return {
+    enabled,
+    outputLanguages: safeOutputLanguages,
+    defaultVoiceLanguage,
+    characterRules,
+    subtitleLanguages: safeSubtitleLanguages,
+    cosyvoiceAutoCrossLingual
+  };
+}
+function getCurrentSillyTavernScopeInfo(overrideCtx = null) {
+  let ctx = overrideCtx && typeof overrideCtx === "object" ? overrideCtx : null;
+  if (!ctx) {
+    try {
+      if (typeof safeGetContext === "function") ctx = safeGetContext();
+    } catch (_) {}
+  }
+  if (!ctx) {
+    try {
+      if (typeof window !== "undefined" && window?.SillyTavern?.getContext) {
+        ctx = window.SillyTavern.getContext();
+      }
+    } catch (_) {}
+  }
+  const isGroup = Boolean(ctx?.groupId);
+  let characterName = "";
+  if (isGroup) {
+    const grp = Array.isArray(ctx?.groups) ? ctx.groups.find((g) => g && String(g.id) === String(ctx.groupId)) : null;
+    characterName = String(grp?.name || ctx?.name2 || "").trim();
+  } else {
+    const chid = ctx?.characterId;
+    const ch = chid !== undefined && chid !== null && Array.isArray(ctx?.characters) ? ctx.characters[chid] : null;
+    characterName = String(ch?.name || ctx?.name2 || "").trim();
+  }
+  let chatName = "";
+  try {
+    chatName = String((typeof ctx?.getCurrentChatId === "function" ? ctx.getCurrentChatId() : "") || ctx?.chatId || "").trim();
+  } catch (_) {}
+  chatName = chatName.replace(/\.jsonl$/i, "");
+  return { characterName, chatName, isGroup };
+}
+function splitDictTargetTokens(target) {
+  return String(target || "")
+    .split(/[,，、|;\n]+/)
+    .map((t) => t.trim().replace(/\.jsonl$/i, "").toLowerCase())
+    .filter(Boolean);
+}
+function doesDictPackMatchContext(pack, ctxInfo = null) {
+  if (!pack || pack.enabled === false) return false;
+  const scope = String(pack.scope || "global").trim().toLowerCase();
+  if (scope === "global" || !scope) return true;
+  const info = ctxInfo || getCurrentSillyTavernScopeInfo();
+  const tokens = splitDictTargetTokens(pack.target);
+  if (tokens.length === 0) return false;
+  if (scope === "character") {
+    const chNorm = String(info.characterName || "").trim().toLowerCase();
+    return Boolean(chNorm && tokens.includes(chNorm));
+  }
+  if (scope === "chat") {
+    const chatNorm = String(info.chatName || "").trim().replace(/\.jsonl$/i, "").toLowerCase();
+    return Boolean(chatNorm && tokens.includes(chatNorm));
+  }
+  return false;
+}
+function getDictScopePriority(scope) {
+  const s = String(scope || "global").trim().toLowerCase();
+  if (s === "chat") return 2;
+  if (s === "character") return 1;
+  return 0;
+}
+function normalizeGlossaryPack(pack, idx = 0) {
+  const p = pack && typeof pack === "object" ? pack : {};
+  const rawScope = String(p.scope || "global").trim().toLowerCase();
+  const scope = ["global", "character", "chat"].includes(rawScope) ? rawScope : "global";
+  const entries = Array.isArray(p.entries)
+    ? p.entries.map((e, eIdx) => {
+      const item = e && typeof e === "object" ? e : {};
+      return {
+        id: String(item.id || `ge_${idx + 1}_${eIdx + 1}`),
+        source: String(item.source || "").trim(),
+        ja: String(item.ja || "").trim(),
+        en: String(item.en || "").trim(),
+        zh: String(item.zh || "").trim(),
+        note: String(item.note || "").trim()
+      };
+    })
+    : [];
+  return {
+    id: String(p.id || `glossary_pack_${idx + 1}`),
+    name: String(p.name || `词表 ${idx + 1}`).trim() || `词表 ${idx + 1}`,
+    enabled: p.enabled !== false,
+    scope,
+    target: String(p.target || "").trim(),
+    entries
+  };
+}
+function getTranslationGlossarySettings(rootSettings) {
+  const raw = rootSettings && typeof rootSettings.translation_glossaries === "object" && !Array.isArray(rootSettings.translation_glossaries)
+    ? rootSettings.translation_glossaries
+    : null;
+  if (!raw) {
+    return {
+      enabled: true,
+      packs: [{
+        id: "glossary_global_default",
+        name: "通用专有名词",
+        enabled: true,
+        scope: "global",
+        target: "",
+        entries: []
+      }]
+    };
+  }
+  const packs = Array.isArray(raw.packs) && raw.packs.length > 0
+    ? raw.packs.map((p, idx) => normalizeGlossaryPack(p, idx))
+    : [{
+      id: "glossary_global_default",
+      name: "通用专有名词",
+      enabled: true,
+      scope: "global",
+      target: "",
+      entries: []
+    }];
+  return {
+    enabled: raw.enabled !== false,
+    packs
+  };
+}
+function collectActiveGlossaryEntries(rootSettings, ctxInfo = null) {
+  const cfg = getTranslationGlossarySettings(rootSettings);
+  if (!cfg.enabled) return { enabled: false, activePacks: [], entries: [] };
+  const info = ctxInfo || getCurrentSillyTavernScopeInfo();
+  const matched = cfg.packs
+    .filter((pack) => doesDictPackMatchContext(pack, info))
+    .sort((a, b) => getDictScopePriority(a.scope) - getDictScopePriority(b.scope));
+  const merged = new Map();
+  for (const pack of matched) {
+    for (const entry of pack.entries) {
+      const src = String(entry.source || "").trim();
+      if (!src) continue;
+      merged.set(src.toLowerCase(), { ...entry, _packName: pack.name, _scope: pack.scope });
+    }
+  }
+  return {
+    enabled: true,
+    activePacks: matched,
+    entries: Array.from(merged.values())
+  };
+}
+function buildGlossaryPromptBlock(rootSettings, outputLanguages = [], { isIrodori = false, ctxInfo = null } = {}) {
+  const active = collectActiveGlossaryEntries(rootSettings, ctxInfo);
+  if (!active.enabled || active.entries.length === 0) return "";
+  const langs = new Set(Array.isArray(outputLanguages) ? outputLanguages : []);
+  if (isIrodori) langs.add("ja");
+  const lines = [];
+  for (const e of active.entries) {
+    const parts = [];
+    if (langs.has("ja") && e.ja) parts.push(`ja: ${e.ja}`);
+    if (langs.has("en") && e.en) parts.push(`en: ${e.en}`);
+    if (langs.has("zh") && e.zh) parts.push(`zh: ${e.zh}`);
+    if (parts.length === 0) continue;
+    const noteSuffix = e.note ? `（${e.note}）` : "";
+    lines.push(`- ${e.source} → ${parts.join(" | ")}${noteSuffix}`);
+  }
+  if (lines.length === 0) return "";
+  return [
+    "",
+    "【专有名词翻译对照表（必须严格遵循，保持全篇译名统一）】",
+    ...lines
+  ].join("\n");
+}
+function getGlossaryCacheSignature(rootSettings, outputLanguages = [], { isIrodori = false, ctxInfo = null } = {}) {
+  const block = buildGlossaryPromptBlock(rootSettings, outputLanguages, { isIrodori, ctxInfo });
+  if (!block) return "";
+  let hash = 2166136261;
+  for (let i = 0; i < block.length; i++) {
+    hash ^= block.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+function normalizePronunciationEntry(entry, idx = 0) {
+  const e = entry && typeof entry === "object" ? entry : {};
+  const rawType = String(e.type || "zh_pinyin").trim().toLowerCase();
+  const type = ["zh_pinyin", "ja_kana", "pause", "replace"].includes(rawType) ? rawType : "zh_pinyin";
+  const rawChannel = String(e.channel || "all").trim().toLowerCase();
+  const channel = ["all", "voice", "narration"].includes(rawChannel) ? rawChannel : "all";
+  const rawLang = String(e.lang || "all").trim().toLowerCase();
+  const lang = ["all", "zh", "ja", "en"].includes(rawLang) ? rawLang : "all";
+  const rawPausePos = String(e.pausePos || "after").trim().toLowerCase();
+  const pausePos = ["after", "before", "replace"].includes(rawPausePos) ? rawPausePos : "after";
+  const rawPauseStrength = String(e.pauseStrength || "short").trim().toLowerCase();
+  const pauseStrength = ["short", "long"].includes(rawPauseStrength) ? rawPauseStrength : "short";
+  return {
+    id: String(e.id || `pr_${idx + 1}`),
+    enabled: e.enabled !== false,
+    type,
+    channel,
+    lang,
+    source: String(e.source || ""),
+    isRegex: Boolean(e.isRegex),
+    value: String(e.value || ""),
+    fallback: String(e.fallback || ""),
+    pausePos,
+    pauseStrength
+  };
+}
+function normalizePronunciationPack(pack, idx = 0) {
+  const p = pack && typeof pack === "object" ? pack : {};
+  const rawScope = String(p.scope || "global").trim().toLowerCase();
+  const scope = ["global", "character", "chat"].includes(rawScope) ? rawScope : "global";
+  const entries = Array.isArray(p.entries)
+    ? p.entries.map((e, eIdx) => normalizePronunciationEntry(e, eIdx))
+    : [];
+  return {
+    id: String(p.id || `pron_pack_${idx + 1}`),
+    name: String(p.name || `矫正词库 ${idx + 1}`).trim() || `矫正词库 ${idx + 1}`,
+    enabled: p.enabled !== false,
+    scope,
+    target: String(p.target || "").trim(),
+    entries
+  };
+}
+function getPronunciationCorrectionSettings(rootSettings) {
+  const raw = rootSettings && typeof rootSettings.pronunciation_correction === "object" && !Array.isArray(rootSettings.pronunciation_correction)
+    ? rootSettings.pronunciation_correction
+    : null;
+  if (!raw) {
+    return {
+      enabled: true,
+      packs: [{
+        id: "pron_global_default",
+        name: "通用读音与断句",
+        enabled: true,
+        scope: "global",
+        target: "",
+        entries: []
+      }]
+    };
+  }
+  const packs = Array.isArray(raw.packs) && raw.packs.length > 0
+    ? raw.packs.map((p, idx) => normalizePronunciationPack(p, idx))
+    : [{
+      id: "pron_global_default",
+      name: "通用读音与断句",
+      enabled: true,
+      scope: "global",
+      target: "",
+      entries: []
+    }];
+  return {
+    enabled: raw.enabled !== false,
+    packs
+  };
+}
+function collectActivePronunciationRules(rootSettings, { channel = "voice", language = "", ctxInfo = null } = {}) {
+  const cfg = getPronunciationCorrectionSettings(rootSettings);
+  if (!cfg.enabled) return { enabled: false, activePacks: [], rules: [] };
+  const info = ctxInfo || getCurrentSillyTavernScopeInfo();
+  const normChannel = channel === "narration" ? "narration" : "voice";
+  const normLang = String(language || "").trim().toLowerCase();
+  const matched = cfg.packs
+    .filter((pack) => doesDictPackMatchContext(pack, info))
+    .sort((a, b) => getDictScopePriority(a.scope) - getDictScopePriority(b.scope));
+  const merged = new Map();
+  for (const pack of matched) {
+    for (const entry of pack.entries) {
+      if (!entry || entry.enabled === false) continue;
+      const src = String(entry.source || "");
+      if (!src.trim()) continue;
+      if (entry.channel !== "all" && entry.channel !== normChannel) continue;
+      if (entry.lang !== "all" && normLang && entry.lang !== normLang) continue;
+      merged.set(`${entry.type}::${entry.isRegex ? "re:" : ""}${src}`, { ...entry, _packName: pack.name, _scope: pack.scope });
+    }
+  }
+  const all = Array.from(merged.values());
+  const plain = all.filter((r) => !r.isRegex).sort((a, b) => b.source.length - a.source.length);
+  const regex = all.filter((r) => r.isRegex);
+  return {
+    enabled: true,
+    activePacks: matched,
+    rules: [...plain, ...regex]
+  };
+}
+var PINYIN_TONE_MARKS = {
+  a: ["ā", "á", "ǎ", "à", "a"],
+  e: ["ē", "é", "ě", "è", "e"],
+  i: ["ī", "í", "ǐ", "ì", "i"],
+  o: ["ō", "ó", "ǒ", "ò", "o"],
+  u: ["ū", "ú", "ǔ", "ù", "u"],
+  "ü": ["ǖ", "ǘ", "ǚ", "ǜ", "ü"]
+};
+function pinyinNumberToToneMark(syllable) {
+  let s = String(syllable || "").trim().toLowerCase().replace(/v/g, "ü").replace(/u:/g, "ü");
+  const m = s.match(/^([a-zü]+)([1-5])$/);
+  if (!m) return s;
+  const base = m[1];
+  const toneIdx = Math.max(0, Math.min(4, Number(m[2]) - 1));
+  if (toneIdx === 4) return base;
+  let pos = -1;
+  if (base.includes("a")) pos = base.indexOf("a");
+  else if (base.includes("e")) pos = base.indexOf("e");
+  else if (base.includes("ou")) pos = base.indexOf("o");
+  else {
+    for (let i = base.length - 1; i >= 0; i--) {
+      if (PINYIN_TONE_MARKS[base[i]]) {
+        pos = i;
+        break;
+      }
+    }
+  }
+  if (pos === -1) return base;
+  const ch = base[pos];
+  return base.slice(0, pos) + PINYIN_TONE_MARKS[ch][toneIdx] + base.slice(pos + 1);
+}
+function escapeRegexForPron(str) {
+  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function splitTextPreservingTtsTags(text) {
+  const input = String(text ?? "");
+  if (!input) return [];
+  const tagRe = /<\|phoneme_start\|>[\s\S]*?<\|phoneme_end\|>|<\/?[a-zA-Z][a-zA-Z0-9_-]*\b[^>]*>|<[^<>|\r\n]+\|[^<>\r\n]+>|\[[A-Za-z0-9_.,:;!?\s'"\-]+\]/g;
+  const parts = [];
+  let last = 0;
+  let match;
+  while ((match = tagRe.exec(input)) !== null) {
+    if (match.index > last) {
+      parts.push({ isTag: false, text: input.slice(last, match.index) });
+    }
+    parts.push({ isTag: true, text: match[0] });
+    last = match.index + match[0].length;
+  }
+  if (last < input.length) {
+    parts.push({ isTag: false, text: input.slice(last) });
+  }
+  return parts;
+}
+function getEnginePauseToken(provider, modelFamily = "", strength = "short") {
+  const isLong = strength === "long";
+  if (provider === "fish") return isLong ? "[long-break]" : "[break]";
+  if (provider === "audiocpp" && modelFamily === "irodori_tts_v5") return isLong ? "[long pause]" : "[short pause]";
+  return isLong ? "……" : "、";
+}
+function compileZhPinyinRule(matchedWord, entry, provider, modelFamily, minimaxToneEntries) {
+  const syls = String(entry.value || "").trim().split(/[\s,，/|]+/).filter(Boolean);
+  const chars = Array.from(matchedWord);
+  if (provider === "minimax") {
+    if (syls.length > 0 && entry.source) {
+      const toneStr = `${matchedWord}/${syls.map((x) => `(${x.toLowerCase()})`).join("")}`;
+      if (!minimaxToneEntries.includes(toneStr)) minimaxToneEntries.push(toneStr);
+    }
+    return matchedWord;
+  }
+  if (provider === "audiocpp" && modelFamily === "irodori_tts_v5") {
+    return matchedWord;
+  }
+  if (syls.length === 0) {
+    return entry.fallback ? entry.fallback : matchedWord;
+  }
+  if (provider === "fish") {
+    if (chars.length === syls.length) {
+      return chars.map((ch, idx) => {
+        const sy = syls[idx];
+        return sy === "=" || sy === "_" ? ch : `<|phoneme_start|>${sy.toLowerCase()}<|phoneme_end|>`;
+      }).join("");
+    }
+    return syls.map((sy) => `<|phoneme_start|>${sy.toLowerCase()}<|phoneme_end|>`).join("");
+  }
+  if (provider === "audiocpp" && modelFamily === "index_tts2") {
+    if (chars.length === syls.length) {
+      return chars.map((ch, idx) => {
+        const sy = syls[idx];
+        return sy === "=" || sy === "_" ? ch : `<${ch}|${sy.toUpperCase()}>`;
+      }).join("");
+    }
+    return `<${matchedWord}|${syls.map((x) => x.toUpperCase()).join(" ")}>`;
+  }
+  if (provider === "audiocpp" && modelFamily === "cosyvoice3") {
+    if (chars.length === syls.length) {
+      return chars.map((ch, idx) => {
+        const sy = syls[idx];
+        return sy === "=" || sy === "_" ? ch : pinyinNumberToToneMark(sy);
+      }).join("");
+    }
+    return syls.map((sy) => pinyinNumberToToneMark(sy)).join("");
+  }
+  if (provider === "audiocpp" && modelFamily === "omnivoice") {
+    if (chars.length === syls.length) {
+      return chars.map((ch, idx) => {
+        const sy = syls[idx];
+        return sy === "=" || sy === "_" ? ch : sy.toUpperCase();
+      }).join("");
+    }
+    return syls.map((sy) => sy.toUpperCase()).join("");
+  }
+  return entry.fallback ? entry.fallback : matchedWord;
+}
+function compileJaKanaRule(matchedWord, entry, provider, modelFamily) {
+  const kana = String(entry.value || "").trim();
+  const romaji = String(entry.fallback || "").trim();
+  if (provider === "fish") {
+    if (romaji) return `<|phoneme_start|>${romaji}<|phoneme_end|>`;
+    return kana || matchedWord;
+  }
+  if (provider === "audiocpp" && modelFamily === "index_tts2") {
+    return kana ? `<${matchedWord}|${kana}>` : matchedWord;
+  }
+  return kana || matchedWord;
+}
+function compileTtsPronunciationText(rawText, { provider = "edge", modelFamily = "", language = "", isNarration = false, rootSettings = null, ctxInfo = null } = {}) {
+  const original = String(rawText ?? "");
+  if (!original || !rootSettings) {
+    return { text: original, minimaxToneEntries: [], appliedCount: 0 };
+  }
+  const detectedLang = String(language || "").trim().toLowerCase() || (typeof detectTextLanguage === "function" ? detectTextLanguage(original) : "");
+  const active = collectActivePronunciationRules(rootSettings, {
+    channel: isNarration ? "narration" : "voice",
+    language: detectedLang,
+    ctxInfo
+  });
+  if (!active.enabled || active.rules.length === 0) {
+    return { text: original, minimaxToneEntries: [], appliedCount: 0 };
+  }
+  let current = original;
+  const minimaxToneEntries = [];
+  let appliedCount = 0;
+  const shortPause = getEnginePauseToken(provider, modelFamily, "short");
+  const longPause = getEnginePauseToken(provider, modelFamily, "long");
+  for (const rule of active.rules) {
+    let re;
+    try {
+      re = rule.isRegex ? new RegExp(rule.source, "g") : new RegExp(escapeRegexForPron(rule.source), "g");
+    } catch (_) {
+      continue;
+    }
+    const parts = splitTextPreservingTtsTags(current);
+    let ruleMatched = false;
+    const nextParts = parts.map((part) => {
+      if (part.isTag) return part.text;
+      return part.text.replace(re, (match) => {
+        if (!match) return match;
+        ruleMatched = true;
+        appliedCount++;
+        if (rule.type === "zh_pinyin") {
+          return compileZhPinyinRule(match, rule, provider, modelFamily, minimaxToneEntries);
+        }
+        if (rule.type === "ja_kana") {
+          return compileJaKanaRule(match, rule, provider, modelFamily);
+        }
+        if (rule.type === "pause") {
+          const tok = rule.pauseStrength === "long" ? longPause : shortPause;
+          if (rule.pausePos === "before") return `${tok}${match}`;
+          if (rule.pausePos === "replace") return tok;
+          return `${match}${tok}`;
+        }
+        return String(rule.value || "")
+          .replace(/\{long_break\}/gi, longPause)
+          .replace(/\{break\}/gi, shortPause);
+      });
+    });
+    if (ruleMatched) {
+      current = nextParts.join("");
+    }
+  }
+  return { text: current, minimaxToneEntries, appliedCount };
+}
+function getLlmRequestCacheKey(rawText, rootSettings) {
+  const base = String(rawText ?? "");
+  const ml = getMultilangSettings(rootSettings);
+  let irodoriCtx = { isIrodori: false };
+  try {
+    if (typeof isActiveAudioCppIrodoriModel === "function") {
+      irodoriCtx = isActiveAudioCppIrodoriModel(rootSettings, false) || { isIrodori: false };
+    }
+  } catch (_) {}
+  const suffixes = [];
+  if (ml.enabled) {
+    suffixes.push(`__STIS_ML__:${[...ml.outputLanguages].sort().join(",")}`);
+  }
+  if (ml.enabled || irodoriCtx.isIrodori) {
+    const glossSig = getGlossaryCacheSignature(rootSettings, ml.outputLanguages, { isIrodori: irodoriCtx.isIrodori });
+    if (glossSig) suffixes.push(`__STIS_GLOSS__:${glossSig}`);
+  }
+  return suffixes.length > 0 ? `${base}\n${suffixes.join("\n")}` : base;
+}
+function detectTextLanguage(text2) {
+  const s = String(text2 || "");
+  if (!s.trim()) return "zh";
+  const kanaMatches = s.match(/[\u3040-\u309F\u30A0-\u30FF\u31F0-\u31FF]/g);
+  const hanMatches = s.match(/[\u4E00-\u9FFF]/g);
+  const latinMatches = s.match(/[A-Za-z]/g);
+  const kana = kanaMatches ? kanaMatches.length : 0;
+  const han = hanMatches ? hanMatches.length : 0;
+  const latin = latinMatches ? latinMatches.length : 0;
+  if (kana > 0) return "ja";
+  if (han > 0 && han >= latin * 0.3) return "zh";
+  if (latin > 0) return "en";
+  return "zh";
+}
+function splitMultilangRuleTokens(pattern) {
+  return String(pattern || "")
+    .split(/[,，/、|]+/)
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+}
+function resolveCharacterMultilangRule(characterName, speakerName, mlSettings) {
+  const ml = mlSettings && Array.isArray(mlSettings.characterRules) ? mlSettings : getMultilangSettings({});
+  const charNorm = String(characterName || "").trim().toLowerCase();
+  const speakerNorm = String(speakerName || "").trim().toLowerCase();
+  const validRules = ml.characterRules.filter((r) => r && r.pattern && splitMultilangRuleTokens(r.pattern).length > 0);
+  const packResult = (rule) => ({
+    language: rule.language || ml.defaultVoiceLanguage || "orig",
+    speakerOverride: String(rule.speaker || "").trim(),
+    matchedRule: rule
+  });
+  if (charNorm) {
+    for (const rule of validRules) {
+      const tokens = splitMultilangRuleTokens(rule.pattern);
+      if (tokens.includes(charNorm)) return packResult(rule);
+    }
+  }
+  if (speakerNorm) {
+    for (const rule of validRules) {
+      const tokens = splitMultilangRuleTokens(rule.pattern);
+      if (tokens.includes(speakerNorm)) return packResult(rule);
+    }
+  }
+  if (charNorm || speakerNorm) {
+    for (const rule of validRules) {
+      const tokens = splitMultilangRuleTokens(rule.pattern);
+      if (tokens.some((tok) => (charNorm && charNorm.includes(tok)) || (speakerNorm && speakerNorm.includes(tok)))) {
+        return packResult(rule);
+      }
+    }
+  }
+  return {
+    language: ml.defaultVoiceLanguage || "orig",
+    speakerOverride: "",
+    matchedRule: null
+  };
+}
+function resolveCharacterTargetLanguage(characterName, speakerName, mlSettings) {
+  return resolveCharacterMultilangRule(characterName, speakerName, mlSettings).language;
+}
+function parseVoiceLangTokens(langStr) {
+  const rawTokens = String(langStr || "")
+    .split(/[/,，\s|]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  const normalized = new Set();
+  for (const t of rawTokens) {
+    if (t === "zh" || t.startsWith("zh-") || t === "\u4E2D\u6587" || t === "\u4E2D\u914D" || t === "\u56FD\u8BED") normalized.add("zh");
+    else if (t === "ja" || t.startsWith("ja-") || t === "jp" || t === "\u65E5\u6587" || t === "\u65E5\u8BED" || t === "\u65E5\u914D") normalized.add("ja");
+    else if (t === "en" || t.startsWith("en-") || t === "\u82F1\u6587" || t === "\u82F1\u8BED" || t === "\u82F1\u914D") normalized.add("en");
+    else normalized.add(t);
+  }
+  return [...normalized];
+}
+function isPureLangMetaTag(text2) {
+  const s = String(text2 || "").trim().toLowerCase();
+  if (!s) return true;
+  return /^(?:中文版?|中配|国语版?|日文版?|日语版?|日配|英文版?|英语版?|英配|多语种|zh|ja|jp|en|zh-cn|ja-jp|en-us)$/.test(s);
+}
+function extractCharacterBaseAliases(name) {
+  const raw = String(name || "").trim();
+  if (!raw) return [];
+  const aliases = new Set();
+  const addAlias = (val) => {
+    const cleaned = String(val || "")
+      .trim()
+      .replace(/[_\-\s]*(?:中文版?|中配|国语版?|日文版?|日语版?|日配|英文版?|英语版?|英配|zh|ja|jp|en)$/i, "")
+      .trim()
+      .toLowerCase();
+    if (!cleaned || isPureLangMetaTag(cleaned)) return;
+    aliases.add(cleaned);
+  };
+  addAlias(raw);
+  const parenMatches = raw.matchAll(/[（(]([^()（）]+)[)）]/g);
+  for (const m of parenMatches) {
+    addAlias(m[1]);
+  }
+  const outside = raw.replace(/[（(][^()（）]+[)）]/g, " ").replace(/\s+/g, " ").trim();
+  addAlias(outside);
+  return [...aliases];
+}
+function findFishVoiceForCharacterAndLang(myVoices, { currentVoiceId = "", characterName = "", speakerName = "", targetLang = "" } = {}) {
+  const lang = String(targetLang || "").trim().toLowerCase();
+  if (!Array.isArray(myVoices) || myVoices.length === 0 || !MULTILANG_LANG_CODES.includes(lang)) {
+    return null;
+  }
+  const currentEntry = currentVoiceId ? myVoices.find((v) => v && v.voice_id === currentVoiceId) : null;
+  if (currentEntry && parseVoiceLangTokens(currentEntry.lang).includes(lang)) {
+    return null;
+  }
+  const tier1Aliases = extractCharacterBaseAliases(characterName);
+  const tier2Aliases = [
+    ...extractCharacterBaseAliases(currentEntry?.name || ""),
+    ...extractCharacterBaseAliases(speakerName)
+  ].filter((a, idx, arr) => arr.indexOf(a) === idx && !tier1Aliases.includes(a));
+  if (tier1Aliases.length === 0 && tier2Aliases.length === 0) {
+    return null;
+  }
+  let best = null;
+  let bestScore = 0;
+  let bestExactName = false;
+  let bestNameLen = Infinity;
+  for (const v of myVoices) {
+    if (!v || !v.voice_id || !v.name) continue;
+    if (!parseVoiceLangTokens(v.lang).includes(lang)) continue;
+    const vNameLower = String(v.name).trim().toLowerCase();
+    const vAliases = extractCharacterBaseAliases(v.name);
+    let score = 0;
+    let exactName = false;
+    if (tier1Aliases.some((a) => vAliases.includes(a))) {
+      score = 3;
+      exactName = tier1Aliases.includes(vNameLower);
+    } else if (tier2Aliases.some((a) => vAliases.includes(a))) {
+      score = 2;
+      exactName = tier2Aliases.includes(vNameLower);
+    } else if (
+      tier1Aliases.some((a) => a.length >= 2 && vNameLower.includes(a)) ||
+      tier2Aliases.some((a) => a.length >= 2 && vNameLower.includes(a))
+    ) {
+      score = 1;
+    }
+    if (score === 0) continue;
+    const nameLen = vNameLower.length;
+    if (
+      score > bestScore ||
+      (score === bestScore && exactName && !bestExactName) ||
+      (score === bestScore && exactName === bestExactName && nameLen < bestNameLen)
+    ) {
+      best = v;
+      bestScore = score;
+      bestExactName = exactName;
+      bestNameLen = nameLen;
+    }
+  }
+  if (!best || best.voice_id === currentVoiceId) return null;
+  return {
+    voice_id: best.voice_id,
+    name: best.name || best.voice_id,
+    source: "mine",
+    lang: best.lang || ""
+  };
+}
+function resolveDialogueMultilangPlan(bgmItem, originalText, mlSettings) {
+  const ml = mlSettings && typeof mlSettings === "object" ? mlSettings : getMultilangSettings({});
+  const orig = String(originalText || "");
+  const originalLang = detectTextLanguage(orig);
+  const rawZh = String(bgmItem?.text_zh || bgmItem?.lang_zh || "").trim();
+  const rawEn = String(bgmItem?.text_en || bgmItem?.lang_en || "").trim();
+  const rawJa = String(bgmItem?.text_ja || bgmItem?.lang_ja || "").trim();
+  const translations = {
+    zh: rawZh,
+    en: rawEn,
+    ja: rawJa
+  };
+  if (!translations[originalLang] && orig) {
+    translations[originalLang] = orig;
+  }
+  const hasExplicitTranslation = Boolean(rawZh || rawEn || rawJa);
+  const filledLangCount = MULTILANG_LANG_CODES.filter((code) => Boolean(translations[code])).length;
+  const hasMultilangData = hasExplicitTranslation || filledLangCount > 1;
+  const character = String(bgmItem?.character || bgmItem?.role || "").trim();
+  const matchedRuleInfo = ml.enabled
+    ? resolveCharacterMultilangRule(character, bgmItem?.speaker, ml)
+    : { language: "orig", speakerOverride: "", matchedRule: null };
+  const requestedLang = matchedRuleInfo.language || "orig";
+  const speakerOverride = ml.enabled ? matchedRuleInfo.speakerOverride : "";
+  let ttsLang = requestedLang === "orig" ? originalLang : requestedLang;
+  let ttsText = translations[ttsLang] || "";
+  let fallbackUsed = false;
+  if (!ttsText) {
+    if (requestedLang !== "orig" && ml.enabled) {
+      fallbackUsed = true;
+      try {
+        if (typeof logManager !== "undefined" && logManager?.add) {
+          logManager.add(`[多语种] 角色「${character || bgmItem?.speaker || "未命名"}」目标语种 ${requestedLang} 缺少译文，已回退原文（${originalLang}）：${orig.slice(0, 30)}`);
+        }
+      } catch (_) {}
+    }
+    ttsText = orig;
+    ttsLang = originalLang;
+  }
+  return {
+    enabled: Boolean(ml.enabled),
+    hasMultilangData,
+    character,
+    originalText: orig,
+    originalLang,
+    translations,
+    requestedLang,
+    speakerOverride,
+    ttsLang,
+    ttsText,
+    fallbackUsed
+  };
+}
+var IRODORI_V5_VALID_SCOPE_TAGS = ["soft", "whisper", "slow", "fast", "forceful", "emphasis", "stress"];
+var IRODORI_V5_SCOPE_TAG_SET = new Set(IRODORI_V5_VALID_SCOPE_TAGS);
+function stripIrodoriDisplayTags(text) {
+  let out = String(text ?? "");
+  if (!out) return "";
+  out = out.replace(/<\/?(?:soft|whisper|slow|fast|forceful|emphasis|stress)\b[^>]*>/gi, "");
+  out = out.replace(/\[[a-z0-9 ,\-']+\]/gi, "");
+  return out.replace(/[ \t]{2,}/g, " ").replace(/^\s+|\s+$/g, "");
+}
+function sanitizeIrodoriV5TtsInput(text) {
+  let out = String(text ?? "");
+  if (!out) return "";
+  out = out.replace(/\p{Extended_Pictographic}/gu, "");
+  out = out.replace(/\uFE0F/g, "");
+  out = out.replace(/[♡♥❤♪♫★☆]/g, "");
+  out = out.replace(/\[[^\]]*[\u3040-\u30ff\u4e00-\u9fff][^\]]*\]/g, "");
+  out = out.replace(/<\/?([a-zA-Z][a-zA-Z0-9_-]*)\b[^>]*>/g, (full, tagName) => {
+    return IRODORI_V5_SCOPE_TAG_SET.has(String(tagName || "").toLowerCase()) ? full : "";
+  });
+  const tokenRe = /<(\/?)(soft|whisper|slow|fast|forceful|emphasis|stress)\b[^>]*>/gi;
+  const tokens = [];
+  let m;
+  while ((m = tokenRe.exec(out)) !== null) {
+    tokens.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      isClose: m[1] === "/",
+      tag: String(m[2] || "").toLowerCase()
+    });
+  }
+  if (tokens.length > 0) {
+    const stack = [];
+    const removeIndices = new Set();
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok.isClose) {
+        if (stack.length > 0) {
+          removeIndices.add(i);
+          stack.push({ tag: tok.tag, index: i, keep: false });
+        } else {
+          stack.push({ tag: tok.tag, index: i, keep: true });
+        }
+      } else {
+        let matchPos = -1;
+        for (let s = stack.length - 1; s >= 0; s--) {
+          if (stack[s].tag === tok.tag) {
+            matchPos = s;
+            break;
+          }
+        }
+        if (matchPos === -1) {
+          removeIndices.add(i);
+        } else {
+          for (let s = stack.length - 1; s > matchPos; s--) {
+            removeIndices.add(stack[s].index);
+          }
+          if (!stack[matchPos].keep) {
+            removeIndices.add(i);
+          }
+          stack.length = matchPos;
+        }
+      }
+    }
+    for (const unmatched of stack) removeIndices.add(unmatched.index);
+    if (removeIndices.size > 0) {
+      let rebuilt = "";
+      let cursor = 0;
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        rebuilt += out.slice(cursor, tok.start);
+        if (!removeIndices.has(i)) rebuilt += out.slice(tok.start, tok.end);
+        cursor = tok.end;
+      }
+      rebuilt += out.slice(cursor);
+      out = rebuilt;
+    }
+  }
+  return out.replace(/[ \t]{2,}/g, " ").trim();
+}
+function buildMultilangPromptInstruction(mlSettings, { isIrodoriV5 = false, isIrodori = false, rootSettings = null, ctxInfo = null } = {}) {
+  const ml = getMultilangSettings(mlSettings && mlSettings.multilang_dialogue ? mlSettings : { multilang_dialogue: mlSettings });
+  const langCodes = ml.outputLanguages;
+  const effectiveLangCodes = isIrodori && !langCodes.includes("ja") ? [...langCodes, "ja"] : langCodes;
+  const langLabels = effectiveLangCodes.map((c) => `${MULTILANG_LANG_META[c]?.label || c}(text_${c})`).join("、");
+  const fieldList = effectiveLangCodes.map((c) => `text_${c}=/.../`).join("、");
+  const glossarySource = rootSettings || (mlSettings && mlSettings.translation_glossaries ? mlSettings : null);
+  const glossaryBlock = glossarySource
+    ? buildGlossaryPromptBlock(glossarySource, effectiveLangCodes, { isIrodori, ctxInfo })
+    : "";
+  if (isIrodoriV5 || isIrodori) {
+    return [
+      "【多语种对白与 Irodori-TTS v5 输出规则（当前已启用）】",
+      "1. **仅翻译最终写入 `<VOICE>` 的条目**：严格服从本预设的配音与拟声词范围规定（涵盖角色对白、内心独白，以及需配音的独立拟声词/喘息声）；所有旁白、旁白内嵌拟声词以及机械/物体声响**一律不写入 `<VOICE>`、一律不翻译**。",
+      "2. **保持原文锚点不变**：`at=Sxx` / `range=Sxx-Syy` / `kw=...`（或 `regex`）继续严格锚定原文，严禁改写或抄写原句正文。",
+      "3. **当前对白 TTS 为 Irodori-TTS v5（纯日文模型）**：**所有角色最终实际配音语种统一为日文（`ja`）**，所有 `<VOICE>` 必须从日文 `<人声列表>` 中选择 `speaker`，并**必须**同时输出：",
+      `   - \`character=角色名\`（真实角色名，不含逗号）；`,
+      `   - 本次启用的字段：${langLabels}（${fieldList}）。其中 \`text_ja=/.../\` 为**实际配音脚本**，允许且鼓励按 Irodori v5 规范使用小写英文 \`[...]\` 演技/事件标签与 7 个官方闭口 \`<...>\` 标签（\`<soft>\`/\`<whisper>\`/\`<slow>\`/\`<fast>\`/\`<forceful>\`/\`<emphasis>\`/\`<stress>\`）；**严禁出现 Emoji、\`♡\`/\`♥\`/\`♪\` 或中日文 \`[...]\` 标签**；除这些标签外禁止未转义斜杠 \`/\`。`,
+      "   - `text_zh=/.../`（及启用的 `text_en=/.../`）仅作为**播放器洁净字幕**显示，严禁夹带 `[...]` 英文标签或 `<whisper>` 等 v5 标签。",
+      "4. **`context_texts` 写法**：改写为纯日文 `style_instruct`（15~40 字），只描述情绪、语气、语速与气息质感，**严禁**写年龄、性别或固定声线特征。",
+      "5. **译文尺度与自然度**：`text_ja` 必须与原文保持同等的直白与露骨程度（如实呈现身体部位、动作与行为），严禁主动做无害化、含蓄化或平淡化改写；同时遵循日文自然口语/广播剧习惯，不强行生硬逐字直译。"
+    ].join("\n") + glossaryBlock;
+  }
+  const sampleLines = [];
+  if (langCodes.includes("ja")) sampleLines.push("`text_ja=/んっ……はぁっ……♡/`");
+  if (langCodes.includes("en")) sampleLines.push("`text_en=/Mmm... hah.../`");
+  if (langCodes.includes("zh")) sampleLines.push("`text_zh=/嗯……哈啊……♡/`");
+  const ruleHints = (ml.characterRules || [])
+    .filter((r) => r && r.pattern && ((r.language && r.language !== "orig") || r.speaker))
+    .map((r) => {
+      const langDesc = r.language && r.language !== "orig"
+        ? `${MULTILANG_LANG_META[r.language]?.label || r.language}(${r.language})`
+        : "\u4FDD\u7559\u539F\u6587";
+      const spkDesc = r.speaker ? `\uFF08\u6307\u5B9A\u97F3\u8272\uFF1A${r.speaker}\uFF09` : "";
+      return `${r.pattern}\u2192${langDesc}${spkDesc}`;
+    });
+  const jaKanaHint = langCodes.includes("ja")
+    ? "（输出含日文时，避免使用无标点长音 `あああああ` 或生硬直译怪音 `おほ`/`んほ`，改用促音 `っ`、小假名与省略号自然表达节奏，仍可保留 `♡`）"
+    : "";
+  const lines = [
+    "【多语种对白输出附加规则（当前已启用）】",
+    `1. **仅翻译最终写入 \`<VOICE>\` 的条目**：严格服从本预设的配音与拟声词范围规定（涵盖角色对白、内心独白，以及需配音的独立拟声词/喘息声）；所有旁白、旁白内嵌拟声词以及机械/物体声响**一律不写入 \`<VOICE>\`、一律不翻译**。`,
+    "2. **保持原文锚点不变**：`at=Sxx` / `range=Sxx-Syy` / `kw=...`（或 `regex`）继续严格锚定原文，严禁改写或抄写原句正文。",
+    `3. **每条 \`<VOICE>[...]\` 额外追加字段**：`,
+    "   - `character=角色名`（简短写出说话人/发声角色真实名称，不含逗号，用于按角色路由语种）；",
+    `   - 本次启用的输出语种：${langLabels}。对除原文自身语种外的每个启用语种输出对应译文（${fieldList}，可选也保留原文语种字段）；译文用 \`/.../\` 包裹，内部禁止出现未转义的 \`/\`、\`[\`、\`]\`（若必须含斜杠请写为 \`\\/\`）。`,
+    `4. **自然口语与拟声词本地化**：各目标语种的台词与内心独白均须按角色语气与该语种自然口语习惯意译，不要生硬逐字直译；「角色声源·独立/对白」的拟声词/喘息声翻成对应目标语种最自然的发声拟声（如 ${sampleLines.join("、")}），保留 \`♡\` / 省略号等语气节奏${jaKanaHint}；\`context_texts\` 维持简短中文表演指导。`,
+    `5. **译文尺度与原文一致**：所有已启用目标语种（${langLabels}）的译文都必须与原文保持同等的直白、露骨与情感强度，如实呈现身体部位、动作与行为，**严禁主动做无害化、委婉化或平淡化改写**；允许按各目标语种的自然口语与地道表达习惯意译，不必强行逐字逐词直译。`
+  ];
+  const hasCustomDefaultLang = Boolean(ml.defaultVoiceLanguage && ml.defaultVoiceLanguage !== "orig");
+  const defaultLangDesc = hasCustomDefaultLang
+    ? `${MULTILANG_LANG_META[ml.defaultVoiceLanguage]?.label || ml.defaultVoiceLanguage}(${ml.defaultVoiceLanguage})`
+    : "";
+  if (hasCustomDefaultLang && ruleHints.length > 0) {
+    lines.push(`6. **最终实际配音语种已确定**（仍须按第 3 条输出全部已启用语种的译文字段；为任意角色选择 \`speaker\` 时，**必须以该角色的最终实际配音语种（而非原文语种）作为「当前生成台词语种」**，按 \`<人声和角色匹配设定>\` 优先匹配 \`<人声列表>\` 中对应语种的同名音色，若无对应语种再使用已有同名音色）：单独指定规则优先（${ruleHints.join("；")}）；**其余所有未单独指定的角色默认最终实际配音语种均为 ${defaultLangDesc}**。`);
+  } else if (hasCustomDefaultLang) {
+    lines.push(`6. **最终实际配音语种已确定**：**所有角色的默认最终实际配音语种均为 ${defaultLangDesc}**（仍须按第 3 条输出全部已启用语种的译文字段；为任意角色选择 \`speaker\` 时，**必须以 ${defaultLangDesc}（而非原文语种）作为「当前生成台词语种」**，按 \`<人声和角色匹配设定>\` 优先匹配 \`<人声列表>\` 中对应语种的同名音色，若无对应语种再使用已有同名音色）。`);
+  } else if (ruleHints.length > 0) {
+    lines.push(`6. **以下角色的最终实际配音语种已确定**（仍须按第 3 条输出全部已启用语种的译文字段；但为这些角色选择 \`speaker\` 时，必须以该最终实际配音语种作为「当前生成台词语种」，按 \`<人声和角色匹配设定>\` 优先匹配 \`<人声列表>\` 中对应语种的同名音色，若无对应语种再使用已有同名音色；未单独指定的角色沿用原文语种）：${ruleHints.join("；")}。`);
+  }
+  return lines.join("\n") + glossaryBlock;
+}
+function buildMultilangExampleSnippet(mlSettings, { isIrodoriV5 = false, isIrodori = false } = {}) {
+  const ml = getMultilangSettings(mlSettings && mlSettings.multilang_dialogue ? mlSettings : { multilang_dialogue: mlSettings });
+  const langCodes = ml.outputLanguages;
+  if (isIrodoriV5 || isIrodori) {
+    const dlgFields = ["text_ja=/[warm, gentle]大丈夫、ちゃんと隣にいるから。/"];
+    const onoFields = ["text_ja=/[wet kissing sound]ちゅっ……[soft breathy moan]んっ……じゅるっ……/"];
+    if (langCodes.includes("zh")) {
+      dlgFields.push("text_zh=/没关系，我一直在你身边。/");
+      onoFields.push("text_zh=/啾……嗯……滋溜……/");
+    }
+    if (langCodes.includes("en")) {
+      dlgFields.push("text_en=/It's okay, I'm right here beside you./");
+      onoFields.push("text_en=/Mwah... mmm... slurp.../");
+    }
+    return [
+      "## Irodori-TTS v5 多语种 `<VOICE>` 字段示例",
+      `- 日常对白：\`[character=角色A, speaker=角色A-jp, context_texts=優しく落ち着いた口調で、寄り添うように穏やかに。, loop:false, spatial:正前方站立, special_effects:默认, ir_description:小房间, at=S06, ${dlgFields.join(", ")}]\``,
+      `- 亲密耳语：\`[character=角色A, speaker=角色A-jp, context_texts=甘い吐息を混ぜて、耳元でそっと囁くように。, loop:false, spatial:左耳贴耳, special_effects:默认, ir_description:小房间, at=S12, text_ja=/[soft breathy exhale]<whisper>[teasing, intimate]ねえ、こっちに来て……？</whisper>[soft breathy giggle]/${langCodes.includes("zh") ? ", text_zh=/呐，过来这边……？/" : ""}]\``,
+      `- 角色声源·独立/对白拟声词：\`[character=角色A, speaker=角色A-jp, context_texts=湿った吐息と絡み合う声で、余韻を震わせるように。, loop:false, spatial:正前方站立, special_effects:默认, ir_description:小房间, at=S18, ${onoFields.join(", ")}]\``,
+      "- 旁白、「角色声源·旁白内嵌」拟声词与机械/物体声响：保持不输出 `<VOICE>`、不翻译。"
+    ].join("\n");
+  }
+  const dlgFields = [];
+  const onoFields = [];
+  if (langCodes.includes("ja")) {
+    dlgFields.push("text_ja=/誰なの？/");
+    onoFields.push("text_ja=/ちゅっ……じゅるっ……♡/");
+  }
+  if (langCodes.includes("en")) {
+    dlgFields.push("text_en=/Who is it?/");
+    onoFields.push("text_en=/Mwah... slurp... ♡/");
+  }
+  if (langCodes.includes("zh")) {
+    dlgFields.push("text_zh=/是谁？/");
+    onoFields.push("text_zh=/咕啾……滋溜……♡/");
+  }
+  return [
+    "## 多语种 `<VOICE>` 字段示例（仅在开启多语种模式时生效）",
+    `- 对白示例：\`[character=林晓, speaker=儒雅逸辰, context_texts=疑惑、略带紧张的语气。, loop:false, spatial:正前方站立, special_effects:无, ir_description:小房间, at=S06${dlgFields.length ? ", " + dlgFields.join(", ") : ""}]\``,
+    `- 角色声源·独立/对白拟声词示例：\`[character=林晓, speaker=儒雅逸辰, context_texts=湿软黏腻的亲吻声，尾音轻颤上扬带笑意。, loop:false, spatial:正前方站立, special_effects:无, ir_description:小房间, at=S01${onoFields.length ? ", " + onoFields.join(", ") : ""}]\``,
+    "- 旁白、「角色声源·旁白内嵌」拟声词与机械/物体声响：保持不输出 `<VOICE>`、不翻译。"
+  ].join("\n");
+}
+function isDerivedPresetEntry(name, profile) {
+  const n = String(name || "").trim();
+  if (!n) return false;
+  if (profile && typeof profile === "object" && (profile._derivedKind || profile._autoSwitchDerivedFrom || profile._irodoriV5DerivedFrom)) {
+    return true;
+  }
+  return n === AUTO_SWITCH_PRESET_NAME
+    || n === IRODORI_V5_DERIVED_PRESET_NAME
+    || n.endsWith(AUTO_SWITCH_PRESET_SUFFIX)
+    || n.endsWith(IRODORI_V5_PRESET_SUFFIX);
+}
+function getDerivedPresetName(baseName, kind = "auto_switch") {
+  const n = String(baseName || "").trim();
+  if (!n) return "";
+  return kind === "irodori_v5"
+    ? `${n}${IRODORI_V5_PRESET_SUFFIX}`
+    : `${n}${AUTO_SWITCH_PRESET_SUFFIX}`;
+}
+function classifyPresetForDerivation(name, profile) {
+  const isDerived = isDerivedPresetEntry(name, profile);
+  const entries = Array.isArray(profile?.entries) ? profile.entries : [];
+  const hasVoiceOrBgm = entries.some((e) => typeof e?.content === "string" && (
+    e.content.includes("<VOICE>")
+    || e.content.includes("<BGM>")
+    || e.content.includes("VOICE_think")
+  ));
+  const hasTextPlaceholder = entries.some((e) => typeof e?.content === "string" && (
+    e.content.includes("{{分段文本}}")
+    || e.content.includes("{{原始文本}}")
+    || e.content.includes("<待编译源文本>")
+  ));
+  const compatible = !isDerived && entries.length > 0 && hasVoiceOrBgm;
+  return { isDerived, hasVoiceOrBgm, hasTextPlaceholder, compatible };
+}
+function listCandidateBasePresets(rootSettings) {
+  const profiles = rootSettings?.test_context_profiles;
+  if (!profiles || typeof profiles !== "object") {
+    return { compatible: [], other: [] };
+  }
+  const compatible = [];
+  const other = [];
+  for (const [name, profile] of Object.entries(profiles)) {
+    if (!profile || typeof profile !== "object") continue;
+    const info = classifyPresetForDerivation(name, profile);
+    if (info.isDerived) continue;
+    if (info.compatible) compatible.push(name);
+    else other.push(name);
+  }
+  return { compatible, other };
+}
+function resolveSelectedBasePresetName(rootSettings, kind = "auto_switch") {
+  const profiles = rootSettings?.test_context_profiles;
+  if (!profiles || typeof profiles !== "object") return "";
+  const isUsable = (n) => Boolean(n && profiles[n] && !isDerivedPresetEntry(n, profiles[n]));
+  const pref = kind === "irodori_v5"
+    ? String(rootSettings?.irodori_v5_base_preset || "").trim()
+    : String(rootSettings?.auto_switch_base_preset || "").trim();
+  if (isUsable(pref)) return pref;
+  if (kind === "irodori_v5") {
+    const sharedPref = String(rootSettings?.auto_switch_base_preset || "").trim();
+    if (isUsable(sharedPref)) return sharedPref;
+  }
+  if (isUsable(MULTILANG_BASE_PRESET_NAME)) return MULTILANG_BASE_PRESET_NAME;
+  const active = String(rootSettings?.llm_request_type_configs?.main_sfx?.context_profile || "").trim();
+  if (isUsable(active)) return active;
+  if (active && profiles[active]) {
+    const parentName = String(
+      profiles[active]._derivedFrom
+      || profiles[active]._autoSwitchDerivedFrom
+      || profiles[active]._irodoriV5DerivedFrom
+      || ""
+    ).trim();
+    if (isUsable(parentName)) return parentName;
+  }
+  const { compatible, other } = listCandidateBasePresets(rootSettings);
+  return compatible[0] || other[0] || "";
+}
+function isToolGuidePresetEntry(entry) {
+  if (!entry || typeof entry !== "object") return false;
+  const id = String(entry.id || "");
+  const content = String(entry.content || "");
+  return id.startsWith("ate-toolcall-guide") || content.includes("【ToolCall引导】");
+}
+function entriesContainText(entries, needle) {
+  return Array.isArray(entries) && entries.some((e) => typeof e?.content === "string" && e.content.includes(needle));
+}
+function findPresetFallbackEntries(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const nonTool = list.filter((e) => e && typeof e.content === "string" && !isToolGuidePresetEntry(e));
+  const enabledNonTool = nonTool.filter((e) => e.enabled !== false);
+  const pool = enabledNonTool.length > 0 ? enabledNonTool : nonTool;
+  const pickLongest = (arr) => arr.reduce((best, cur) => (
+    !best || String(cur.content || "").length > String(best.content || "").length ? cur : best
+  ), null);
+  const userVoicePool = pool.filter((e) => e.role === "user" && (e.content.includes("<VOICE>") || e.content.includes("<BGM>") || e.content.includes("VOICE_think")));
+  const sysVoicePool = pool.filter((e) => e.role === "system" && (e.content.includes("<VOICE>") || e.content.includes("<BGM>") || e.content.includes("VOICE_think")));
+  const anyVoicePool = pool.filter((e) => e.content.includes("<VOICE>") || e.content.includes("<BGM>") || e.content.includes("VOICE_think"));
+  const userPool = pool.filter((e) => e.role === "user");
+  const rulesEntry = pickLongest(userVoicePool)
+    || pickLongest(sysVoicePool)
+    || pickLongest(anyVoicePool)
+    || pickLongest(userPool)
+    || pool[0]
+    || null;
+  let inputEntry = null;
+  for (let i = pool.length - 1; i >= 0; i--) {
+    const e = pool[i];
+    if (e.role === "user" && e.id !== "audio_task_close" && e.content.trim() !== "----/task----") {
+      inputEntry = e;
+      break;
+    }
+  }
+  if (!inputEntry) inputEntry = rulesEntry;
+  return { rulesEntry, inputEntry };
+}
+function buildAutoSwitchProfileFromBase(origBaseProfile, baseName = "") {
+  if (!origBaseProfile || typeof origBaseProfile !== "object") return null;
+  const cloned = JSON.parse(JSON.stringify(origBaseProfile));
+  const entries = Array.isArray(cloned.entries) ? cloned.entries : [];
+  const findEntry = (id, markerText) => {
+    const byId = entries.find((e) => e && e.id === id);
+    if (byId) return byId;
+    if (markerText) return entries.find((e) => e && typeof e.content === "string" && e.content.includes(markerText));
+    return null;
+  };
+  const tracksEntry = findEntry("audio_tracks_and_fields", "## 二、核心字段说明");
+  if (tracksEntry && typeof tracksEntry.content === "string") {
+    if (!tracksEntry.content.includes(LONG_SPLIT_TRACKS_PLACEHOLDER)) {
+      tracksEntry.content += LONG_SPLIT_TRACKS_PLACEHOLDER;
+    }
+    if (!tracksEntry.content.includes(MULTILANG_TRACKS_PLACEHOLDER)) {
+      tracksEntry.content += MULTILANG_TRACKS_PLACEHOLDER;
+    }
+  }
+  const rulesEntry = findEntry("audio_regex_strict_rules", "严禁再自行抄写长句或改写原文");
+  if (rulesEntry && typeof rulesEntry.content === "string") {
+    if (!rulesEntry.content.includes(MULTILANG_COPY_NOTE_PLACEHOLDER)) {
+      rulesEntry.content = rulesEntry.content.replace(
+        "**严禁再自行抄写长句或改写原文**：",
+        `**严禁再自行抄写长句或改写原文**${MULTILANG_COPY_NOTE_PLACEHOLDER}：`
+      );
+    }
+    if (!rulesEntry.content.includes(LONG_SPLIT_RULES_PLACEHOLDER)) {
+      rulesEntry.content += LONG_SPLIT_RULES_PLACEHOLDER;
+    }
+  }
+  const formatEntry = findEntry("audio_format_and_examples", "拟声词分类补充示例")
+    || findEntry("audio_format_and_examples", "## 输出格式");
+  if (formatEntry && typeof formatEntry.content === "string" && !formatEntry.content.includes(MULTILANG_EXAMPLE_PLACEHOLDER)) {
+    formatEntry.content += MULTILANG_EXAMPLE_PLACEHOLDER;
+  }
+  const cot2Entry = findEntry("audio_cot_step_2", "VOICE_think");
+  if (cot2Entry && typeof cot2Entry.content === "string") {
+    if (!cot2Entry.content.includes(LONG_SPLIT_COT_PLACEHOLDER)) {
+      cot2Entry.content += LONG_SPLIT_COT_PLACEHOLDER;
+    }
+    if (!cot2Entry.content.includes(MULTILANG_COT_PLACEHOLDER)) {
+      cot2Entry.content += MULTILANG_COT_PLACEHOLDER;
+    }
+  }
+  const inputEntry = findEntry("entry_ide_audio_task_input", "<待编译源文本>");
+  if (inputEntry && typeof inputEntry.content === "string") {
+    const injectBlock = `${LONG_SPLIT_RULE_PLACEHOLDER}${MULTILANG_RULE_PLACEHOLDER}`;
+    if (!inputEntry.content.includes(LONG_SPLIT_RULE_PLACEHOLDER) && !inputEntry.content.includes(MULTILANG_RULE_PLACEHOLDER)) {
+      const anchor = "**严禁进行角色扮演";
+      const anchorIdx = inputEntry.content.indexOf(anchor);
+      if (anchorIdx !== -1) {
+        inputEntry.content = inputEntry.content.slice(0, anchorIdx) + injectBlock + inputEntry.content.slice(anchorIdx);
+      } else {
+        inputEntry.content += injectBlock;
+      }
+    }
+  }
+  const { rulesEntry: fbRules, inputEntry: fbInput } = findPresetFallbackEntries(entries);
+  if (fbRules && typeof fbRules.content === "string") {
+    const fbPlaceholders = [
+      LONG_SPLIT_TRACKS_PLACEHOLDER,
+      MULTILANG_TRACKS_PLACEHOLDER,
+      LONG_SPLIT_RULES_PLACEHOLDER,
+      MULTILANG_EXAMPLE_PLACEHOLDER,
+      LONG_SPLIT_COT_PLACEHOLDER,
+      MULTILANG_COT_PLACEHOLDER
+    ];
+    for (const ph of fbPlaceholders) {
+      if (!entriesContainText(entries, ph)) {
+        fbRules.content += ph;
+      }
+    }
+  }
+  if (fbInput && typeof fbInput.content === "string") {
+    const missingInputPlaceholders = [LONG_SPLIT_RULE_PLACEHOLDER, MULTILANG_RULE_PLACEHOLDER]
+      .filter((ph) => !entriesContainText(entries, ph))
+      .join("");
+    if (missingInputPlaceholders) {
+      const strictAnchor = "**严禁进行角色扮演";
+      const closeAnchor = "----/task----";
+      const strictIdx = fbInput.content.indexOf(strictAnchor);
+      const closeIdx = fbInput.content.indexOf(closeAnchor);
+      if (strictIdx !== -1) {
+        fbInput.content = fbInput.content.slice(0, strictIdx) + missingInputPlaceholders + fbInput.content.slice(strictIdx);
+      } else if (closeIdx !== -1) {
+        fbInput.content = fbInput.content.slice(0, closeIdx) + missingInputPlaceholders + fbInput.content.slice(closeIdx);
+      } else {
+        fbInput.content += missingInputPlaceholders;
+      }
+    }
+  }
+  const resolvedParent = String(baseName || "").trim() || MULTILANG_BASE_PRESET_NAME;
+  cloned._derivedKind = "auto_switch";
+  cloned._derivedFrom = resolvedParent;
+  cloned._autoSwitchDerivedFrom = resolvedParent;
+  cloned._autoSwitchSchemaVersion = 2;
+  return cloned;
+}
+function buildMultilangContextProfileFromBase(baseProfile) {
+  return buildAutoSwitchProfileFromBase(baseProfile);
+}
+function buildLongSplitBaseProfileFromBase(origBaseProfile) {
+  return buildAutoSwitchProfileFromBase(origBaseProfile);
+}
+function ensureAutoSwitchPreset(rootSettings, { baseName = "", force = false } = {}) {
+  if (!rootSettings || typeof rootSettings !== "object") {
+    return { created: false, reason: "no_settings" };
+  }
+  const profiles = rootSettings.test_context_profiles;
+  if (!profiles || typeof profiles !== "object") {
+    return { created: false, reason: "no_profiles" };
+  }
+  const requested = String(baseName || "").trim();
+  const resolvedBaseName = requested && profiles[requested] && !isDerivedPresetEntry(requested, profiles[requested])
+    ? requested
+    : resolveSelectedBasePresetName(rootSettings, "auto_switch");
+  if (!resolvedBaseName || !profiles[resolvedBaseName]) {
+    return { created: false, reason: "base_missing", baseName: requested || MULTILANG_BASE_PRESET_NAME };
+  }
+  const targetName = getDerivedPresetName(resolvedBaseName, "auto_switch");
+  if (!force && profiles[targetName]) {
+    return { created: false, existed: true, name: targetName, baseName: resolvedBaseName };
+  }
+  const derived = buildAutoSwitchProfileFromBase(profiles[resolvedBaseName], resolvedBaseName);
+  if (!derived) {
+    return { created: false, reason: "clone_failed", baseName: resolvedBaseName };
+  }
+  profiles[targetName] = derived;
+  return { created: true, name: targetName, baseName: resolvedBaseName };
+}
+function ensureLongSplitBasePreset(rootSettings, options = {}) {
+  return ensureAutoSwitchPreset(rootSettings, options);
+}
+function resolveDerivedParentPreset(rootSettings, { baseName = "" } = {}) {
+  const profiles = rootSettings?.test_context_profiles;
+  if (!profiles || typeof profiles !== "object") {
+    return { name: "", profile: null, parentSynced: false };
+  }
+  const requested = String(baseName || "").trim();
+  const resolvedName = requested && profiles[requested] && !isDerivedPresetEntry(requested, profiles[requested])
+    ? requested
+    : resolveSelectedBasePresetName(rootSettings, "irodori_v5");
+  if (!resolvedName || !profiles[resolvedName]) {
+    return { name: "", profile: null, parentSynced: false };
+  }
+  return { name: resolvedName, profile: profiles[resolvedName], parentSynced: false };
+}
+function ensureMultilangDerivedPreset(rootSettings, options = {}) {
+  return ensureAutoSwitchPreset(rootSettings, options);
+}
+var IRODORI_V5_DERIVED_PRESET_NAME = "自动开关版新预设Irodoriv5专用";
+function buildIrodoriV5ContextProfileFromBase(baseProfile, baseName = "") {
+  if (!baseProfile || typeof baseProfile !== "object") return null;
+  const cloned = JSON.parse(JSON.stringify(baseProfile));
+  const entries = Array.isArray(cloned.entries) ? cloned.entries : [];
+  const findEntry = (id, markerText) => {
+    const byId = entries.find((e) => e && e.id === id);
+    if (byId) return byId;
+    if (markerText) return entries.find((e) => e && typeof e.content === "string" && e.content.includes(markerText));
+    return null;
+  };
+  const irodoriTracksBlock = [
+    "",
+    "### Irodori-TTS v5 适配补充（仅本专用预设生效）",
+    "- **context_texts（映射为 `style_instruct`）**：改用**纯日文**短句（15~40 字），**只**描述当前句的情绪、语气、语速、气息感与距离感；**严禁**写年龄、性别、音高或固定声线特征（身份与音色由 `voice_ref` 决定）。",
+    "  - 反例 `✗`：`低い声で、試すように静かに。` / `可愛い高い声で甘える。`（含音高/声线词，会与参考音频冲突）",
+    "  - 正例 `✓`：`落ち着いた口調で、試すように静かに。` / `甘えるように、吐息を混ぜて柔らかく。`",
+    "- **character / text_ja / text_zh / text_en**：所有 `<VOICE>` 条目必须填写 `character=真实角色名`、`text_ja=/.../`（实际配音脚本，允许 Irodori v5 小写英文 `[...]` 与 7 个官方闭口 `<...>` 标签，严禁 Emoji 与 `♡`），并**保留** `text_zh=/.../`（及启用的 `text_en=/.../`）作为播放器洁净字幕（字幕中不放任何 v5 标签）。原文锚点仍使用 `at`/`range`/`kw`，严禁翻译旁白、旁白内嵌拟声词或非角色声源拟声词。",
+    "- **同角色多锚点音色路由（7 档分工 + 基础主力 + 向下回退）**：若 `<人声列表>` / `<人声和角色匹配设定>` 中为同一角色提供了基础音色（如 `角色名-jp`）与情绪锚点变体（如 `*-whisper-jp`、`*-breath-jp`、`*-passion-jp`、`*-t4_climax-jp`、`*-t5a_after-jp`、`*-muffled-jp`），请严格按以下分级切换：",
+    "  - 基础音色（`角色名-jp`）：默认主力，涵盖常规对话，以及亲密场景中**正常音量**的害羞抗议、撒娇、慌乱吐槽、急促阻止、带感叹号对白与大多数 `内心OS`；",
+    "  - `*-whisper-jp`：**仅限真正压低声线的贴耳耳语、悄悄话、偷声求饶**（无强声带共鸣，常配 `<whisper>`），切忌把普通音量亲密对白或常规内心OS归入 `whisper`；",
+    "  - `*-breath-jp`：有声轻柔、温暖贴近的呼吸感、近距离轻喘撒娇/低声诱惑（常配 `<soft>` / `[shy, breathy]`）；",
+    "  - `*-passion-jp`：高潮前的持续激烈喘息、情动娇喘、主动催促与推进；",
+    "  - `*-t4_climax-jp`：真正的高潮爆发、潮吹、失控峰值瞬间（仅高潮峰值 1~2 句，不用于普通喘息）；",
+    "  - `*-t5a_after-jp`：高潮/潮吹后的颤抖脱力余韵、气喘未平的弱声低语（承接高潮后 1~3 句防瞬移）；",
+    "  - `*-muffled-jp`：仅明确捂嘴/口含含糊发声（口ごもり）时切换。",
+    "  - **向下回退与边界**：缺 `t4_climax` 回退同角色 `passion`；缺 `t5a_after` 回退同角色 `breath` / `whisper`；缺 `breath` 按音量回退基础音色或 `whisper`；严禁跨角色借用锚点，严禁为仅有基础音色的角色（尤其是男性角色）虚构任何亲密锚点名。",
+    "- **译文尺度与自然度**：`text_ja` 须与原文对白保持同等的直白、露骨与情感强度，如实表达器官、动作与行为，**严禁主动无害化、委婉化或平淡化改写**；允许按日文自然口语/广播剧/Galgame 习惯意译，不要生硬逐字直译。"
+  ].join("\n");
+  const irodoriOnoBlock = [
+    "",
+    "### Irodori v5 拟声词映射（严格沿用上方三分法）",
+    "- **角色声源·独立/对白（`VOICE + SFX`）**：写入 `<VOICE>`，在 `text_ja` 中用 Irodori v5 已验证的英文事件标签搭配短促日文假名模拟发声，例如：",
+    "  - 亲吻/唇舌/口腔湿润/吞咽：`[wet kissing sound]ちゅっ……`、`[wet mouth and tongue sounds]んちゅっ……れろっ……`、`[wet sucking and slurping sounds]じゅるっ……`、`[audible gulp]ごくんっ……`；",
+    "  - 喘息/娇吟/惊喘/颤哭：`[panting and gasping]はぁっ……はぁっ……`、`[breathy moan]んっ……あっ……`、`[sharp gasp]ひゃっ……`、`[high-pitched strained cry]あぁっ……`；",
+    "  - 非口腔体液/拍打摩擦等独立拟声：`<VOICE>` 用贴合的喘息/呻吟标签与短假名表现角色反应，同时在 `<SFX>` 配置对应水声/动作音效；**严禁**在 `text_ja` 中写 `♡` 或 Emoji；`text_zh` 保留干净中文拟声字幕。",
+    "- **角色声源·旁白内嵌 & 非角色/机械物体声**：严格保持原规则，不进 `<VOICE>`、不翻译。"
+  ].join("\n");
+  const irodoriSexBlock = [
+    "",
+    "### Irodori v5 声源防叠影与衔接规则（仅本专用预设生效）",
+    "1. **口腔/舔舐/吮吸循环 SFX 避让与接续**：当某分段存在 Irodori v5 `<VOICE>` 正在发出湿润口腔/亲吻/吮吸声时，**该 `<VOICE>` 分段不叠加**循环的 `口交声_L` / `口交吮吸声_L` / `接吻声_L`（避免人工循环声盖过 v5 原生湿润声）；但在这条 `<VOICE>` **之前及播完之后的连续旁白描写段**，按上方连续动作贯通原则**立即接续**对应循环 SFX（如把连续区间切成 `[S50, S58]` 与 `[S61, S73]` 避开 `<VOICE>` 的 `S59-S60`），单次拔出音效（如 `口部拔出声_O`）照常保留。",
+    "2. **同角色循环呻吟 SFX 避让与接续**：同角色处于密集 Irodori v5 `<VOICE>` 娇喘/高潮对白分段时，避让该 `<VOICE>` 分段（防止两张嘴重影）；对白结束后的持续旁白动作段再接续循环呻吟 SFX。",
+    "3. **非人声物理动作 SFX**：抽插/肉体碰撞、射精、床铺/物品摇晃等仍严格按原三要素协同与全程贯通原则配置，无需避让 `<VOICE>`。"
+  ].join("\n");
+  const irodoriExamplesBlock = [
+    "",
+    "## Irodori-TTS v5 `<VOICE>` 完整示例",
+    "- 日常克制句：`[character=角色A, speaker=角色A-jp, context_texts=優しく落ち着いた口調で、自然な距離感で話す。, loop:false, spatial:正前方站立, special_effects:默认, ir_description:小房间, at=S01, text_ja=/[warm, gentle]大丈夫、データの方は私が確認しておくね。/, text_zh=/没关系，数据这边我来确认就好。/]`",
+    "- 亲密耳语：`[character=角色A, speaker=角色A-jp, context_texts=甘い吐息を混ぜて、耳元でそっと囁くように。, loop:false, spatial:左耳贴耳, special_effects:默认, ir_description:小房间, at=S12, text_ja=/[soft breathy exhale]<whisper>[teasing, intimate]ねえ、ここだけの話なんだけど……もう少しだけ近づいてくれる？</whisper>[soft breathy giggle]/, text_zh=/呐，只有我们知道的话……能不能再靠近一点？/]`",
+    "- 句中情绪转折（轻柔→喘息→强调）：`[character=角色B, speaker=角色B-jp, context_texts=恥じらいと甘えが入り混じり、途中で息を乱しながら強く伝えるように。, loop:false, spatial:近距离, special_effects:默认, ir_description:小房间, at=S24, text_ja=/<soft>[shy, breathy]ね、そんなに近くで見つめられると……</soft>[shaky breathy exhale][breathless, trembling, overwhelmed]はぁっ……<slow>胸が熱くなって、声まで震えちゃうよ……。</slow>[soft inhale][teasing, intimate]でも、<emphasis>これが</emphasis>今の私の本音なんだからっ。/, text_zh=/呐，被你这样近距离盯着看的话……哈啊……胸口好热，声音都要发抖了……不过，这就是我现在的心里话。/]`",
+    "- 语速变化与轻笑吐槽：`[character=角色C, speaker=角色C-jp, context_texts=楽しそうに勢いよくからかいながら、後半はニヤッと囁くように。, loop:false, spatial:右上方, special_effects:打电话, ir_description:小房间, at=S30, text_ja=/[soft breathy giggle][teasing, intimate]<fast>あはっ！もう真っ赤になっちゃったの！？</fast>……[breathy sigh][warm, gentle]まあ、あとはゆっくり落ち着くのを待つだけだね。/, text_zh=/啊哈！这就已经脸红啦！？……好啦，接下来就慢慢等你平复下来吧。/]`",
+    "- 独立口腔湿润拟声：`[character=角色A, speaker=角色A-jp, context_texts=湿った吐息と絡み合うように、ゆっくり余韻を残す。, loop:false, spatial:正前方站立, special_effects:默认, ir_description:小房间, at=S18, text_ja=/[wet kissing sound]ちゅっ……[wet mouth and tongue sounds]んちゅ……じゅるっ……/, text_zh=/啾……嗯……滋溜……/]`",
+    "- 口含模糊发声（口ごもり，仅明确口含说话时；无 `muffled` 锚点则回退基础音色）：`[character=角色B, speaker=角色B-亲密-muffled-jp, context_texts=口が塞がり呂律が回らない、くぐもった甘い鼻声と湿った吐息で。, loop:false, spatial:身下, special_effects:默认, ir_description:小房间, at=S28, text_ja=/[wet sucking and slurping sounds][muffled, shy]んむぅ……わはし、おくまれ……あんぁたの、いっふぁいよぉ……[audible gulp]んくっ……/, text_zh=/嗯唔……我、深处……已经被你的、塞满了……咕噜……/]`",
+    "- 高潮后颤抖余韵（防瞬移；无 `t5a_after` 锚点则回退 `breath` / `whisper`）：`[character=角色B, speaker=角色B-亲密-t5a_after-jp, context_texts=絶頂の余韻で息が整わず、震えながら弱々しく甘えるように。, loop:false, spatial:身下, special_effects:默认, ir_description:小房间, at=S38, text_ja=/[shaky breathy exhale]<soft>[breathless, exhausted, trembling]はぁっ……はぁっ……まだ足がぷるぷる震えて……動けないの……。</soft>/, text_zh=/哈啊……哈啊……腿还在发抖……动不了了……。/]`",
+    "- 高潮爆发峰值（仅峰值 1~2 句；无 `t4_climax` 锚点则回退 `passion`）：`[character=角色B, speaker=角色B-亲密-t4_climax-jp, context_texts=余裕を失い、息を乱しながら震える声で。, loop:false, spatial:身后站立, special_effects:默认, ir_description:小房间, at=S36, text_ja=/[sharp gasp][breathless, trembling, overwhelmed]っ……やだ、<forceful>もう……ダメだってば……！</forceful>[high-pitched strained cry]/, text_zh=/呜……不要，真的……不行了……！/]`",
+    "",
+    MULTILANG_EXAMPLE_PLACEHOLDER
+  ].join("\n");
+  const irodoriCotBlock = "\n8. **Irodori v5 质检核查**：确认所有 `<VOICE>` 均使用日文 `<人声列表>` 中的 `speaker`，包含 `character`、`text_ja`（零 `♡`/Emoji、零中日文 `[...]`、零 `あああああ`/`おほ` 与孤立 2 字短句、7 个官方 `<...>` 成对闭合且零 `<...>` 作用域标签互嵌）、纯净无标签 `text_zh`（及启用 `text_en`），且 `context_texts` 为不含身份词的纯日文 `style_instruct`；确认高潮后 1~3 句保留余韵未瞬移；确认口腔/密集娇喘 `<VOICE>` 段已避让循环舔舐/同角色呻吟 SFX 且对白前后旁白段已正常接续；确认 `text_ja` 直白露骨程度与原文一致、表达自然无含蓄/委婉改写；确认多锚点角色按 7 档分工切换（基础主力、严控 `whisper` 边界、`t4_climax` 仅用于高潮峰值、`t5a_after` 承接余韵、缺档安全回退且不虚构男性亲密锚点）。";
+  const tracksEntry = findEntry("audio_tracks_and_fields", "## 二、核心字段说明");
+  const rulesEntry = findEntry("audio_regex_strict_rules", "严禁再自行抄写长句或改写原文");
+  const onoEntry = findEntry("audio_onomatopoeia_rules", "角色声源");
+  const sexEntry = findEntry("audio_sex_scene_rules", "亲密与性爱场景声学编排专项规范");
+  const formatEntry = findEntry("audio_format_and_examples", "拟声词分类补充示例")
+    || findEntry("audio_format_and_examples", "## 输出格式");
+  const cot2Entry = findEntry("audio_cot_step_2", "VOICE_think");
+  const inputEntry = findEntry("entry_ide_audio_task_input", "<待编译源文本>");
+  const existingV5Idx = entries.findIndex((e) => e && e.id === "audio_irodori_v5_rules");
+  if (tracksEntry && typeof tracksEntry.content === "string") {
+    if (!tracksEntry.content.includes(LONG_SPLIT_TRACKS_PLACEHOLDER)) {
+      tracksEntry.content += LONG_SPLIT_TRACKS_PLACEHOLDER;
+    }
+    if (!tracksEntry.content.includes("Irodori-TTS v5 适配补充")) {
+      tracksEntry.content += irodoriTracksBlock;
+    }
+  }
+  if (rulesEntry && typeof rulesEntry.content === "string") {
+    if (!rulesEntry.content.includes("Irodori v5 `text_ja`")) {
+      rulesEntry.content = rulesEntry.content.replace(
+        "**严禁再自行抄写长句或改写原文**：",
+        "**严禁再自行抄写长句或改写原文**（Irodori v5 `text_ja`/`text_zh`/`text_en` 为按规则输出的配音脚本与字幕译文，不属于抄写原文；且 `text_ja=/.../` 内允许小写英文 `[...]` 演技/事件标签与 `</whisper>` 等 7 个官方闭口标签）："
+      );
+    }
+    if (!rulesEntry.content.includes(LONG_SPLIT_RULES_PLACEHOLDER)) {
+      rulesEntry.content += LONG_SPLIT_RULES_PLACEHOLDER;
+    }
+  }
+  if (onoEntry && typeof onoEntry.content === "string" && !onoEntry.content.includes("Irodori v5 拟声词映射")) {
+    onoEntry.content += irodoriOnoBlock;
+  }
+  if (sexEntry && typeof sexEntry.content === "string" && !sexEntry.content.includes("Irodori v5 声源防叠影与衔接规则")) {
+    sexEntry.content += irodoriSexBlock;
+  }
+  const v5EntryParts = [
+    "## Irodori-TTS v5 演技标签与风格指令规范（严格校验版）",
+    "",
+    "### 一、硬性禁令（违反将导致模型朗读乱码或爆音）",
+    "- **严禁**任何 Emoji（如 `😊` `🌬️` `👅` `🥵`）、爱心/音符符号（`♡` `♥` `❤` `♪`）。",
+    "- **严禁**中日文方括号标签（`[笑い]` `[ため息]` `[娇喘]` 在 v5 中全部无效，必须使用下方已验证小写英文标签）。",
+    "- **严禁**舞台括注（`(laughs)` `*sigh*` `（笑）`）。",
+    "- **严禁**自造未列入白名单的 `<...>` 标签（如 `<angry>` `<happy>` `<moan>`）或未闭合标签。",
+    "- **严禁**两个 `<...>` 作用域标签互相嵌套（如 `<whisper><slow>...</slow></whisper>`、`<soft><emphasis>...</emphasis></soft>` 均非法；同一片段只能处于最外层 1 个 `<...>` 内），并严禁嵌套 `[...]`。",
+    "",
+    "### 二、Delivery 语气标签（小写英文，支持句中情绪转折）",
+    "常用白名单：`[calm, measured narration]`、`[warm, gentle]`、`[teasing, intimate]`、`[shy, breathy]`、`[flustered, hesitant]`、`[breathless, flustered]`、`[breathless, trembling]`、`[breathless, trembling, overwhelmed]`、`[breathless, exhausted, trembling]`、`[muffled, shy]`。",
+    "- **用法**：句首放置 1 个 Delivery 标签确立基调；**当句内发生明显情绪、态度或节奏转折时（在 `、`、`……`、`。`、`！` 之后），应切换第 2 个 Delivery 标签**，避免一整句从头平到尾（例如：`[calm, measured narration]……。[teasing, intimate]……？`）。",
+    "- 普通平淡日常句可放 1 个克制的 Delivery 标签（如 `[warm, gentle]` / `[calm, measured narration]`）稳定语气，也可省略。",
+    "",
+    "### 三、Event 事件标签（严格白名单，勿自造 `[laugh]`/`[cry]`/`[licking]`/`[soft breathy sigh]`）",
+    "- 吸气/惊喘：`soft inhale`、`sharp inhale`、`shaky inhale`、`sharp gasp`、`breathy gasp`、`panting gasp`",
+    "- 叹气/吐息：`breathy sigh`、`long breathy sigh`、`shaky breathy exhale`、`soft trailing exhale`（**勿**自造 `[soft breathy sigh]`）",
+    "- 喘息：`panting`、`panting breath`、`panting and gasping`、`rapid panting`、`rapid breathy panting`、`shaky panting breaths`",
+    "- 轻笑/呻吟/哭喘：`soft breathy giggle`、`breathy moan`、`soft breathy moan`、`drawn-out breathy moan`、`drawn-out wavering moan`、`high-pitched breathy moan`、`high-pitched strained cry`、`breathy whimper`、`strained whimper`",
+    "- 亲吻/口腔湿润/吞咽：`kissing sound`、`wet kissing sound`、`wet lip-smacking sound`、`wet mouth sound`、`wet mouth sounds`、`wet mouth and tongue sounds`、`wet sucking sound`、`wet sucking and slurping sounds`、`audible gulp`",
+    "- **放置位置**：可放在**句首、句尾，或句中 `、`、`……`、`。` 停顿之后**（绝不要插在词语中间）。遇到停顿喘气、忍耐、轻笑或咽口水时，**主动在句中对应停顿处插入 Event 并搭配短日文假名**（如 `……[shaky breathy exhale]はぁっ……`、`……[breathy moan]んっ！`、`[soft breathy giggle]ふふっ、`），不要只靠文字写「はぁっ」而漏掉标签。",
+    "",
+    "### 四、精确 7 个官方闭口作用域标签（必须成对闭合，主动按场景使用）",
+    "在有情绪起伏、亲密、调侃、训话或高潮的对白中，**应主动使用**对应作用域标签（仅真正平静无波的日常短句保持克制）：",
+    "- `<whisper>...</whisper>`：真正的**耳边气声耳语**（ささやき，无强声带共鸣），用于悄悄话、贴耳挑逗、偷声求饶。",
+    "- `<soft>...</soft>`：**有声轻柔/低弱**（非耳语），用于温柔安抚、害羞撒娇、事后脱力低语。",
+    "- `<slow>...</slow>`：**放慢咬字**，用于沉醉回味、压迫训话、羞耻难耐、一字一顿的强调。",
+    "- `<fast>...</fast>`：**语速加快**，用于激动抢话、吐槽连珠炮、慌乱辩解。",
+    "- `<emphasis>...</emphasis>` / `<stress>...</stress>`：**关键词重音强调**，用于誓言关键词、身份宣称、警告/命令重点词。",
+    "- `<forceful>...</forceful>`：**强力爆发**，用于激烈高潮、情绪崩溃、厉声喝止。",
+    "- **嵌套顺序（硬性规范）**：",
+    "  - **严禁作用域互嵌**：任意两个 `<...>` 作用域标签不得互相包裹（`✗ <whisper><slow>……</slow></whisper>`、`✗ <soft><emphasis>……</emphasis></soft>`）；如需叠加“轻柔 + 慢速”，将慢速写进 `context_texts` 或拆为前后相邻两段分别包裹。",
+    "  - 整句 `<whisper>` / `<soft>`：前置 Event 放标签**外**，Delivery 放标签**内**。",
+    "    - `✗ [breathless, flustered]<whisper>……</whisper>`（错！Delivery 不能写在 `<whisper>` 外）",
+    "    - `✓ <whisper>[breathless, flustered]……</whisper>` / `✓ [soft breathy exhale]<whisper>[teasing, intimate]ねえ、こっちに来て。</whisper>`",
+    "    - `✗ [soft, breathless, exhausted]<soft>……</soft>`（错！不要重复 `soft` 或自造组合）",
+    "    - `✓ <soft>[breathless, exhausted, trembling]ご、ご主人様……。</soft>`",
+    "  - 句首顺序：前置呼吸/叹气 Event（如 `[long breathy sigh]`、`[sharp gasp]`）**必须**放在 Delivery 标签**之前**，例如 `[long breathy sigh][breathless, exhausted, trembling]はぁっ……ふぅ……。`，且避免两个 Event 标签紧贴在句首。",
+    "  - 局部 `<forceful>` / `<slow>` / `<fast>` / `<emphasis>` / `<stress>`：Delivery 放作用域标签**前**，例如：`[sharp gasp][breathless, trembling, overwhelmed]っ……やだ、<forceful>もう……ダメだってば……！</forceful>[high-pitched strained cry]`。",
+    "",
+    "### 五、双层输出契约",
+    "- `text_ja=/.../`：实际送给 Irodori-TTS v5 合成的日文脚本（带标签、无 `♡`/Emoji）。",
+    "- `text_zh=/.../`（及启用的 `text_en=/.../`）：播放器歌词字幕，**纯净无任何 v5 英文标签与 `<...>` 标签**。",
+    "",
+    "### 六、假名发声、口含发声、情绪连贯与译文尺度",
+    "- **高张力假名与短句**：严禁无标点长音 `あああああ` 与直译怪音 `おほ`/`んほ`/`ほぉ`；高张力娇喘拆为 1~4 词短碎片，用促音 `っ` + 小假名 `ぁ/ぃ/ぅ` + `、` `……` 递进（`んっ → くぅっ → あっ → あぁっ → んあぁっ → ひぁっ → あぁぁっ……！`）。避免拆出 2~3 字极短孤立 `<VOICE>`（合并入相邻同角色句或配明确 Event + 延展假名）。",
+    "- **情绪递进与防高潮瞬移**：亲密/激烈戏按 `[shy, breathy]` → `[breathless, flustered]` → `[breathless, trembling]` → `[breathless, trembling, overwhelmed]` → `[breathless, exhausted, trembling]` 推进（锚点配合：`基础 / breath` → `passion` → 高潮峰值 `t4_climax` → 高潮后 1~3 句切 `t5a_after`，无则回退 `breath` / `whisper`）；含 `<forceful>` / `[high-pitched strained cry]` 的高潮句之后，**接下来 1~3 条同角色对白严禁直接跳回 `[warm, gentle]` / `[calm, measured narration]`**，必须保留 `[shaky breathy exhale][breathless, exhausted, trembling]` 或 `<soft>[breathless, exhausted, trembling]...</soft>` 余韵过渡。",
+    "- **口ごもり口含模糊发声（仅原文明确描写嘴被塞住/口含说话时触发，普通对白严禁使用；若该角色存在 `*-muffled-jp` 锚点音色则优先切至该锚点）**：`text_ja` 使用 `[muffled, shy]`（或 `[muffled, breathless, trembling]`）+ 湿润口腔标签 + 适度日语子音模糊改写（`わたし→わはし`、`あなた→あんぁた`、`のど→のろ`、`おくまで→おくまれ`、`だめ→らめ`、`いっぱい→いっふぁい`）；`context_texts` 写 `口が塞がり呂律が回らない、くぐもった甘い鼻声で……`；`text_zh` 保持正常可读中文。",
+    "- **直白程度对齐原文**：`text_ja` 必须与原文保持同等的直白与露骨程度，如实翻译身体部位、动作与行为，严禁主动无害化、含蓄化或平淡化改写；同时遵循日文自然口语/广播剧习惯，不生硬逐字直译。"
+  ];
+  if (!onoEntry) {
+    v5EntryParts.push(irodoriOnoBlock);
+  }
+  const v5EntryContent = v5EntryParts.join("\n");
+  if (formatEntry && typeof formatEntry.content === "string" && !formatEntry.content.includes("Irodori-TTS v5 `<VOICE>` 完整示例")) {
+    formatEntry.content += irodoriExamplesBlock;
+  }
+  if (cot2Entry && typeof cot2Entry.content === "string") {
+    if (!cot2Entry.content.includes(LONG_SPLIT_COT_PLACEHOLDER)) {
+      cot2Entry.content += LONG_SPLIT_COT_PLACEHOLDER;
+    }
+    if (!cot2Entry.content.includes("Irodori v5 质检核查")) {
+      cot2Entry.content += irodoriCotBlock;
+    }
+  }
+  if (inputEntry && typeof inputEntry.content === "string") {
+    const injectBlock = `${LONG_SPLIT_RULE_PLACEHOLDER}${MULTILANG_RULE_PLACEHOLDER}`;
+    if (!inputEntry.content.includes(LONG_SPLIT_RULE_PLACEHOLDER) && !inputEntry.content.includes(MULTILANG_RULE_PLACEHOLDER)) {
+      const anchor = "**严禁进行角色扮演";
+      const anchorIdx = inputEntry.content.indexOf(anchor);
+      if (anchorIdx !== -1) {
+        inputEntry.content = inputEntry.content.slice(0, anchorIdx) + injectBlock + inputEntry.content.slice(anchorIdx);
+      } else {
+        inputEntry.content += injectBlock;
+      }
+    }
+  }
+  const isModular = Boolean(tracksEntry || rulesEntry || onoEntry || sexEntry || formatEntry || inputEntry);
+  if (isModular) {
+    const v5Entry = {
+      id: "audio_irodori_v5_rules",
+      name: "Irodori-TTS v5 演技标签与风格指令规范",
+      role: onoEntry?.role || sexEntry?.role || formatEntry?.role || "user",
+      enabled: true,
+      content: v5EntryContent
+    };
+    if (existingV5Idx !== -1) {
+      entries[existingV5Idx] = v5Entry;
+    } else if (onoEntry && entries.indexOf(onoEntry) !== -1) {
+      entries.splice(entries.indexOf(onoEntry) + 1, 0, v5Entry);
+    } else if (sexEntry && entries.indexOf(sexEntry) !== -1) {
+      entries.splice(entries.indexOf(sexEntry), 0, v5Entry);
+    } else if (formatEntry && entries.indexOf(formatEntry) !== -1) {
+      entries.splice(entries.indexOf(formatEntry), 0, v5Entry);
+    } else {
+      const specCloseIdx = entries.findIndex((e) => e && e.id === "audio_spec_close");
+      const inputIdx = inputEntry ? entries.indexOf(inputEntry) : -1;
+      const firstToolIdx = entries.findIndex((e) => isToolGuidePresetEntry(e));
+      if (specCloseIdx !== -1) entries.splice(specCloseIdx, 0, v5Entry);
+      else if (inputIdx !== -1) entries.splice(inputIdx, 0, v5Entry);
+      else if (firstToolIdx !== -1) entries.splice(firstToolIdx, 0, v5Entry);
+      else entries.push(v5Entry);
+    }
+  }
+  const { rulesEntry: fbRules, inputEntry: fbInput } = findPresetFallbackEntries(entries);
+  if (fbRules && typeof fbRules.content === "string") {
+    if (!tracksEntry) {
+      if (!entriesContainText(entries, LONG_SPLIT_TRACKS_PLACEHOLDER)) {
+        fbRules.content += LONG_SPLIT_TRACKS_PLACEHOLDER;
+      }
+      if (!entriesContainText(entries, "Irodori-TTS v5 适配补充")) {
+        fbRules.content += `\n${irodoriTracksBlock}`;
+      }
+    }
+    if (!rulesEntry && !entriesContainText(entries, LONG_SPLIT_RULES_PLACEHOLDER)) {
+      fbRules.content += LONG_SPLIT_RULES_PLACEHOLDER;
+    }
+    if (!isModular && !entriesContainText(entries, "Irodori-TTS v5 演技标签与风格指令规范")) {
+      fbRules.content += `\n\n${v5EntryContent}`;
+    }
+    if (!sexEntry && !entriesContainText(entries, "Irodori v5 声源防叠影与衔接规则")) {
+      fbRules.content += `\n${irodoriSexBlock}`;
+    }
+    if (!formatEntry && !entriesContainText(entries, "Irodori-TTS v5 `<VOICE>` 完整示例")) {
+      fbRules.content += `\n${irodoriExamplesBlock}`;
+    }
+    if (!cot2Entry && !entriesContainText(entries, "Irodori v5 质检核查")) {
+      if (!entriesContainText(entries, LONG_SPLIT_COT_PLACEHOLDER)) {
+        fbRules.content += LONG_SPLIT_COT_PLACEHOLDER;
+      }
+      fbRules.content += irodoriCotBlock;
+    }
+  }
+  if (!inputEntry && fbInput && typeof fbInput.content === "string") {
+    const missingInputPlaceholders = [LONG_SPLIT_RULE_PLACEHOLDER, MULTILANG_RULE_PLACEHOLDER]
+      .filter((ph) => !entriesContainText(entries, ph))
+      .join("");
+    if (missingInputPlaceholders) {
+      const strictAnchor = "**严禁进行角色扮演";
+      const closeAnchor = "----/task----";
+      const strictIdx = fbInput.content.indexOf(strictAnchor);
+      const closeIdx = fbInput.content.indexOf(closeAnchor);
+      if (strictIdx !== -1) {
+        fbInput.content = fbInput.content.slice(0, strictIdx) + missingInputPlaceholders + fbInput.content.slice(strictIdx);
+      } else if (closeIdx !== -1) {
+        fbInput.content = fbInput.content.slice(0, closeIdx) + missingInputPlaceholders + fbInput.content.slice(closeIdx);
+      } else {
+        fbInput.content += missingInputPlaceholders;
+      }
+    }
+  }
+  const resolvedParent = String(baseName || "").trim() || MULTILANG_BASE_PRESET_NAME;
+  cloned._derivedKind = "irodori_v5";
+  cloned._derivedFrom = resolvedParent;
+  cloned._irodoriV5DerivedFrom = resolvedParent;
+  cloned._irodoriV5SchemaVersion = 4;
+  return cloned;
+}
+function ensureIrodoriV5DerivedPreset(rootSettings, { baseName = "", force = false } = {}) {
+  if (!rootSettings || typeof rootSettings !== "object") {
+    return { created: false, reason: "no_settings" };
+  }
+  const profiles = rootSettings.test_context_profiles;
+  if (!profiles || typeof profiles !== "object") {
+    return { created: false, reason: "no_profiles" };
+  }
+  const parent = resolveDerivedParentPreset(rootSettings, { baseName, forceParent: force });
+  if (!parent.profile) {
+    return { created: false, reason: "base_missing", baseName: baseName || MULTILANG_BASE_PRESET_NAME };
+  }
+  const targetName = getDerivedPresetName(parent.name, "irodori_v5");
+  if (!force && profiles[targetName]) {
+    return { created: false, existed: true, name: targetName, baseName: parent.name };
+  }
+  const derived = buildIrodoriV5ContextProfileFromBase(parent.profile, parent.name);
+  if (!derived) {
+    return { created: false, reason: "clone_failed", baseName: parent.name };
+  }
+  profiles[targetName] = derived;
+  return { created: true, name: targetName, baseName: parent.name, parentSynced: parent.parentSynced };
+}
+
 // utils/config.js
 function mergeMissingDefaultSpeakers(apiConfig, { onlyV3 = false } = {}) {
   if (!apiConfig || typeof apiConfig !== "object") return 0;
@@ -78,7 +1582,8 @@ var init_config = __esm({
       "minimax-music": false,
       "nimo": false,
       "breeze": false,
-      "fish": true
+      "fish": true,
+      "audiocpp": true
     };
     CHANNEL_ENGINE_MAP = {
       "tts": "doubao",
@@ -86,7 +1591,8 @@ var init_config = __esm({
       "minimax": "minimax",
       "nimo": "nimo",
       "breeze": "breeze",
-      "fish": "fish"
+      "fish": "fish",
+      "audiocpp": "audiocpp"
     };
     REQUEST_TYPE_LABELS = {
       [LLMRequestTypes.MAIN_SFX]: "\u6B63\u6587\u97F3\u6548\u751F\u6210\uFF08\u9ED8\u8BA4\uFF09",
@@ -866,13 +2372,29 @@ var init_config = __esm({
       "voiceFadeIn": 0.1,
       "voiceFadeOut": 0.1,
       "voiceDuckingEnabled": true,
+      "voiceDuckingSfxEnabled": false,
+      "voiceDuckingSfxPercentage": 25,
+      "closeEarProximityEnabled": true,
       "voiceDuckingPercentage": 50,
       "voiceDuckingFadeTime": 0.5,
       "tts_request_balancing": true,
       "offline_rendering_enabled": false,
+      "stream_playback_enabled": false,
       "playback_mode": "karaoke",
       "dialogue_keep_bgm": false,
       "enable_lyrics_player": false,
+      "long_dialogue_split": {
+        "enabled": false,
+        "threshold": 70
+      },
+      "multilang_dialogue": {
+        "enabled": false,
+        "outputLanguages": ["zh", "ja", "en"],
+        "defaultVoiceLanguage": "orig",
+        "characterRules": [],
+        "subtitleLanguages": ["zh", "ja"],
+        "cosyvoiceAutoCrossLingual": true
+      },
       "lyrics_player_theme": "Spotify \u6DF1\u70AD\u7EFF",
       "enable_tts_voice": false,
       "enable_narration_tts": false,
@@ -1165,6 +2687,146 @@ var init_config = __esm({
         "\u9ED8\u8BA4": "\u5728\u8FD9\u91CC\u4F7F\u7528\u81EA\u7136\u8BED\u8A00\u63CF\u8FF0\u97F3\u8272\uFF08Fish Audio \u914D\u7F6E\u4E2D\u5DF2\u6709\u7684\u97F3\u8272\u540D\u79F0\uFF09\u548C\u89D2\u8272\u7684\u5339\u914D\u5173\u7CFB"
       },
       "current_fish_character_matching_profile": "\u9ED8\u8BA4",
+      "audiocpp": {
+        "apiUrl": "http://127.0.0.1:8080",
+        "apiKey": "",
+        "narrationApiUrl": "",
+        "narrationApiKey": "",
+        "parallelNarrationDialogue": false,
+        "timeoutSec": 900,
+        "autoUnloadOthers": true,
+        "allowPerVoiceModel": false,
+        "autoRetryBadAudio": true,
+        "maxBadAudioRetries": 1,
+        "voiceGapSameSpeakerSec": 0.25,
+        "voiceGapSpeakerSwitchSec": 0.4,
+        "corsProxyMode": "auto",
+        "model": "indextts25",
+        "narrationModel": "",
+        "discoveredModels": [
+          { "id": "indextts25", "family": "index_tts2", "task": "tts", "mode": "offline" },
+          { "id": "cosyvoice3", "family": "cosyvoice3", "task": "tts", "mode": "offline" },
+          { "id": "irodori-v5-f16", "family": "irodori_tts_v5", "task": "tts", "mode": "offline" },
+          { "id": "omnivoice", "family": "omnivoice", "task": "tts", "mode": "offline" },
+          { "id": "qwen3-tts-06b", "family": "qwen3_tts", "task": "tts", "mode": "offline" }
+        ],
+        "voices": [
+          {
+            "id": "default",
+            "name": "默认参考音色",
+            "refAudio": "",
+            "refText": "",
+            "lang": "zh",
+            "model": "",
+            "instruct": "",
+            "styleInstruct": ""
+          },
+          {
+            "id": "irodori_noref_ja",
+            "name": "Irodori 无参考（日文）",
+            "refAudio": "",
+            "refText": "",
+            "lang": "ja",
+            "model": "",
+            "instruct": "",
+            "styleInstruct": "やさしく、落ち着いた口調で。"
+          }
+        ],
+        "currentVoice": "默认参考音色",
+        "narrationVoice": "默认参考音色",
+        "speed": 1,
+        "language": "auto",
+        "emotionMode": "text",
+        "emoText": "",
+        "useContextAsEmotionText": true,
+        "emoVec": [0, 0, 0, 0, 0, 0, 0, 0],
+        "useRandom": false,
+        "emoAlpha": 0.6,
+        "textNormalization": true,
+        "maxTextTokensPerSegment": 120,
+        "trimTailNoise": false,
+        "cosyvoiceTemplate": "auto",
+        "cosyvoiceInstruct": "",
+        "cosyvoiceUseContextAsInstruct": false,
+        "cosyvoiceTextChunkSize": 50,
+        "irodoriVoiceInstruct": "",
+        "irodoriStyleInstruct": "",
+        "irodoriUseContextAsStyle": false,
+        "irodoriSteps": 0,
+        "irodoriTrimTail": true,
+        "irodoriAutoContinuation": false,
+        "irodoriContinuationMode": "split_only",
+        "irodoriContinuationMaxPrevSec": 20,
+        "irodoriScheduleMode": "linear",
+        "irodoriSwayCoeff": -1,
+        "irodoriRefDurationSec": "",
+        "irodoriDurationSec": "",
+        "irodoriMinDurationSec": 0.5,
+        "irodoriMaxDurationSec": "",
+        "irodoriTextChunkMode": "endline",
+        "irodoriTextChunkSize": "",
+        "irodoriGuidanceMode": "independent",
+        "irodoriTextGuidanceScale": 3,
+        "irodoriSpeakerGuidanceScale": 5,
+        "irodoriCaptionGuidanceScale": 3,
+        "irodoriStyleGuidanceScale": 5,
+        "irodoriTagGuidanceScale": 5,
+        "irodoriGuidanceScale": "",
+        "irodoriGuidanceMinT": 0.5,
+        "irodoriGuidanceMaxT": 1,
+        "irodoriCaptionGuidanceMinT": 0.7,
+        "irodoriStyleGuidanceMinT": 0.7,
+        "irodoriTagGuidanceMinT": 0.7,
+        "irodoriSpeakerEmbeddingFile": "",
+        "irodoriSeed": "",
+        "omnivoiceInstruct": "",
+        "omnivoiceUseContextAsInstruct": false,
+        "omnivoiceSteps": 32,
+        "omnivoiceGuidanceScale": 2,
+        "omnivoiceShift": 0.1,
+        "omnivoiceDenoise": true,
+        "omnivoicePreprocessPrompt": true,
+        "omnivoicePostprocessOutput": true,
+        "omnivoiceLayerPenaltyFactor": 5,
+        "omnivoicePositionTemperature": 5,
+        "omnivoiceClassTemperature": 0,
+        "omnivoiceDurationSec": "",
+        "omnivoiceTextChunkMode": "tag_aware",
+        "omnivoiceTextChunkSize": "",
+        "omnivoiceSeed": "",
+        "omnivoiceBatchSize": 2,
+        "qwen3Mode": "custom_voice",
+        "qwen3VoiceId": "Vivian",
+        "qwen3Instruct": "",
+        "qwen3UseContextAsInstruct": false,
+        "qwen3DoSample": true,
+        "qwen3Temperature": 0.9,
+        "qwen3TopK": 50,
+        "qwen3TopP": 1,
+        "qwen3RepetitionPenalty": 1.05,
+        "qwen3MaxTokens": "",
+        "qwen3XVectorOnlyMode": false,
+        "qwen3TextChunkSize": "",
+        "qwen3Seed": "",
+        "defaultRefText": "",
+        "autoRemoveMissingScannedVoices": false,
+        "refDirs": [
+          {
+            "id": "audiocpp_refs",
+            "scanPath": "",
+            "remotePath": "",
+            "maxDepth": 0,
+            "enabled": true
+          }
+        ],
+        "extraOptionsJson": "",
+        "testText": "今天天气不错，我们一起去公园散步吧。",
+        "testEmoText": ""
+      },
+      "audiocpp_character_matching_profiles": {
+        "默认": "在这里用自然语言描述角色与 audio.cpp 音色名的匹配关系（音色名来自 audio.cpp 设置页；可在音色列表中为特定音色单独指定模型，如日文角色使用 irodori-v5-f16）"
+      },
+      "current_audiocpp_character_matching_profile": "默认",
       "doubao_clone_proxy_url": "https://breeze-doubao-tts.pages.dev",
       "doubao_clone_gateway_key": "gw_breeze_protect_2026",
       "doubao_tts_options": {
@@ -2445,6 +4107,123 @@ async function saveToDB(url, arrayBuffer) {
     request.onerror = () => reject(request.error);
   });
 }
+function inferAudioMimeType(url, contentType = "") {
+  const ct = String(contentType || "").split(";")[0].trim().toLowerCase();
+  if (ct.startsWith("audio/")) return ct;
+  if (ct === "video/mp4" || ct === "video/webm") return ct.replace(/^video\//, "audio/");
+  let pathname = String(url || "").split(/[?#]/)[0].toLowerCase();
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch (_) {
+  }
+  const dot = pathname.lastIndexOf(".");
+  const ext = dot >= 0 ? pathname.slice(dot + 1) : "";
+  const mimeByExt = {
+    mp3: "audio/mpeg",
+    mp2: "audio/mpeg",
+    aac: "audio/aac",
+    m4a: "audio/mp4",
+    mp4: "audio/mp4",
+    wav: "audio/wav",
+    wave: "audio/wav",
+    ogg: "audio/ogg",
+    oga: "audio/ogg",
+    opus: "audio/ogg",
+    flac: "audio/flac",
+    webm: "audio/webm",
+    weba: "audio/webm",
+    pcm: "audio/wav"
+  };
+  return mimeByExt[ext] || "audio/mpeg";
+}
+function getCorsAudioProxyUrl(targetUrl) {
+  const raw = String(targetUrl || "").trim();
+  if (!/^https?:\/\//i.test(raw)) return "";
+  try {
+    const loc = typeof location !== "undefined" ? location : null;
+    if (!loc || !/^https?:$/i.test(loc.protocol) || !loc.origin || loc.origin === "null") return "";
+    const parsed = new URL(raw, loc.href);
+    if (parsed.origin === loc.origin) return "";
+    return `${loc.origin}/proxy/${encodeURIComponent(raw)}`;
+  } catch (_) {
+    return "";
+  }
+}
+async function fetchAudioResourceWithFallback(url, { asBlob = false, preferProxy = null, attemptTimeoutMs = 12000 } = {}) {
+  const raw = String(url || "").trim();
+  if (!raw) throw new Error("音频地址为空");
+  const proxyUrl = getCorsAudioProxyUrl(raw);
+  let useProxyFirst = preferProxy === true;
+  if (preferProxy === null) {
+    try {
+      const parsed = new URL(raw, typeof location !== "undefined" ? location.href : void 0);
+      useProxyFirst = /(^|\.)raw\.githubusercontent\.com$/i.test(parsed.hostname);
+    } catch (_) {
+    }
+  }
+  const attempts = [];
+  if (proxyUrl && useProxyFirst) {
+    attempts.push({ url: proxyUrl, via: "proxy" });
+    attempts.push({ url: raw, via: "direct" });
+  } else {
+    attempts.push({ url: raw, via: "direct" });
+    if (proxyUrl) attempts.push({ url: proxyUrl, via: "proxy" });
+  }
+  let lastError = null;
+  for (const attempt of attempts) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller && attemptTimeoutMs > 0 ? setTimeout(() => {
+      try {
+        controller.abort();
+      } catch (_) {
+      }
+    }, attemptTimeoutMs) : null;
+    try {
+      const fetchOptions = attempt.via === "proxy" ? { cache: "no-store" } : void 0;
+      const response = await fetch(attempt.url, controller ? { ...(fetchOptions || {}), signal: controller.signal } : fetchOptions);
+      if (!response.ok) {
+        const err = new Error(`HTTP ${response.status}`);
+        err.status = response.status;
+        throw err;
+      }
+      const contentType = String(response.headers.get("content-type") || "");
+      if (attempt.via === "proxy" && /text\/html/i.test(contentType)) {
+        throw new Error("代理返回了 HTML 页面而非音频");
+      }
+      const mime = inferAudioMimeType(raw, contentType);
+      if (asBlob) {
+        const rawBlob = await response.blob();
+        const blob = rawBlob && rawBlob.type && rawBlob.type.startsWith("audio/") ? rawBlob : new Blob([rawBlob], { type: mime });
+        return { blob, mime, via: attempt.via };
+      }
+      const arrayBuffer = await response.arrayBuffer();
+      return { arrayBuffer, mime, via: attempt.via };
+    } catch (error) {
+      const normalizedError = error?.name === "AbortError" ? new Error("音频请求超时") : error;
+      lastError = normalizedError;
+      if (attempts.length > 1) {
+        console.warn(`[audio-cache] ${attempt.via} 获取音频失败，尝试备用通道：${raw}`, normalizedError?.message || normalizedError);
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error("音频加载失败");
+}
+async function getAudioBlobFromCacheOrRemote(url) {
+  const raw = String(url || "").trim();
+  if (!raw) throw new Error("音频地址为空");
+  try {
+    const cached = await getFromDB(raw);
+    if (cached?.arrayBuffer?.byteLength) {
+      const blob = new Blob([cached.arrayBuffer], { type: inferAudioMimeType(raw) });
+      return { blob, fromCache: true, via: "cache" };
+    }
+  } catch (_) {
+  }
+  const result = await fetchAudioResourceWithFallback(raw, { asBlob: true });
+  return { blob: result.blob, fromCache: false, via: result.via };
+}
 async function loadAudio(url, name, uploader = "N/A", volume = 100, vibration = "N/A", options = {}) {
   const { forceRefresh = false, maxAge = 7 * 24 * 60 * 60 * 1e3, persistOnly = false } = options;
   let audioContext = null;
@@ -2543,13 +4322,27 @@ async function loadAudio(url, name, uploader = "N/A", volume = 100, vibration = 
       }
     }
     try {
-      console.log(`Fetching from network: ${url}`);
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      let fetchPromise = !forceRefresh && inFlightNetworkFetches.has(url) ? inFlightNetworkFetches.get(url) : null;
+      if (!fetchPromise) {
+        console.log(`Fetching from network: ${url}`);
+        fetchPromise = (async () => {
+          const { arrayBuffer: fetchedBuffer, via } = await fetchAudioResourceWithFallback(url, { asBlob: false });
+          if (via === "proxy") {
+            console.log(`[audio-cache] 已通过酒馆 CORS 代理获取外部音频：${url}`);
+          }
+          await saveToDB(url, fetchedBuffer.slice(0));
+          return fetchedBuffer;
+        })();
+        if (!forceRefresh) {
+          inFlightNetworkFetches.set(url, fetchPromise);
+          fetchPromise.finally(() => {
+            if (inFlightNetworkFetches.get(url) === fetchPromise) {
+              inFlightNetworkFetches.delete(url);
+            }
+          });
+        }
       }
-      const arrayBuffer = await response.arrayBuffer();
-      await saveToDB(url, arrayBuffer.slice(0));
+      const arrayBuffer = (await fetchPromise).slice(0);
       if (persistOnly) {
         if (memoryCache.has(url)) {
           estimatedMemoryCacheBytes = Math.max(0, estimatedMemoryCacheBytes - estimateAudioBufferBytes(memoryCache.get(url)));
@@ -2636,9 +4429,7 @@ async function ensureAudiosAreCached(musicList) {
     const downloadPromises = uncachedAudios.map(
       (music) => (async () => {
         try {
-          const response = await fetch(music.url);
-          if (!response.ok) throw new Error(`HTTP \u9519\u8BEF! status: ${response.status}`);
-          const arrayBuffer = await response.arrayBuffer();
+          const { arrayBuffer } = await fetchAudioResourceWithFallback(music.url, { asBlob: false });
           await saveToDB(music.url, arrayBuffer);
         } catch (error) {
           allSucceeded = false;
@@ -2665,7 +4456,7 @@ async function ensureAudiosAreCached(musicList) {
     floatBallStateManager.stopLoading();
   }
 }
-var memoryCache, inFlightLoads, dbName, storeName, dbPromise, MOBILE_MEMORY_CACHE_MAX_BYTES, DESKTOP_MEMORY_CACHE_MAX_BYTES, estimatedMemoryCacheBytes;
+var memoryCache, inFlightLoads, inFlightNetworkFetches, dbName, storeName, dbPromise, MOBILE_MEMORY_CACHE_MAX_BYTES, DESKTOP_MEMORY_CACHE_MAX_BYTES, estimatedMemoryCacheBytes;
 var init_audio_cache = __esm({
   "utils/audio-cache.js"() {
     init_audio_context();
@@ -2676,6 +4467,7 @@ var init_audio_cache = __esm({
     dbName = "AudioCacheDB";
     storeName = "audioCache";
     dbPromise = null;
+    inFlightNetworkFetches = /* @__PURE__ */ new Map();
     MOBILE_MEMORY_CACHE_MAX_BYTES = 64 * 1024 * 1024;
     DESKTOP_MEMORY_CACHE_MAX_BYTES = 256 * 1024 * 1024;
     estimatedMemoryCacheBytes = 0;
@@ -2882,6 +4674,19 @@ function hasValidIR(irSettings) {
 function hasValidCompressor(compSettings) {
   return compSettings && compSettings.threshold !== void 0 && compSettings.ratio !== void 0 && compSettings.ratio > 1;
 }
+function computeCloseEarProximityGainDb(type, spatialSettings) {
+  if (type !== "VOICE") return 0;
+  const points = spatialSettings?.points;
+  if (!Array.isArray(points) || points.length === 0) return 0;
+  let minDist = Infinity;
+  for (const p of points) {
+    if (!p) continue;
+    const d = Math.hypot(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0);
+    if (Number.isFinite(d) && d < minDist) minDist = d;
+  }
+  if (!Number.isFinite(minDist) || minDist >= 0.75) return 0;
+  return Number(Math.min(3.8, Math.max(1.2, (1 - minDist / 0.75) * 4.2)).toFixed(2));
+}
 async function buildEffectsNodes({
   type,
   compressor: compSettings,
@@ -3046,6 +4851,16 @@ async function buildEffectsNodes({
     } else {
       const panningModel = useEqualPowerSpatial ? "equalpower" : "HRTF";
       const isPointSource = type !== "Music" && type !== "Ambiance";
+      if (allSettings.closeEarProximityEnabled !== false) {
+        const proxDb = computeCloseEarProximityGainDb(type, spatialSettings);
+        if (proxDb > 0) {
+          nodes.push(new Tone.Filter({
+            type: "lowshelf",
+            frequency: 230,
+            gain: proxDb
+          }));
+        }
+      }
       if (panningModel === "HRTF") {
         const hrtfHeadroom = new Tone.Gain(0.7);
         nodes.push(hrtfHeadroom);
@@ -3186,14 +5001,23 @@ async function probeAudioSize(url) {
     if (cached?.arrayBuffer?.byteLength) return cached.arrayBuffer.byteLength;
   } catch (e) {
   }
-  try {
-    const res = await fetch(url, { method: "HEAD" });
-    const len = res.headers.get("content-length");
-    if (len) {
-      const n = parseInt(len, 10);
-      if (!Number.isNaN(n)) return n;
+  const proxyUrl = getCorsAudioProxyUrl(url);
+  for (const candidate of [url, proxyUrl].filter(Boolean)) {
+    try {
+      const res = await fetch(candidate, { method: "HEAD" });
+      const len = res.headers.get("content-length");
+      if (len) {
+        const n = parseInt(len, 10);
+        if (!Number.isNaN(n)) return n;
+      }
+      const contentRange = res.headers.get("content-range") || "";
+      const totalMatch = contentRange.match(/\/(\d+)$/);
+      if (totalMatch) {
+        const n = parseInt(totalMatch[1], 10);
+        if (!Number.isNaN(n)) return n;
+      }
+    } catch (e) {
     }
-  } catch (e) {
   }
   return 0;
 }
@@ -3209,7 +5033,7 @@ async function shouldUseHtml5Fallback(url) {
   }
   return { useHtml5, size };
 }
-function resolveHtml5Src(url) {
+async function resolveHtml5Src(url) {
   if (typeof url === "string" && url.startsWith("tts-")) {
     const item = getTtsItem(url);
     if (item?.audioBlob) {
@@ -3226,6 +5050,25 @@ function resolveHtml5Src(url) {
     }
     throw new Error(`[html5-fallback] tts blob not available for ${url}`);
   }
+  const raw = typeof url === "string" ? url.trim() : "";
+  if (raw && (/^https?:\/\//i.test(raw) || raw.startsWith("/"))) {
+    try {
+      const { blob, via } = await getAudioBlobFromCacheOrRemote(raw);
+      const objectUrl = URL.createObjectURL(blob);
+      console.log(`[html5-fallback] 使用 ${via === "cache" ? "IndexedDB 缓存" : via} 音频源：${raw}`);
+      return {
+        src: objectUrl,
+        revoke: () => {
+          try {
+            URL.revokeObjectURL(objectUrl);
+          } catch (e) {
+          }
+        }
+      };
+    } catch (error) {
+      console.warn("[html5-fallback] 预取音频失败，回退到原始 URL：", raw, error?.message || error);
+    }
+  }
   return { src: url, revoke: () => {
   } };
 }
@@ -3236,8 +5079,44 @@ function needsWebKitVolumeSync() {
   const isSafariOnly = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua);
   return isIOS || isSafariOnly;
 }
-async function createHtml5Chain({ url, loop, audioContext }) {
-  const { src, revoke } = resolveHtml5Src(url);
+function buildPlaybackChainSettings(music, audioBuffer, allProcessorSettings) {
+  const typeKey = music.type.toLowerCase();
+  if (music.type === "Music" || music.type === "Ambiance") {
+    const staticSpatialSettings = buildStaticSpatialSettings(typeKey);
+    const hasCustomProcessing = !!(music.special_effects || music.ir_description || music.spatial);
+    if (!hasCustomProcessing) {
+      return {
+        type: music.type,
+        audioBuffer,
+        loop: music.loop,
+        compressor: null,
+        effects: null,
+        ir: null,
+        spatial: staticSpatialSettings
+      };
+    }
+    return {
+      type: music.type,
+      audioBuffer,
+      loop: music.loop,
+      compressor: null,
+      effects: allProcessorSettings?.effectsProfiles?.[music.special_effects] || allProcessorSettings?.effectsProfiles?.["默认"],
+      ir: allProcessorSettings?.irProfiles?.[music.ir_description] || allProcessorSettings?.irProfiles?.["默认 (无)"],
+      spatial: resolveSpatialProfile(allProcessorSettings, music, staticSpatialSettings)
+    };
+  }
+  return {
+    type: music.type,
+    audioBuffer,
+    loop: music.loop,
+    compressor: allProcessorSettings?.compressorProfiles?.[allProcessorSettings?.currentCompressorProfile],
+    effects: allProcessorSettings?.effectsProfiles?.[music.special_effects] || allProcessorSettings?.effectsProfiles?.["默认"],
+    ir: allProcessorSettings?.irProfiles?.[music.ir_description] || allProcessorSettings?.irProfiles?.["默认 (无)"],
+    spatial: resolveSpatialProfile(allProcessorSettings, music)
+  };
+}
+async function createHtml5Chain({ url, loop, audioContext, chainSettings = null }) {
+  const { src, revoke } = await resolveHtml5Src(url);
   const audioEl = new Audio();
   audioEl.crossOrigin = "anonymous";
   audioEl.preload = "auto";
@@ -3257,7 +5136,32 @@ async function createHtml5Chain({ url, loop, audioContext }) {
   }
   const output = audioContext.createGain();
   output.gain.value = 1;
-  mediaSource.connect(output);
+  let inputBridge = null;
+  let processingNodes = [];
+  let panner = null;
+  let pathPoints = [];
+  if (chainSettings) {
+    try {
+      const built = await buildEffectsNodes({ ...chainSettings, numberOfChannels: 2 });
+      processingNodes = built?.nodes || [];
+      panner = built?.panner || null;
+      pathPoints = chainSettings.spatial?.points || [];
+    } catch (e) {
+      console.error("[html5-fallback] failed to build effects chain:", e);
+      processingNodes = [];
+      panner = null;
+      pathPoints = [];
+    }
+  }
+  if (processingNodes.length > 0) {
+    inputBridge = new Tone.Gain(1);
+    Tone.connect(mediaSource, inputBridge);
+    const tail = connectChainNodes(inputBridge, processingNodes);
+    const tailOutput = tail?.isIRProcessor ? tail.output : tail;
+    tailOutput.connect(output);
+  } else {
+    mediaSource.connect(output);
+  }
   const metadataReady = new Promise((resolve) => {
     if (audioEl.readyState >= 1 && audioEl.duration && !Number.isNaN(audioEl.duration)) {
       resolve();
@@ -3407,10 +5311,10 @@ async function createHtml5Chain({ url, loop, audioContext }) {
   audioEl.addEventListener("error", onError);
   return {
     player,
-    nodes: [],
-    panner: null,
+    nodes: processingNodes,
+    panner,
     output,
-    pathPoints: [],
+    pathPoints,
     isHtml5Fallback: true,
     /**
      * 仅在 iOS / Safari WebKit 上把上游 gain 图乘积同步到 audioEl.volume，
@@ -3437,6 +5341,16 @@ async function createHtml5Chain({ url, loop, audioContext }) {
         mediaSource.disconnect();
       } catch (e) {
       }
+      try {
+        inputBridge?.dispose();
+      } catch (e) {
+      }
+      processingNodes.forEach((node) => {
+        try {
+          node?.dispose?.();
+        } catch (e) {
+        }
+      });
       try {
         output.disconnect();
       } catch (e) {
@@ -3583,6 +5497,39 @@ var init_lamejs_loader = __esm({
   }
 });
 
+function resolveVoiceInterSegmentGapSec(prevSeg, nextSeg, settings) {
+  const clampGap = (raw, fallback) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(3, Math.max(0, n));
+  };
+  if (!prevSeg || !nextSeg) return 0;
+  const isAudioCppSeg = (seg) => {
+    const explicitEngine = String(seg?.engine || seg?.metadata?.engine || seg?._streamJob?.providerId || "").trim().toLowerCase();
+    if (explicitEngine) return explicitEngine === "audiocpp";
+    if (String(seg?.speaker || "").trim().toLowerCase().startsWith("audiocpp:")) return true;
+    const isNar = Boolean(seg?.isNarration || seg?.metadata?.isNarration);
+    const fallbackEngine = String((isNar ? settings?.narration_engine : settings?.voice_tts_provider) || "").trim().toLowerCase();
+    return fallbackEngine === "audiocpp";
+  };
+  // Only add breathing pauses after audio.cpp clips (which trim trailing silence);
+  // leave cloud/other TTS engines' natural trailing pauses untouched.
+  if (!isAudioCppSeg(prevSeg)) return 0;
+  const acpp = settings?.audiocpp && typeof settings.audiocpp === "object" ? settings.audiocpp : {};
+  const sameGap = clampGap(acpp.voiceGapSameSpeakerSec, 0.25);
+  const switchGap = clampGap(acpp.voiceGapSpeakerSwitchSec, 0.4);
+  if (prevSeg.type !== "VOICE" || nextSeg.type !== "VOICE") return switchGap;
+  const prevNar = Boolean(prevSeg.isNarration || prevSeg.metadata?.isNarration);
+  const nextNar = Boolean(nextSeg.isNarration || nextSeg.metadata?.isNarration);
+  if (prevNar && nextNar) return sameGap;
+  if (prevNar !== nextNar) return switchGap;
+  const keyOf = (seg) => String(seg.character || seg.metadata?.character || seg.speaker || seg.speaker_name || seg.metadata?.speaker || "").trim().toLowerCase();
+  const prevKey = keyOf(prevSeg);
+  const nextKey = keyOf(nextSeg);
+  if (prevKey && nextKey && prevKey === nextKey) return sameGap;
+  return switchGap;
+}
+
 // utils/offline-renderer.js
 var offline_renderer_exports = {};
 __export(offline_renderer_exports, {
@@ -3671,7 +5618,9 @@ function resolveOfflineMixOptions(settings4, options) {
   const voiceDucking = {
     enabled: disableVoiceDucking ? false : Boolean(settings4?.voiceDuckingEnabled),
     percentage: Number(settings4?.voiceDuckingPercentage) || 0,
-    fadeTime: Number(settings4?.voiceDuckingFadeTime) || 0.5
+    fadeTime: Number(settings4?.voiceDuckingFadeTime) || 0.5,
+    sfxEnabled: disableVoiceDucking ? false : Boolean(settings4?.voiceDuckingEnabled && settings4?.voiceDuckingSfxEnabled),
+    sfxPercentage: Math.min(80, Math.max(0, Number(settings4?.voiceDuckingSfxPercentage) || 25))
   };
   const targetChannels = options?.channels === 1 ? 1 : 2;
   const rawSr = Number(options?.sampleRate);
@@ -3701,12 +5650,15 @@ function generateRenderCacheKey(musicList, fullText, cpm, mixOptions) {
     fullText,
     cpm,
     gains: { ...resolvedMix.gains },
+    voiceGapSameSpeakerSec: Number.isFinite(Number(settings4?.audiocpp?.voiceGapSameSpeakerSec)) ? Math.min(3, Math.max(0, Number(settings4.audiocpp.voiceGapSameSpeakerSec))) : 0.25,
+    voiceGapSpeakerSwitchSec: Number.isFinite(Number(settings4?.audiocpp?.voiceGapSpeakerSwitchSec)) ? Math.min(3, Math.max(0, Number(settings4.audiocpp.voiceGapSpeakerSwitchSec))) : 0.4,
     renderFormat: {
       channels: resolvedMix.channels,
       sampleRate: resolvedMix.sampleRate || 0,
       skipStaticCenterFrontHrtf: resolvedMix.skipStaticCenterFrontHrtf
     },
     effectsEnabled: effectsProcessor2.effectsEnabled || {},
+    closeEarProximityEnabled: settings4.closeEarProximityEnabled !== false,
     voiceDucking: { ...resolvedMix.voiceDucking },
     // 新增：包含所有效果器配置，确保配置更改时缓存失效
     effectsProcessor: {
@@ -3774,7 +5726,7 @@ async function preloadAllAudio(musicList, onProgress) {
   );
   return new Map(buffers.filter(([, buffer]) => buffer !== null));
 }
-async function calculateDynamicTimeline(musicList, fullText, cpm, removedRanges, audioBufferMap) {
+async function calculateDynamicTimeline(musicList, fullText, cpm, removedRanges, audioBufferMap, gapSettings = null) {
   const secondsPerChar = 60 / cpm;
   const timingMap = [];
   const scheduledEvents = [];
@@ -3794,10 +5746,12 @@ async function calculateDynamicTimeline(musicList, fullText, cpm, removedRanges,
     if (music.type === "VOICE" || music.type === "SFX_WAIT") {
       const key = music.url || music.src;
       const audioBuffer = audioBufferMap.get(key);
-      if (audioBuffer && music.text?.length > 0) {
+      if (audioBuffer && (music.originalText || music.text)?.length > 0) {
         const segment = {
           start: music.regex,
-          end: music.regex + music.text.length,
+          end: Number.isFinite(music.regex_end) && music.regex_end >= music.regex
+            ? Math.min(textLength, music.regex_end + 1)
+            : Math.min(textLength, music.regex + (music.originalText || music.text).length),
           duration: audioBuffer.duration,
           music,
           audioBuffer
@@ -3824,9 +5778,30 @@ async function calculateDynamicTimeline(musicList, fullText, cpm, removedRanges,
       }
     }
   }
+  const sortedVoiceSegs = voiceSegments.slice().sort((a, b) => a.start - b.start);
+  const boundaryPauses = new Float32Array(textLength + 1);
+  for (let k = 1; k < sortedVoiceSegs.length; k++) {
+    const prevSeg = sortedVoiceSegs[k - 1];
+    const currSeg = sortedVoiceSegs[k];
+    const targetGap = resolveVoiceInterSegmentGapSec(prevSeg.music, currSeg.music, gapSettings);
+    if (targetGap > 0) {
+      let existingGap = 0;
+      const gapStart = Math.max(0, prevSeg.end);
+      const gapEnd = Math.min(textLength, currSeg.start);
+      for (let i = gapStart; i < gapEnd; i++) {
+        existingGap += charDurations[i];
+      }
+      const extraGap = Math.max(0, targetGap - existingGap);
+      if (extraGap > 0) {
+        const boundaryIdx = Math.min(textLength, Math.max(0, currSeg.start));
+        boundaryPauses[boundaryIdx] += extraGap;
+      }
+    }
+  }
   const cumulativeTimestamps = new Float32Array(textLength + 1);
+  cumulativeTimestamps[0] = 0;
   for (let i = 0; i < textLength; i++) {
-    cumulativeTimestamps[i + 1] = cumulativeTimestamps[i] + charDurations[i];
+    cumulativeTimestamps[i + 1] = cumulativeTimestamps[i] + charDurations[i] + boundaryPauses[i + 1];
   }
   const totalDuration = cumulativeTimestamps[textLength];
   for (const music of musicList) {
@@ -3936,7 +5911,8 @@ async function renderOfflineAudio(musicList, fullText, cpm, removedRanges, optio
     fullText,
     cpm,
     removedRanges,
-    audioBufferMap
+    audioBufferMap,
+    settings4
   );
   if (!timeline || timeline.totalDuration <= 0) {
     console.warn("[Offline Renderer] \u65F6\u95F4\u7EBF\u8BA1\u7B97\u5931\u8D25\u6216\u603B\u65F6\u957F\u4E3A0");
@@ -3994,6 +5970,17 @@ async function renderOfflineAudio(musicList, fullText, cpm, removedRanges, optio
             mixOptions.voiceDucking,
             mixOptions.gains.music
           );
+          if (mixOptions.voiceDucking.sfxEnabled) {
+            applyVoiceDucking(
+              offlineGains.sfx,
+              voiceEvents,
+              {
+                percentage: mixOptions.voiceDucking.sfxPercentage,
+                fadeTime: mixOptions.voiceDucking.fadeTime
+              },
+              mixOptions.gains.sfx
+            );
+          }
         }
       }
       const sharedBusPromises = /* @__PURE__ */ new Map();
@@ -4794,6 +6781,10 @@ function disposeAudioRecord(record) {
     clearTimeout(record.cleanupTimerId);
     record.cleanupTimerId = null;
   }
+  if (record.spatialDelayTimerId) {
+    clearTimeout(record.spatialDelayTimerId);
+    record.spatialDelayTimerId = null;
+  }
   if (record.dbgRafId) {
     try {
       cancelAnimationFrame(record.dbgRafId);
@@ -4859,6 +6850,104 @@ function disposeAudioRecord(record) {
     record.analyserNode?.disconnect();
   } catch (_) {
   }
+}
+function estimateEffectTailSeconds(chainSettings, allProcessorSettings) {
+  if (!chainSettings || typeof chainSettings !== "object") return 0;
+  const enabledMap = allProcessorSettings?.effectsEnabled || {};
+  let tail = 0;
+  if (enabledMap.effects !== false && chainSettings.effects) {
+    const fx = chainSettings.effects;
+    if (fx.reverb?.enabled && Number(fx.reverb.wet) > 0) {
+      const predelaySec = Math.max(0, Number(fx.reverb.predelay) || 0) / 1000;
+      const decaySec = Math.max(0.1, Number(fx.reverb.decay) || 1.5);
+      tail = Math.max(tail, predelaySec + decaySec * 0.95);
+    }
+    if (fx.delay?.enabled && Number(fx.delay.wet) > 0) {
+      const timeSec = Math.max(0.01, (Number(fx.delay.time) || 0) / 1000);
+      const fb = Math.min(0.95, Math.max(0, (Number(fx.delay.feedback) || 0) / 100));
+      const echoes = fb > 0.01 ? Math.min(8, Math.ceil(Math.log(0.01) / Math.log(fb))) : 1;
+      tail = Math.max(tail, timeSec * echoes);
+    }
+  }
+  if (enabledMap.ir !== false && chainSettings.ir) {
+    const irAllowed = chainSettings.type === "VOICE" || !allProcessorSettings?.irApplyToVoiceOnly;
+    const ir = chainSettings.ir;
+    const hasRealIr = String(ir.fileName || "").trim().length > 0 || Boolean(ir.irData);
+    if (irAllowed && hasRealIr && Number(ir.wet) > 0) {
+      tail = Math.max(tail, 0.75);
+    }
+  }
+  if (!(tail > 0)) return 0;
+  return Math.min(3.2, Math.max(0.25, tail));
+}
+function disposeAudioRecordWithEffectTail(record, tailSec = 0) {
+  if (!record || record.disposed) return;
+  const safeTail = Number(tailSec);
+  if (!(safeTail > 0) || !record.gainNode || record.isFadingOut) {
+    disposeAudioRecord(record);
+    return;
+  }
+  record.isFadingOut = true;
+  if (record.cleanupTimerId) {
+    clearTimeout(record.cleanupTimerId);
+    record.cleanupTimerId = null;
+  }
+  if (record.spatialDelayTimerId) {
+    clearTimeout(record.spatialDelayTimerId);
+    record.spatialDelayTimerId = null;
+  }
+  if (record.dbgRafId) {
+    try {
+      cancelAnimationFrame(record.dbgRafId);
+    } catch (_) {
+    }
+    record.dbgRafId = 0;
+  }
+  if (record.autoVibHandle) {
+    try {
+      record.autoVibHandle.stop();
+    } catch (_) {
+    }
+    record.autoVibHandle = null;
+  }
+  if (record.autoVibTap) {
+    try {
+      record.autoVibTap.disconnect();
+    } catch (_) {
+    }
+    record.autoVibTap = null;
+  }
+  if (record.animationFrameId) {
+    try {
+      cancelAnimationFrame(record.animationFrameId);
+    } catch (_) {
+    }
+    record.animationFrameId = null;
+  }
+  if (record.source) {
+    try {
+      record.source.onstop = () => {
+      };
+    } catch (_) {
+    }
+  }
+  try {
+    const ctx = getAudioContext();
+    const now = Number(ctx?.currentTime);
+    const param = record.gainNode.gain;
+    if (Number.isFinite(now) && param) {
+      const curVal = Math.max(0.0001, Number(param.value) || 0.0001);
+      const fadeLen = Math.min(0.35, safeTail * 0.4);
+      const fadeStart = now + Math.max(0, safeTail - fadeLen);
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(curVal, fadeStart);
+      param.linearRampToValueAtTime(0.0001, now + safeTail);
+    }
+  } catch (_) {
+  }
+  record.cleanupTimerId = setTimeout(() => {
+    disposeAudioRecord(record);
+  }, Math.round((safeTail + 0.08) * 1000));
 }
 function releaseTrackCounters(item, marker2 = null, reason = "") {
   if (!item || item._countsReleased || !item._countsAcquired) return;
@@ -5117,14 +7206,22 @@ function duckExistingMusic(shouldDuck) {
   if (!settings4.voiceDuckingEnabled) return;
   const fadeTime = Math.max(0.02, Number(settings4.voiceDuckingFadeTime) || 0.3);
   const duckingMultiplier = 1 - settings4.voiceDuckingPercentage / 100;
+  const duckSfx = settings4.voiceDuckingSfxEnabled === true;
+  const sfxDuckingMultiplier = 1 - Math.min(80, Math.max(0, Number(settings4.voiceDuckingSfxPercentage) || 25)) / 100;
   const now = getAudioContext().currentTime;
   for (const key in playingList) {
     const item = playingList[key];
-    if (item && !item.isPending && item.type === "Music" && item.gainNode?.gain) {
+    if (!item || item.isPending || !item.gainNode?.gain) continue;
+    if (item.type === "Music") {
       const targetVolume = shouldDuck ? item.baseVolume * duckingMultiplier : item.baseVolume;
       if (Math.abs(item.gainNode.gain.value - targetVolume) > 0.01) {
         rampGainSmoothly(item.gainNode.gain, targetVolume, fadeTime, now);
         console.log(`[st-immersive-sound] ${shouldDuck ? "Ducking" : "Unducking"} existing music ${key} to ${targetVolume.toFixed(2)}`);
+      }
+    } else if (duckSfx && item.type === "SFX") {
+      const targetVolume = shouldDuck ? item.baseVolume * sfxDuckingMultiplier : item.baseVolume;
+      if (Math.abs(item.gainNode.gain.value - targetVolume) > 0.01) {
+        rampGainSmoothly(item.gainNode.gain, targetVolume, fadeTime, now);
       }
     }
   }
@@ -5195,6 +7292,7 @@ function isMusicMatchedAtIndex(music, currentGlobalCharIndex) {
   const isSFXNonLoop = music.type === "SFX" && !music.loop;
   return isSFXNonLoop ? (music.regex_start ?? music.regex) == currentGlobalCharIndex : music.regex_start <= currentGlobalCharIndex && music.regex_end > currentGlobalCharIndex || music.regex == currentGlobalCharIndex;
 }
+var SEAMLESS_NEXT_VOICE_FADE_IN_SEC = 0.012;
 async function loadAndStartSingleTrack({
   music,
   placeholder,
@@ -5203,7 +7301,9 @@ async function loadAndStartSingleTrack({
   marker: marker2,
   playbackSessionId,
   relativeVolumeBase,
-  needPauseMarker
+  needPauseMarker,
+  scheduledNext = false,
+  scheduledStartAt = null
 }) {
   const __isVoiceLike = music.type === "VOICE" || music.type === "SFX_WAIT";
   const __dbgEnabled = __isVoiceLike && window.__ST_IS_AUDIO_DEBUG__ === true;
@@ -5275,13 +7375,15 @@ async function loadAndStartSingleTrack({
     return;
   }
   const allProcessorSettings = extension_settings8[extensionName].effectsProcessor;
+  const chainSettings = buildPlaybackChainSettings(music, __useHtml5 ? null : audioBuffer, allProcessorSettings);
   let chainWrapper;
   if (__useHtml5) {
     try {
       chainWrapper = await createHtml5Chain({
         url: music.url,
         loop: !!music.loop,
-        audioContext: getAudioContext()
+        audioContext: getAudioContext(),
+        chainSettings
       });
     } catch (e) {
       console.error(`[st-immersive-sound] html5 fallback failed for ${music.src}:`, e);
@@ -5291,43 +7393,6 @@ async function loadAndStartSingleTrack({
       return;
     }
   } else {
-    let chainSettings;
-    const typeKey = music.type.toLowerCase();
-    if (music.type === "Music" || music.type === "Ambiance") {
-      const staticSpatialSettings = buildStaticSpatialSettings(typeKey);
-      const hasCustomProcessing = !!(music.special_effects || music.ir_description || music.spatial);
-      if (!hasCustomProcessing) {
-        chainSettings = {
-          type: music.type,
-          audioBuffer,
-          loop: music.loop,
-          compressor: null,
-          effects: null,
-          ir: null,
-          spatial: staticSpatialSettings
-        };
-      } else {
-        chainSettings = {
-          type: music.type,
-          audioBuffer,
-          loop: music.loop,
-          compressor: null,
-          effects: allProcessorSettings?.effectsProfiles[music.special_effects] || allProcessorSettings?.effectsProfiles["\u9ED8\u8BA4"],
-          ir: allProcessorSettings?.irProfiles[music.ir_description] || allProcessorSettings?.irProfiles["\u9ED8\u8BA4 (\u65E0)"],
-          spatial: resolveSpatialProfile(allProcessorSettings, music, staticSpatialSettings)
-        };
-      }
-    } else {
-      chainSettings = {
-        type: music.type,
-        audioBuffer,
-        loop: music.loop,
-        compressor: allProcessorSettings?.compressorProfiles[allProcessorSettings.currentCompressorProfile],
-        effects: allProcessorSettings?.effectsProfiles[music.special_effects] || allProcessorSettings?.effectsProfiles["\u9ED8\u8BA4"],
-        ir: allProcessorSettings?.irProfiles[music.ir_description] || allProcessorSettings?.irProfiles["\u9ED8\u8BA4 (\u65E0)"],
-        spatial: resolveSpatialProfile(allProcessorSettings, music)
-      };
-    }
     chainWrapper = await createPlaybackChain(chainSettings);
   }
   __dbgMark("\u64AD\u653E\u94FE\u6784\u5EFA\u5B8C\u6210", {
@@ -5403,7 +7468,7 @@ async function loadAndStartSingleTrack({
     case "SFX_WAIT":
       typeGainNode = sfx_waitGainNode;
       fadeIn = extension_settings8[extensionName].sfx_waitFadeIn ?? 0.1;
-      if (marker2 && (marker2.isPlaying || needPauseMarker)) {
+      if (!scheduledNext && marker2 && (marker2.isPlaying || needPauseMarker)) {
         marker2.setSpeedByDuration(getSpeedTextLen(music), nowMusicSeconds);
       }
       sfxWaitCount++;
@@ -5412,16 +7477,19 @@ async function loadAndStartSingleTrack({
     case "VOICE":
       typeGainNode = isNarrationTrack(music) ? narrationGainNode : voiceGainNode;
       fadeIn = extension_settings8[extensionName].voiceFadeIn ?? 0.1;
+      if (scheduledNext) {
+        fadeIn = Math.min(Math.max(0, Number(fadeIn) || 0), SEAMLESS_NEXT_VOICE_FADE_IN_SEC);
+      }
       if (voiceCount === 0) {
         duckExistingMusic(true);
       }
       voiceCount++;
       sfxWaitCount++;
       countsAcquired = true;
-      if (marker2 && (marker2.isPlaying || needPauseMarker)) {
+      if (!scheduledNext && marker2 && (marker2.isPlaying || needPauseMarker)) {
         marker2.setSpeedByDuration(getSpeedTextLen(music), nowMusicSeconds);
       }
-      if (window.__ST_IS_AUDIO_DEBUG__ === true) {
+      if (!scheduledNext && window.__ST_IS_AUDIO_DEBUG__ === true) {
         logVoiceAlignmentDebug("START", music, marker2, {
           audioDuration: nowMusicSeconds,
           speedTextLen: getSpeedTextLen(music),
@@ -5443,6 +7511,9 @@ async function loadAndStartSingleTrack({
     const duckingMultiplier = 1 - settings4.voiceDuckingPercentage / 100;
     targetVolume = baseVolume * duckingMultiplier;
     console.log(`[st-immersive-sound] Starting music ${music.src} in ducked state.`);
+  } else if (music.type === "SFX" && settings4.voiceDuckingEnabled && settings4.voiceDuckingSfxEnabled && voiceCount > 0) {
+    const sfxDuckingMultiplier = 1 - Math.min(80, Math.max(0, Number(settings4.voiceDuckingSfxPercentage) || 25)) / 100;
+    targetVolume = baseVolume * sfxDuckingMultiplier;
   }
   gainNode.gain.value = 0;
   output.connect(gainNode);
@@ -5468,6 +7539,7 @@ async function loadAndStartSingleTrack({
   }
   const analyserNode = autoVibTap ? autoVibTap.analyserNode : null;
   const animationFrameId = null;
+  const effectTailSec = estimateEffectTailSeconds(chainSettings, extension_settings8[extensionName]?.effectsProcessor);
   const record = {
     key: cursrc,
     token,
@@ -5484,7 +7556,8 @@ async function loadAndStartSingleTrack({
     dbgRafId: 0,
     dbgAnalyser: null,
     isFadingOut: false,
-    disposed: false
+    disposed: false,
+    effectTailSec
   };
   activeAudioRecords.add(record);
   const playingItem = {
@@ -5539,7 +7612,7 @@ async function loadAndStartSingleTrack({
         cancelAnimationFrame(activeAnimations[cursrc].animationFrameId);
         delete activeAnimations[cursrc];
       }
-      disposeAudioRecord(record);
+      disposeAudioRecordWithEffectTail(record, record.effectTailSec);
       if (vibrationTimeouts[cursrc]) clearTimeout(vibrationTimeouts[cursrc]);
       if (vibrationAnalysis[cursrc]) cancelAnimationFrame(vibrationAnalysis[cursrc].animationFrameId);
       delete vibrationTimeouts[cursrc];
@@ -5569,6 +7642,11 @@ async function loadAndStartSingleTrack({
       }
     }
   };
+  const now = __ctx3.currentTime;
+  const numericScheduledStartAt = Number(scheduledStartAt);
+  const useScheduledStartAt = Number.isFinite(numericScheduledStartAt) && numericScheduledStartAt > now + 0.005;
+  const scheduleAt = useScheduledStartAt ? numericScheduledStartAt : now + startLeadTime;
+  const startDelayMs = Math.max(0, Math.round((scheduleAt - now) * 1e3));
   if (extension_settings8[extensionName].enable_vibration && music.vibration && music.vibration !== "N/A" && !String(music.vibration).startsWith("auto")) {
     const vibrationProfiles = extension_settings8[extensionName].vibration_profiles || {};
     let pattern;
@@ -5584,24 +7662,30 @@ async function loadAndStartSingleTrack({
     if (Array.isArray(pattern) && pattern.length > 0 && navigator.vibrate) {
       const vibrationType = pattern[0];
       const actualPattern = pattern.slice(1);
-      if (vibrationType === 0) {
-        navigator.vibrate(actualPattern);
-      } else if (vibrationType === 1 && actualPattern.length > 0) {
-        const duration = actualPattern.reduce((a, b) => a + b, 0);
-        if (duration > 0) {
-          if (vibrationTimeouts[cursrc]) clearTimeout(vibrationTimeouts[cursrc]);
-          const vibrateLoop = () => {
-            if (playingList[cursrc]?.token !== token) return;
-            navigator.vibrate(actualPattern);
-            vibrationTimeouts[cursrc] = setTimeout(vibrateLoop, duration);
-          };
-          vibrateLoop();
+      const triggerVibration = () => {
+        if (playingList[cursrc]?.token !== token || record.disposed) return;
+        if (vibrationType === 0) {
+          navigator.vibrate(actualPattern);
+        } else if (vibrationType === 1 && actualPattern.length > 0) {
+          const duration = actualPattern.reduce((a, b) => a + b, 0);
+          if (duration > 0) {
+            const vibrateLoop = () => {
+              if (playingList[cursrc]?.token !== token || record.disposed) return;
+              navigator.vibrate(actualPattern);
+              vibrationTimeouts[cursrc] = setTimeout(vibrateLoop, duration);
+            };
+            vibrateLoop();
+          }
         }
+      };
+      if (vibrationTimeouts[cursrc]) clearTimeout(vibrationTimeouts[cursrc]);
+      if (startDelayMs > 20) {
+        vibrationTimeouts[cursrc] = setTimeout(triggerVibration, startDelayMs);
+      } else {
+        triggerVibration();
       }
     }
   }
-  const now = __ctx3.currentTime;
-  const scheduleAt = now + startLeadTime;
   const effectiveFadeIn = Math.max(5e-3, Number(fadeIn) || 0);
   gainNode.gain.cancelScheduledValues(now);
   gainNode.gain.setValueAtTime(0, now);
@@ -5648,13 +7732,13 @@ async function loadAndStartSingleTrack({
     }
   }
   playingItem.scheduledAt = scheduleAt;
-  playingItem.startedAtMs = performance.now() + startLeadTime * 1e3;
+  playingItem.startedAtMs = performance.now() + Math.max(0, scheduleAt - now) * 1e3;
   playingList[cursrc] = playingItem;
   __dbgMark("player.start() \u524D", {
     scheduledAt: scheduleAt.toFixed(3),
     fadeIn: effectiveFadeIn,
     targetVolume,
-    startLeadMs: (startLeadTime * 1e3).toFixed(1),
+    startLeadMs: (Math.max(0, scheduleAt - now) * 1e3).toFixed(1),
     bufferDuration: nowMusicSeconds
   });
   try {
@@ -5669,8 +7753,36 @@ async function loadAndStartSingleTrack({
   sourceisPlaying[cursrc] = true;
   floatBallStateManager.setPlaying(true);
   if (panner && pathPoints && pathPoints.length > 1) {
-    startSpatialAnimation(panner, pathPoints, cursrc, token);
+    if (startDelayMs > 20) {
+      record.spatialDelayTimerId = setTimeout(() => {
+        record.spatialDelayTimerId = null;
+        if (playingList[cursrc]?.token === token && !record.disposed) {
+          startSpatialAnimation(panner, pathPoints, cursrc, token);
+        }
+      }, startDelayMs);
+    } else {
+      startSpatialAnimation(panner, pathPoints, cursrc, token);
+    }
   }
+  const durationSec = Number(nowMusicSeconds) || 0;
+  const endAt = !music.loop && durationSec > 0 ? scheduleAt + durationSec : null;
+  if (__isVoiceLike) {
+    try {
+      if (marker2 && typeof marker2.onSequentialTrackStarted === "function") {
+        marker2.onSequentialTrackStarted({
+          src: cursrc,
+          token,
+          scheduledAt: scheduleAt,
+          durationSec,
+          endAt,
+          scheduledNext: !!scheduledNext
+        });
+      }
+    } catch (e) {
+      console.warn("[st-immersive-sound] onSequentialTrackStarted \u56DE\u8C03\u5931\u8D25:", e);
+    }
+  }
+  return { ok: true, src: cursrc, token, scheduledAt: scheduleAt, durationSec, endAt };
 }
 async function playList(currentGlobalCharIndex, musicList, marker2, playbackSessionId) {
   if (!Array.isArray(musicList) || musicList.length === 0) {
@@ -5696,6 +7808,7 @@ async function playList(currentGlobalCharIndex, musicList, marker2, playbackSess
   for (let i = 0; i < musicList.length; i++) {
     const music = musicList[i];
     if (!music || !music.src) continue;
+    if (music._streamPending === true && !music.url) continue;
     if (!isMusicMatchedAtIndex(music, currentGlobalCharIndex)) continue;
     if (playingList.hasOwnProperty(music.src)) continue;
     const isVoiceLike = music.type === "VOICE" || music.type === "SFX_WAIT";
@@ -7357,7 +9470,7 @@ function parseBGMContent(bgmText) {
   function universalParser(itemText) {
     const attributes = {};
     let content = itemText.substring(1, itemText.length - 1).trim();
-    const pairRegex = /^\s*([a-zA-Z_]+)\s*[:=]\s*(\/(?:\\.|[^/])+\/|.*?(?=\s*,\s*[a-zA-Z_]+\s*[:=]|$))/;
+    const pairRegex = /^\s*([a-zA-Z_]+)\s*[:=]\s*(\/(?:\\.|<\/[a-zA-Z]+>|[^/])+\/|.*?(?=\s*,\s*[a-zA-Z_]+\s*[:=]|$))/;
     while (content.length > 0) {
       const match = content.match(pairRegex);
       if (!match) {
@@ -7368,8 +9481,8 @@ function parseBGMContent(bgmText) {
       let value = match[2].trim();
       if (key === "loop") {
         attributes[key] = value === "true";
-      } else if ((key === "regex" || key === "regex_start" || key === "regex_end" || key === "kw") && value.startsWith("/") && value.endsWith("/")) {
-        attributes[key] = value.slice(1, -1);
+      } else if ((key === "regex" || key === "regex_start" || key === "regex_end" || key === "kw" || key === "text_zh" || key === "text_en" || key === "text_ja" || key === "lang_zh" || key === "lang_en" || key === "lang_ja") && value.startsWith("/") && value.endsWith("/") && value.length >= 2) {
+        attributes[key] = value.slice(1, -1).replace(/\\\//g, "/");
       } else {
         attributes[key] = value;
       }
@@ -7385,8 +9498,50 @@ function parseBGMContent(bgmText) {
   }
   function parseMultipleItems(text2, parser) {
     if (!text2) return [];
-    const itemMatches = text2.match(/\[[^\]]+\]/g);
-    if (!itemMatches) return [];
+    const itemMatches = [];
+    let i = 0;
+    while (i < text2.length) {
+      if (text2[i] !== "[") {
+        i++;
+        continue;
+      }
+      const start = i;
+      i++;
+      let inSlash = false;
+      while (i < text2.length) {
+        const ch = text2[i];
+        if (inSlash) {
+          if (ch === "\\" && i + 1 < text2.length) {
+            i += 2;
+            continue;
+          }
+          if (ch === "/") {
+            const isClosingScopeTag = i > start && text2[i - 1] === "<" && /^[a-zA-Z]+>/.test(text2.slice(i + 1));
+            if (!isClosingScopeTag) {
+              inSlash = false;
+            }
+          }
+          i++;
+          continue;
+        }
+        if (ch === "/") {
+          const prevNonWs = text2.slice(start, i).trimEnd();
+          const lastPrev = prevNonWs[prevNonWs.length - 1];
+          if (lastPrev === "=" || lastPrev === ":") {
+            inSlash = true;
+          }
+          i++;
+          continue;
+        }
+        if (ch === "]") {
+          itemMatches.push(text2.slice(start, i + 1));
+          i++;
+          break;
+        }
+        i++;
+      }
+    }
+    if (itemMatches.length === 0) return [];
     return itemMatches.map((item) => parser(item));
   }
   const result = {
@@ -10585,6 +12740,13 @@ var init_fish_tts = __esm({
 // utils/fish-voices.js
 import { extension_settings as extension_settings19 } from "../../../extensions.js";
 import { saveSettingsDebounced as saveSettingsDebounced12 } from "../../../../script.js";
+var FISH_DEFAULT_VOICE_GROUP = "默认分组";
+var FISH_UNGROUPED_VOICE_KEY = "__ungrouped__";
+function normalizeFishVoiceGroupName(name) {
+  const clean = String(name || "").trim();
+  if (!clean || clean === "未分组" || clean === FISH_UNGROUPED_VOICE_KEY) return "";
+  return clean;
+}
 function getRoot4() {
   if (!extension_settings19[extensionName]) {
     extension_settings19[extensionName] = {};
@@ -10625,6 +12787,36 @@ function getRoot4() {
   if (typeof root.narrationVoiceId !== "string") root.narrationVoiceId = "";
   if (typeof root.testText !== "string") root.testText = "\u4F60\u597D\uFF0C\u8FD9\u662F Fish Audio \u8BED\u97F3\u5408\u6210\u6D4B\u8BD5\u3002";
   if (!Array.isArray(root.myVoices)) root.myVoices = [];
+  if (!Array.isArray(root.voiceGroups)) root.voiceGroups = [];
+  root.voiceGroups = [...new Set(root.voiceGroups.map(normalizeFishVoiceGroupName).filter(Boolean))];
+  if (!Array.isArray(root.collapsedVoiceGroups)) root.collapsedVoiceGroups = [];
+  root.collapsedVoiceGroups = [...new Set(root.collapsedVoiceGroups.map((k) => String(k || "").trim()).filter(Boolean))];
+  if (root.voiceGroupingInitialized !== true) {
+    if (!root.voiceGroups.includes(FISH_DEFAULT_VOICE_GROUP)) {
+      root.voiceGroups.push(FISH_DEFAULT_VOICE_GROUP);
+    }
+    const anchorIdx = root.myVoices.findIndex((v) => String(v?.name || "").trim() === "新三国旁白");
+    if (anchorIdx >= 0) {
+      for (let i = 0; i <= anchorIdx; i += 1) {
+        const v = root.myVoices[i];
+        if (v && typeof v === "object" && !String(v.group || "").trim()) {
+          v.group = FISH_DEFAULT_VOICE_GROUP;
+        }
+      }
+      if (!root.collapsedVoiceGroups.includes(FISH_DEFAULT_VOICE_GROUP)) {
+        root.collapsedVoiceGroups.push(FISH_DEFAULT_VOICE_GROUP);
+      }
+    }
+    root.voiceGroupingInitialized = true;
+  }
+  for (const v of root.myVoices) {
+    if (!v || typeof v !== "object") continue;
+    const g = normalizeFishVoiceGroupName(v.group);
+    v.group = g;
+    if (g && !root.voiceGroups.includes(g)) {
+      root.voiceGroups.push(g);
+    }
+  }
   if (!root.cloudCache || typeof root.cloudCache !== "object") {
     root.cloudCache = { fetchedAt: 0, library: [] };
   }
@@ -10739,9 +12931,13 @@ function addMyVoice2(voiceItem) {
     state: voiceItem.state || existing?.state || "trained",
     visibility: voiceItem.visibility || existing?.visibility || "unlist",
     sampleUrl: voiceItem.sampleUrl || existing?.sampleUrl || "",
+    group: normalizeFishVoiceGroupName(voiceItem.group ?? existing?.group ?? ""),
     ownerKeyHashes: mergedHashes,
     createdAt: voiceItem.createdAt || existing?.createdAt || Date.now()
   };
+  if (newEntry.group && !root.voiceGroups.includes(newEntry.group)) {
+    root.voiceGroups.push(newEntry.group);
+  }
   if (existingIndex >= 0) {
     root.myVoices[existingIndex] = { ...existing, ...newEntry };
   } else {
@@ -10749,6 +12945,112 @@ function addMyVoice2(voiceItem) {
   }
   save4();
   return newEntry;
+}
+function listFishVoiceGroups() {
+  return [...getRoot4().voiceGroups];
+}
+function addFishVoiceGroup(name) {
+  const clean = normalizeFishVoiceGroupName(name);
+  if (!clean) throw new Error("分组名称不能为空，且不能命名为「未分组」");
+  const root = getRoot4();
+  if (!root.voiceGroups.includes(clean)) {
+    root.voiceGroups.push(clean);
+    save4();
+  }
+  return clean;
+}
+function renameFishVoiceGroup(oldName, newName) {
+  const oldClean = normalizeFishVoiceGroupName(oldName);
+  const newClean = normalizeFishVoiceGroupName(newName);
+  if (!oldClean || !newClean) throw new Error("分组名称不能为空，且不能命名为「未分组」");
+  const root = getRoot4();
+  if (oldClean === newClean) return newClean;
+  if (root.voiceGroups.includes(newClean)) throw new Error(`分组「${newClean}」已存在`);
+  const idx = root.voiceGroups.indexOf(oldClean);
+  if (idx >= 0) root.voiceGroups[idx] = newClean;
+  else root.voiceGroups.push(newClean);
+  root.collapsedVoiceGroups = root.collapsedVoiceGroups.map((k) => (k === oldClean ? newClean : k));
+  for (const v of root.myVoices) {
+    if (v && v.group === oldClean) v.group = newClean;
+  }
+  save4();
+  return newClean;
+}
+function deleteFishVoiceGroup(name) {
+  const clean = normalizeFishVoiceGroupName(name);
+  if (!clean) return false;
+  const root = getRoot4();
+  root.voiceGroups = root.voiceGroups.filter((g) => g !== clean);
+  root.collapsedVoiceGroups = root.collapsedVoiceGroups.filter((k) => k !== clean);
+  for (const v of root.myVoices) {
+    if (v && v.group === clean) v.group = "";
+  }
+  save4();
+  return true;
+}
+function setFishVoiceGroup(voiceId, groupName) {
+  const root = getRoot4();
+  const target = root.myVoices.find((v) => v.voice_id === voiceId);
+  if (!target) return false;
+  const clean = normalizeFishVoiceGroupName(groupName);
+  target.group = clean;
+  if (clean && !root.voiceGroups.includes(clean)) {
+    root.voiceGroups.push(clean);
+  }
+  save4();
+  return true;
+}
+function setFishVoicesGroupBatch(voiceIds, groupName) {
+  const idSet = new Set(Array.isArray(voiceIds) ? voiceIds.map((id) => String(id || "").trim()).filter(Boolean) : []);
+  if (!idSet.size) return 0;
+  const root = getRoot4();
+  const clean = normalizeFishVoiceGroupName(groupName);
+  let moved = 0;
+  for (const v of root.myVoices) {
+    if (v && idSet.has(v.voice_id)) {
+      v.group = clean;
+      moved += 1;
+    }
+  }
+  if (moved > 0) {
+    if (clean && !root.voiceGroups.includes(clean)) {
+      root.voiceGroups.push(clean);
+    }
+    save4();
+  }
+  return moved;
+}
+function isFishVoiceGroupCollapsed(groupKey) {
+  const key = String(groupKey || "").trim();
+  if (!key) return false;
+  return getRoot4().collapsedVoiceGroups.includes(key);
+}
+function toggleFishVoiceGroupCollapsed(groupKey) {
+  const key = String(groupKey || "").trim();
+  if (!key) return false;
+  const root = getRoot4();
+  const idx = root.collapsedVoiceGroups.indexOf(key);
+  let collapsed;
+  if (idx >= 0) {
+    root.collapsedVoiceGroups.splice(idx, 1);
+    collapsed = false;
+  } else {
+    root.collapsedVoiceGroups.push(key);
+    collapsed = true;
+  }
+  save4();
+  return collapsed;
+}
+function setAllFishVoiceGroupsCollapsed(collapsed) {
+  const root = getRoot4();
+  if (!collapsed) {
+    root.collapsedVoiceGroups = [];
+  } else {
+    const keys = new Set(root.voiceGroups);
+    if (root.myVoices.some((v) => !v?.group)) keys.add(FISH_UNGROUPED_VOICE_KEY);
+    root.collapsedVoiceGroups = Array.from(keys);
+  }
+  save4();
 }
 function removeMyVoice2(voiceId) {
   const root = getRoot4();
@@ -10760,6 +13062,24 @@ function removeMyVoice2(voiceId) {
     root.narrationVoiceId = "";
   }
   save4();
+}
+function removeMyVoicesBatch(voiceIds) {
+  const idSet = new Set(Array.isArray(voiceIds) ? voiceIds.map((id) => String(id || "").trim()).filter(Boolean) : []);
+  if (!idSet.size) return 0;
+  const root = getRoot4();
+  const before = root.myVoices.length;
+  root.myVoices = root.myVoices.filter((v) => !v || !idSet.has(v.voice_id));
+  const removed = before - root.myVoices.length;
+  if (idSet.has(root.currentVoiceId)) {
+    root.currentVoiceId = DEFAULT_REFERENCE_TOKEN;
+  }
+  if (idSet.has(root.narrationVoiceId)) {
+    root.narrationVoiceId = "";
+  }
+  if (removed > 0) {
+    save4();
+  }
+  return removed;
 }
 async function syncSelfModelsFromCloud(opts = {}) {
   const keys = parseApiKeys(Array.isArray(opts.apiKeys) && opts.apiKeys.length ? opts.apiKeys : opts.apiKey);
@@ -11474,8 +13794,9 @@ var init_minimax_tts = __esm({
 
 // utils/minimax-dispatch.js
 import { extension_settings as extension_settings20 } from "../../../extensions.js";
-function generateMinimaxCacheKey(text2, control, voiceId) {
-  return generateTtsCacheKey(text2, control || "", `minimax:${voiceId || "none"}`);
+function generateMinimaxCacheKey(text2, control, voiceId, extraTone = null) {
+  const toneSuffix = Array.isArray(extraTone) && extraTone.length > 0 ? `|pron:${extraTone.join(",")}` : "";
+  return generateTtsCacheKey(text2, control || "", `minimax:${voiceId || "none"}${toneSuffix}`);
 }
 function setPhase(phase, extra = {}) {
   if (phase === "waiting") {
@@ -11551,6 +13872,13 @@ async function initiateMinimaxRequest(requestData) {
         setPhase("generating");
       }
     });
+    const basePronDict = buildPronDict(settings4.pronDict);
+    const extraTone = Array.isArray(requestData.extraPronDictTone) ? requestData.extraPronDictTone : [];
+    const mergedTone = [
+      ...(Array.isArray(basePronDict?.tone) ? basePronDict.tone : []),
+      ...extraTone
+    ];
+    const finalPronDict = mergedTone.length > 0 ? { tone: [...new Set(mergedTone)] } : null;
     const resp = await cli.t2a({
       text: text2,
       voiceId,
@@ -11565,7 +13893,7 @@ async function initiateMinimaxRequest(requestData) {
       bitrate: settings4.bitrate || 128e3,
       channel: settings4.channel || 1,
       voiceModify: buildVoiceModify(settings4.vm),
-      pronunciationDict: buildPronDict(settings4.pronDict),
+      pronunciationDict: finalPronDict,
       outputFormat: "hex"
     });
     let audioBlob;
@@ -13266,6 +15594,2147 @@ var init_fish_dispatch = __esm({
     init_tts_notification();
   }
 });
+
+// utils/local-tts.js
+init_config();
+init_tts_cache();
+init_ui_float_ball();
+init_tts_notification();
+import { extension_settings as extension_settingsLocalTts } from "../../../extensions.js";
+
+// 远端“四个 TTS 模型”中的三个 GPU 服务共用同一套 FastAPI 契约：
+//   GET  /health   服务/模型状态
+//   POST /tts      请求体 JSON，返回 audio/wav
+//   POST /unload   释放显存（当前模型保留，下次 /tts 懒加载）
+// ref_audio 必须是 TTS 服务器本机的绝对路径，因此这里的音色是“音色名 + 远端路径 + 参考文本”，而不是本地上传。
+
+var LOCAL_TTS_DEFAULT_REF_ZH = "";
+var LOCAL_TTS_DEFAULT_REF_TEXT_ZH = "希望你以后能够做的比我还好呦。";
+
+var AUDIOCPP_DEFAULT_MODELS = [
+  { id: "indextts25", family: "index_tts2", task: "tts", mode: "offline" },
+  { id: "cosyvoice3", family: "cosyvoice3", task: "tts", mode: "offline" },
+  { id: "irodori-v5-f16", family: "irodori_tts_v5", task: "tts", mode: "offline" },
+  { id: "omnivoice", family: "omnivoice", task: "tts", mode: "offline" },
+  { id: "qwen3-tts-06b", family: "qwen3_tts", task: "tts", mode: "offline" }
+];
+var AUDIOCPP_QWEN3_PRESET_VOICES = ["Vivian", "Serena", "Uncle_Fu", "Dylan", "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"];
+var AUDIOCPP_NOREF_VOICE_ID = "__noref__";
+var AUDIOCPP_NOREF_VOICE_LABEL = "不使用参考（若模型支持：默认/内置音色或指令描述）";
+function createAudioCppNoRefVoice() {
+  return {
+    id: AUDIOCPP_NOREF_VOICE_ID,
+    name: AUDIOCPP_NOREF_VOICE_ID,
+    voice_id: AUDIOCPP_NOREF_VOICE_ID,
+    refAudio: "",
+    refText: "",
+    model: "",
+    instruct: "",
+    styleInstruct: "",
+    lang: "multi"
+  };
+}
+function doesAudioCppModelSupportNoRef(modelId, discoveredModels = [], settings = null) {
+  const family = inferAudioCppModelFamily(modelId, discoveredModels);
+  if (family === "index_tts2" || family === "cosyvoice3") return false;
+  if (family === "qwen3_tts" && String(settings?.qwen3Mode || "custom_voice") === "voice_clone") return false;
+  return true;
+}
+var audioCppLastUsedModelId = "";
+
+var LOCAL_TTS_PROVIDER_DEFS = {
+  audiocpp: {
+    id: "audiocpp",
+    label: "audio.cpp",
+    shortLabel: "audio.cpp",
+    protocol: "audiocpp",
+    settingsKey: "audiocpp",
+    defaultUrl: "http://127.0.0.1:8080",
+    port: 8080,
+    matchingProfilesKey: "audiocpp_character_matching_profiles",
+    currentMatchingProfileKey: "current_audiocpp_character_matching_profile",
+    prefixPattern: /^(?:audiocpp|audio\.cpp|audio-cpp|audio_cpp|acpp):/i,
+    supportsRefText: true,
+    supportsEmotionText: true,
+    supportsLanguage: true,
+    supportsSpeed: true,
+    supportsPerVoiceModel: true,
+    defaultTimeoutSec: 900
+  }
+};
+
+var localTtsQueueTails = /* @__PURE__ */ new Map();
+var localTtsLoadedHints = /* @__PURE__ */ new Set();
+var activeLocalTtsStreamPolicy = null;
+
+function getLocalTtsProviderDef(providerId) {
+  return LOCAL_TTS_PROVIDER_DEFS[providerId] || null;
+}
+
+function isLocalTtsProvider(providerId) {
+  return Boolean(LOCAL_TTS_PROVIDER_DEFS[providerId]);
+}
+
+function getLocalTtsDefaultRoot(providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def || !defaultSettings) return {};
+  return defaultSettings[def.settingsKey] || {};
+}
+
+function clampLocalTtsNumber(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeLocalTtsBaseUrl(value, providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  const fallback = def?.defaultUrl || "";
+  let raw = String(value || "").trim() || fallback;
+  raw = raw.replace(/\/+$/, "");
+  raw = raw.replace(/\/(?:v1\/audio\/speech|v1\/models\/unload|v1\/models|tts|health|unload)$/i, "");
+  raw = raw.replace(/\/+$/, "");
+  return raw || fallback;
+}
+
+function normalizeAudioCppPath(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/^[A-Za-z]:[\\/]/.test(raw)) return raw.replace(/\\/g, "/");
+  return raw;
+}
+
+function inferAudioCppModelFamily(modelId, discoveredModels = []) {
+  const target = String(modelId || "").trim().toLowerCase();
+  if (!target) return "generic";
+  const list = Array.isArray(discoveredModels) ? discoveredModels : [];
+  const hit = list.find((m) => String(m?.id || "").trim().toLowerCase() === target);
+  if (hit && hit.family) return String(hit.family).trim().toLowerCase();
+  const defHit = AUDIOCPP_DEFAULT_MODELS.find((m) => m.id.toLowerCase() === target);
+  if (defHit) return defHit.family;
+  if (/index[_-]?tts/i.test(target)) return "index_tts2";
+  if (/cosyvoice/i.test(target)) return "cosyvoice3";
+  if (/irodori/i.test(target)) return "irodori_tts_v5";
+  if (/omnivoice/i.test(target)) return "omnivoice";
+  if (/qwen3[_-]?tts/i.test(target)) return "qwen3_tts";
+  return "generic";
+}
+
+var AUDIOCPP_VOICE_LANG_OPTIONS = [
+  { code: "", label: "未知（严格拦截）" },
+  { code: "ja", label: "日文 (ja)" },
+  { code: "zh", label: "中文 (zh)" },
+  { code: "en", label: "英文 (en)" },
+  { code: "multi", label: "多语种通用 (multi)" },
+  { code: "ko", label: "韩文 (ko)" },
+  { code: "es", label: "西班牙文 (es)" },
+  { code: "ar", label: "阿拉伯文 (ar)" },
+  { code: "de", label: "德文 (de)" },
+  { code: "fr", label: "法文 (fr)" },
+  { code: "it", label: "意大利文 (it)" },
+  { code: "ru", label: "俄文 (ru)" },
+  { code: "yue", label: "粤语 (yue)" }
+];
+var AUDIOCPP_VOICE_LANG_LABELS = {
+  "": "未知·已拦截",
+  ja: "日文 ja",
+  zh: "中文 zh",
+  en: "英文 en",
+  multi: "多语种",
+  ko: "韩文 ko",
+  es: "西文 es",
+  ar: "阿文 ar",
+  de: "德文 de",
+  fr: "法文 fr",
+  it: "意文 it",
+  ru: "俄文 ru",
+  yue: "粤语 yue"
+};
+function inferAudioCppVoiceLang(name, refAudio) {
+  const stem = String(refAudio || "").split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") || "";
+  const candidates = [String(name || "").trim(), stem];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    if (/(?:^|[-_\s.(（【])(?:ja|jp|jpn|japanese)(?:$|[-_\s.)）】])/i.test(raw) || /日配|日语|日文/.test(raw)) return "ja";
+    if (/(?:^|[-_\s.(（【])(?:zh|cn|chs|cht|chinese|mandarin)(?:$|[-_\s.)）】])/i.test(raw) || /中配|中文|国语|普通话/.test(raw) || /zero_shot_prompt/i.test(raw)) return "zh";
+    if (/(?:^|[-_\s.(（【])(?:en|eng|english)(?:$|[-_\s.)）】])/i.test(raw) || /英配|英文|英语/.test(raw)) return "en";
+  }
+  return "";
+}
+function getAudioCppModelSupportedLangs(modelId, discoveredModels = []) {
+  const family = inferAudioCppModelFamily(modelId, discoveredModels);
+  if (family === "irodori_tts_v5") return ["ja"];
+  if (family === "index_tts2") return ["zh", "en", "ja", "es", "ar"];
+  if (family === "cosyvoice3") return ["zh", "en", "ja", "ko", "de", "es", "fr", "it", "ru", "yue"];
+  if (family === "omnivoice") return null;
+  if (family === "qwen3_tts") return ["zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"];
+  return null;
+}
+function resolveAudioCppEffectiveModel(settings, voice = null, { isNarration = false, overrideModel = "" } = {}) {
+  const explicitOverride = String(overrideModel || "").trim();
+  if (explicitOverride) return explicitOverride;
+  if (settings?.allowPerVoiceModel === true && String(voice?.model || "").trim()) {
+    return String(voice.model).trim();
+  }
+  return String((isNarration ? (settings?.narrationModel || settings?.model) : settings?.model) || "indextts25").trim();
+}
+function isAudioCppVoiceCompatibleWithModel(voice, modelId, discoveredModels = []) {
+  if (voice?.id === "__noref__" || voice?.id === "__qwen3_preset__") return true;
+  const lang = String(voice?.lang || "").trim().toLowerCase();
+  if (!lang) return false;
+  if (lang === "multi") return true;
+  const supported = getAudioCppModelSupportedLangs(modelId, discoveredModels);
+  return supported === null || supported.includes(lang);
+}
+function describeAudioCppVoiceCompatibilityError(voice, modelId, discoveredModels = []) {
+  const name = voice?.name || "未命名";
+  const lang = String(voice?.lang || "").trim().toLowerCase();
+  if (!lang) {
+    return `audio.cpp（${modelId}）：音色「${name}」语种未知，已严格拦截。请先在 audio.cpp 音色列表中手动指定该音色的语种`;
+  }
+  const supported = getAudioCppModelSupportedLangs(modelId, discoveredModels) || [];
+  return `audio.cpp（${modelId}）：音色「${name}」语种为 ${lang}，当前模型仅支持 [${supported.join(", ")}]，已拦截`;
+}
+function isActiveAudioCppIrodoriModel(rootSettings, isNarration = false) {
+  const provider = isNarration ? rootSettings?.narration_engine : rootSettings?.voice_tts_provider;
+  if (provider !== "audiocpp") {
+    return { isIrodori: false, isV5: false, modelId: "", family: "" };
+  }
+  const acpp = getLocalTtsSettings("audiocpp");
+  const modelId = String((isNarration ? (acpp.narrationModel || acpp.model) : acpp.model) || "indextts25").trim();
+  const family = inferAudioCppModelFamily(modelId, acpp.discoveredModels);
+  return {
+    isIrodori: family === "irodori_tts_v5",
+    isV5: family === "irodori_tts_v5",
+    modelId,
+    family
+  };
+}
+
+function parseAudioCppExtraOptions(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return { ok: true, value: {} };
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "高级附加 options 必须是 JSON 对象（例如 {\"seed\": 42}）" };
+    }
+    return { ok: true, value: parsed };
+  } catch (error) {
+    return { ok: false, error: `高级附加 options JSON 格式错误：${error?.message || error}` };
+  }
+}
+
+function getLocalTtsSettings(providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) return {};
+  const rootSettings = extension_settingsLocalTts[extensionName] = extension_settingsLocalTts[extensionName] || {};
+  if (!rootSettings[def.settingsKey] || typeof rootSettings[def.settingsKey] !== "object" || Array.isArray(rootSettings[def.settingsKey])) {
+    rootSettings[def.settingsKey] = JSON.parse(JSON.stringify(getLocalTtsDefaultRoot(providerId)));
+  }
+  const target = rootSettings[def.settingsKey];
+  const defaults = getLocalTtsDefaultRoot(providerId);
+  for (const key of Object.keys(defaults)) {
+    if (target[key] === undefined) {
+      target[key] = Array.isArray(defaults[key]) ? JSON.parse(JSON.stringify(defaults[key])) : defaults[key];
+    }
+  }
+  target.apiUrl = normalizeLocalTtsBaseUrl(target.apiUrl || def.defaultUrl, providerId);
+  target.apiKey = String(target.apiKey || "").trim();
+  target.timeoutSec = Math.round(clampLocalTtsNumber(target.timeoutSec, 10, 1800, def.defaultTimeoutSec));
+  target.autoUnloadOthers = target.autoUnloadOthers !== false;
+  target.corsProxyMode = ["auto", "proxy", "direct"].includes(target.corsProxyMode) ? target.corsProxyMode : "auto";
+  if (!Array.isArray(target.voices)) target.voices = [];
+  target.voices = target.voices.map((rawVoice, index) => {
+    const voice = typeof rawVoice === "string" ? { name: rawVoice } : (rawVoice && typeof rawVoice === "object" ? rawVoice : {});
+    const name = String(voice.name || voice.label || voice.id || `音色 ${index + 1}`).trim() || `音色 ${index + 1}`;
+    const entry = {
+      id: String(voice.id || `voice_${index + 1}_${Date.now()}`),
+      name,
+      refAudio: String(voice.refAudio ?? voice.ref_audio ?? voice.ref ?? "").trim(),
+      refText: String(voice.refText ?? voice.ref_text ?? "").trim()
+    };
+    if (def.supportsPerVoiceModel) {
+      entry.model = String(voice.model || "").trim();
+      entry.instruct = String(voice.instruct || "").trim();
+      entry.styleInstruct = String(voice.styleInstruct ?? voice.style_instruct ?? "").trim();
+      entry.lang = voice.lang === undefined
+        ? inferAudioCppVoiceLang(name, entry.refAudio)
+        : String(voice.lang || "").trim().toLowerCase();
+    }
+    return entry;
+  });
+  const voiceNames = target.voices.map((v) => v.name);
+  const allowNoRef = def.protocol === "audiocpp";
+  target.currentVoice = String(target.currentVoice || "").trim();
+  if (target.currentVoice && !(allowNoRef && target.currentVoice === AUDIOCPP_NOREF_VOICE_ID) && !voiceNames.includes(target.currentVoice)) {
+    target.currentVoice = voiceNames[0] || "";
+  }
+  if (!target.currentVoice && voiceNames.length) target.currentVoice = voiceNames[0];
+  target.narrationVoice = String(target.narrationVoice || "").trim();
+  if (target.narrationVoice && !(allowNoRef && target.narrationVoice === AUDIOCPP_NOREF_VOICE_ID) && !voiceNames.includes(target.narrationVoice)) {
+    target.narrationVoice = "";
+  }
+  target.testText = String(target.testText || defaults.testText || "");
+  target.testEmoText = String(target.testEmoText || "");
+  if (def.supportsEmotionText) {
+    target.emoText = String(target.emoText || "");
+    target.useContextAsEmotionText = target.useContextAsEmotionText === true;
+    target.emoAlpha = clampLocalTtsNumber(target.emoAlpha, 0, 1, 0.6);
+    target.speed = clampLocalTtsNumber(target.speed, 0.5, 2, 1);
+  }
+  if (def.supportsLanguage) {
+    target.language = String(target.language || "auto").trim() || "auto";
+  }
+  if (providerId === "audiocpp") {
+    target.allowPerVoiceModel = target.allowPerVoiceModel === true;
+    target.autoRetryBadAudio = target.autoRetryBadAudio !== false;
+    target.maxBadAudioRetries = Math.round(clampLocalTtsNumber(target.maxBadAudioRetries, 0, 3, 1));
+    target.voiceGapSameSpeakerSec = clampLocalTtsNumber(target.voiceGapSameSpeakerSec, 0, 3, 0.25);
+    target.voiceGapSpeakerSwitchSec = clampLocalTtsNumber(target.voiceGapSpeakerSwitchSec, 0, 3, 0.4);
+    target.model = String(target.model || "indextts25").trim() || "indextts25";
+    target.narrationModel = String(target.narrationModel || "").trim();
+    if (!Array.isArray(target.discoveredModels) || target.discoveredModels.length === 0) {
+      target.discoveredModels = JSON.parse(JSON.stringify(AUDIOCPP_DEFAULT_MODELS));
+    } else {
+      target.discoveredModels = target.discoveredModels
+        .filter((m) => m && typeof m === "object" && String(m.id || "").trim())
+        .map((m) => ({
+          id: String(m.id).trim(),
+          family: String(m.family || inferAudioCppModelFamily(m.id, [])).trim().toLowerCase(),
+          task: String(m.task || "tts").trim().toLowerCase(),
+          mode: String(m.mode || "offline").trim().toLowerCase(),
+          loaded: m.loaded === true,
+          configured: m.configured !== false
+        }));
+      if (!target.discoveredModels.length) {
+        target.discoveredModels = JSON.parse(JSON.stringify(AUDIOCPP_DEFAULT_MODELS));
+      }
+    }
+    const allowedLangs = ["auto", "zh", "en", "ja", "ko", "es", "ar", "de", "fr", "it", "ru", "yue"];
+    const langLower = String(target.language || "auto").trim().toLowerCase();
+    target.language = allowedLangs.includes(langLower) ? langLower : "auto";
+    const allowedModes = ["speaker_ref", "vector", "text"];
+    target.emotionMode = allowedModes.includes(String(target.emotionMode || "")) ? String(target.emotionMode) : "text";
+    if (!Array.isArray(target.emoVec) || target.emoVec.length !== 8) {
+      const vec = Array.isArray(target.emoVec) ? target.emoVec.slice(0, 8) : [];
+      while (vec.length < 8) vec.push(0);
+      target.emoVec = vec;
+    }
+    target.emoVec = target.emoVec.map((v) => clampLocalTtsNumber(v, 0, 1, 0));
+    target.useRandom = target.useRandom === true;
+    target.textNormalization = target.textNormalization !== false;
+    target.maxTextTokensPerSegment = Math.round(clampLocalTtsNumber(target.maxTextTokensPerSegment, 20, 600, 120));
+    target.trimTailNoise = target.trimTailNoise === true;
+    const allowedTemplates = ["auto", "zero_shot", "cross_lingual", "instruct"];
+    target.cosyvoiceTemplate = allowedTemplates.includes(String(target.cosyvoiceTemplate || "")) ? String(target.cosyvoiceTemplate) : "auto";
+    target.cosyvoiceInstruct = String(target.cosyvoiceInstruct || "").trim();
+    target.cosyvoiceUseContextAsInstruct = target.cosyvoiceUseContextAsInstruct === true;
+    if (target.cosyvoiceTextChunkSize === undefined || target.cosyvoiceTextChunkSize === null) {
+      target.cosyvoiceTextChunkSize = 50;
+    } else if (String(target.cosyvoiceTextChunkSize).trim() === "") {
+      target.cosyvoiceTextChunkSize = "";
+    } else {
+      target.cosyvoiceTextChunkSize = Math.round(clampLocalTtsNumber(target.cosyvoiceTextChunkSize, 20, 600, 50));
+    }
+    target.irodoriVoiceInstruct = String(target.irodoriVoiceInstruct || "").trim();
+    target.irodoriStyleInstruct = String(target.irodoriStyleInstruct || "").trim();
+    target.irodoriUseContextAsStyle = target.irodoriUseContextAsStyle === true;
+    target.irodoriSteps = Math.round(clampLocalTtsNumber(target.irodoriSteps, 0, 200, 0));
+    target.irodoriTrimTail = target.irodoriTrimTail !== false;
+    target.irodoriAutoContinuation = target.irodoriAutoContinuation === true;
+    target.irodoriContinuationMode = ["split_only", "same_character"].includes(String(target.irodoriContinuationMode || "")) ? String(target.irodoriContinuationMode) : "split_only";
+    target.irodoriContinuationMaxPrevSec = Math.round(clampLocalTtsNumber(target.irodoriContinuationMaxPrevSec, 2, 40, 20));
+    target.irodoriScheduleMode = ["linear", "sway"].includes(String(target.irodoriScheduleMode || "")) ? String(target.irodoriScheduleMode) : "linear";
+    target.irodoriSwayCoeff = clampLocalTtsNumber(target.irodoriSwayCoeff, -5, 5, -1);
+    const keepOptNumStr = (v) => {
+      const s = String(v ?? "").trim();
+      return s && Number.isFinite(Number(s)) ? s : "";
+    };
+    target.irodoriRefDurationSec = keepOptNumStr(target.irodoriRefDurationSec);
+    target.irodoriDurationSec = keepOptNumStr(target.irodoriDurationSec);
+    target.irodoriMinDurationSec = clampLocalTtsNumber(target.irodoriMinDurationSec, 0.1, 60, 0.5);
+    target.irodoriMaxDurationSec = keepOptNumStr(target.irodoriMaxDurationSec);
+    target.irodoriTextChunkMode = ["endline", "japanese", "tag_aware", "word_budget"].includes(String(target.irodoriTextChunkMode || "")) ? String(target.irodoriTextChunkMode) : "endline";
+    target.irodoriTextChunkSize = keepOptNumStr(target.irodoriTextChunkSize);
+    target.irodoriGuidanceMode = ["independent", "alternating", "joint"].includes(String(target.irodoriGuidanceMode || "")) ? String(target.irodoriGuidanceMode) : "independent";
+    target.irodoriTextGuidanceScale = clampLocalTtsNumber(target.irodoriTextGuidanceScale, 0, 20, 3);
+    target.irodoriSpeakerGuidanceScale = clampLocalTtsNumber(target.irodoriSpeakerGuidanceScale, 0, 20, 5);
+    target.irodoriCaptionGuidanceScale = clampLocalTtsNumber(target.irodoriCaptionGuidanceScale, 0, 20, 3);
+    target.irodoriStyleGuidanceScale = clampLocalTtsNumber(target.irodoriStyleGuidanceScale, 0, 20, 5);
+    target.irodoriTagGuidanceScale = clampLocalTtsNumber(target.irodoriTagGuidanceScale, 0, 20, 5);
+    target.irodoriGuidanceScale = keepOptNumStr(target.irodoriGuidanceScale);
+    target.irodoriGuidanceMinT = clampLocalTtsNumber(target.irodoriGuidanceMinT, 0, 1, 0.5);
+    target.irodoriGuidanceMaxT = clampLocalTtsNumber(target.irodoriGuidanceMaxT, 0, 1, 1);
+    target.irodoriCaptionGuidanceMinT = clampLocalTtsNumber(target.irodoriCaptionGuidanceMinT, 0, 1, 0.7);
+    target.irodoriStyleGuidanceMinT = clampLocalTtsNumber(target.irodoriStyleGuidanceMinT, 0, 1, 0.7);
+    target.irodoriTagGuidanceMinT = clampLocalTtsNumber(target.irodoriTagGuidanceMinT, 0, 1, 0.7);
+    target.irodoriSpeakerEmbeddingFile = String(target.irodoriSpeakerEmbeddingFile || "").trim();
+    target.irodoriSeed = keepOptNumStr(target.irodoriSeed);
+    target.omnivoiceInstruct = String(target.omnivoiceInstruct || "").trim();
+    target.omnivoiceUseContextAsInstruct = target.omnivoiceUseContextAsInstruct === true;
+    target.omnivoiceSteps = Math.round(clampLocalTtsNumber(target.omnivoiceSteps, 1, 100, 32));
+    target.omnivoiceGuidanceScale = clampLocalTtsNumber(target.omnivoiceGuidanceScale, 0, 10, 2);
+    target.omnivoiceShift = clampLocalTtsNumber(target.omnivoiceShift, 0, 5, 0.1);
+    target.omnivoiceDenoise = target.omnivoiceDenoise !== false;
+    target.omnivoicePreprocessPrompt = target.omnivoicePreprocessPrompt !== false;
+    target.omnivoicePostprocessOutput = target.omnivoicePostprocessOutput !== false;
+    target.omnivoiceLayerPenaltyFactor = clampLocalTtsNumber(target.omnivoiceLayerPenaltyFactor, 0, 20, 5);
+    target.omnivoicePositionTemperature = clampLocalTtsNumber(target.omnivoicePositionTemperature, 0, 20, 5);
+    target.omnivoiceClassTemperature = clampLocalTtsNumber(target.omnivoiceClassTemperature, 0, 5, 0);
+    target.omnivoiceDurationSec = keepOptNumStr(target.omnivoiceDurationSec);
+    target.omnivoiceTextChunkMode = ["tag_aware", "endline", "japanese", "word_budget"].includes(String(target.omnivoiceTextChunkMode || "")) ? String(target.omnivoiceTextChunkMode) : "tag_aware";
+    target.omnivoiceTextChunkSize = keepOptNumStr(target.omnivoiceTextChunkSize);
+    target.omnivoiceSeed = keepOptNumStr(target.omnivoiceSeed);
+    target.omnivoiceBatchSize = Math.round(clampLocalTtsNumber(target.omnivoiceBatchSize, 1, 8, 2));
+    target.qwen3Mode = ["custom_voice", "voice_clone", "voice_design"].includes(String(target.qwen3Mode || "")) ? String(target.qwen3Mode) : "custom_voice";
+    const matchedQwenVoice = AUDIOCPP_QWEN3_PRESET_VOICES.find((v) => v.toLowerCase() === String(target.qwen3VoiceId || "").trim().toLowerCase());
+    target.qwen3VoiceId = matchedQwenVoice || "Vivian";
+    target.qwen3Instruct = String(target.qwen3Instruct || "").trim();
+    target.qwen3UseContextAsInstruct = target.qwen3UseContextAsInstruct === true;
+    target.qwen3DoSample = target.qwen3DoSample !== false;
+    target.qwen3Temperature = clampLocalTtsNumber(target.qwen3Temperature, 0.05, 2, 0.9);
+    target.qwen3TopK = Math.round(clampLocalTtsNumber(target.qwen3TopK, 0, 200, 50));
+    target.qwen3TopP = clampLocalTtsNumber(target.qwen3TopP, 0.05, 1, 1);
+    target.qwen3RepetitionPenalty = clampLocalTtsNumber(target.qwen3RepetitionPenalty, 0.5, 2, 1.05);
+    target.qwen3MaxTokens = keepOptNumStr(target.qwen3MaxTokens);
+    target.qwen3XVectorOnlyMode = target.qwen3XVectorOnlyMode === true;
+    target.qwen3TextChunkSize = keepOptNumStr(target.qwen3TextChunkSize);
+    target.qwen3Seed = keepOptNumStr(target.qwen3Seed);
+    target.parallelNarrationDialogue = target.parallelNarrationDialogue === true;
+    target.defaultRefText = String(target.defaultRefText || "").trim();
+    target.autoRemoveMissingScannedVoices = target.autoRemoveMissingScannedVoices === true;
+    const rawNarApiUrl = String(target.narrationApiUrl || "").trim();
+    target.narrationApiUrl = rawNarApiUrl ? normalizeLocalTtsBaseUrl(rawNarApiUrl, providerId) : "";
+    target.narrationApiKey = String(target.narrationApiKey || "").trim();
+    if (!Array.isArray(target.refDirs) || target.refDirs.length === 0) {
+      target.refDirs = JSON.parse(JSON.stringify(defaults.refDirs || []));
+    } else {
+      target.refDirs = target.refDirs
+        .filter((d) => d && typeof d === "object")
+        .map((d, idx) => {
+          const rawDepth = d.maxDepth;
+          let maxDepth = 0;
+          if (rawDepth !== undefined && rawDepth !== null && rawDepth !== "" && Number.isFinite(Number(rawDepth))) {
+            maxDepth = Math.max(0, Math.min(3, Math.round(Number(rawDepth))));
+          } else if (d.includeSubdirs === true) {
+            maxDepth = 1;
+          }
+          return {
+            id: String(d.id || `refdir_${idx + 1}_${Date.now()}`),
+            scanPath: String(d.scanPath || d.path || "").trim(),
+            remotePath: String(d.remotePath || d.remoteRoot || "").trim(),
+            maxDepth,
+            enabled: d.enabled !== false
+          };
+        });
+      if (!target.refDirs.length) {
+        target.refDirs = JSON.parse(JSON.stringify(defaults.refDirs || []));
+      }
+    }
+    target.extraOptionsJson = String(target.extraOptionsJson || "");
+  }
+  return target;
+}
+
+function localTtsAuthHeaders(settings) {
+  const apiKey = String(settings?.apiKey || "").trim();
+  return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+}
+
+async function localTtsParseError(response, providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  const label = def?.label || "本地 TTS";
+  let message = `${label} 请求失败（HTTP ${response.status}）`;
+  try {
+    const raw = await response.text();
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        if (typeof data?.detail === "string" && data.detail) message = data.detail;
+        else if (Array.isArray(data?.detail)) {
+          const parts = data.detail.map((item) => item?.msg || item?.message || JSON.stringify(item)).filter(Boolean);
+          if (parts.length) message = parts.join("；");
+        } else if (typeof data?.error === "string" && data.error) message = data.error;
+        else if (typeof data?.error?.message === "string" && data.error.message) message = data.error.message;
+        else if (typeof data?.message === "string" && data.message) message = data.message;
+      } catch (_) {
+        if (raw.length <= 300) message = raw.trim();
+      }
+    }
+  } catch (_) {
+  }
+  if (response.status === 507) {
+    message = `CUDA 显存不足（507）：${message}`;
+  } else if (response.status === 503) {
+    message = `模型加载失败（503）：${message}`;
+  }
+  const error = new Error(message);
+  error.status = response.status;
+  return error;
+}
+
+async function localTtsFetchWithTimeout(url, options = {}, timeoutMs = 0, externalSignal = null) {
+  const controller = new AbortController();
+  let timer = null;
+  let timedOut = false;
+  if (timeoutMs > 0) {
+    timer = setTimeout(() => {
+      timedOut = true;
+      try { controller.abort(new Error("timeout")); } catch (_) { controller.abort(); }
+    }, timeoutMs);
+  }
+  const onExternalAbort = () => {
+    try { controller.abort(externalSignal?.reason); } catch (_) { controller.abort(); }
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) onExternalAbort();
+    else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (externalSignal?.aborted) {
+      const abortError = new Error("Aborted");
+      abortError.name = "AbortError";
+      throw abortError;
+    }
+    if (timedOut || controller.signal.aborted) {
+      const timeoutError = new Error(`本地 TTS 请求超时（${Math.max(1, Math.round(timeoutMs / 1000))} 秒）`);
+      timeoutError.name = "TimeoutError";
+      throw timeoutError;
+    }
+    if (error?.name === "AbortError") throw error;
+    const networkError = new Error(`无法连接本地 TTS 服务（${url}）：${error?.message || error}`);
+    networkError.cause = error;
+    throw networkError;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (externalSignal) {
+      try { externalSignal.removeEventListener("abort", onExternalAbort); } catch (_) {}
+    }
+  }
+}
+
+var localTtsCorsBlockedKeys = /* @__PURE__ */ new Set();
+
+function getLocalTtsProxyOrigin() {
+  try {
+    const loc = (typeof window !== "undefined" && window.location) || (typeof location !== "undefined" ? location : null);
+    if (loc && /^https?:$/.test(loc.protocol) && loc.origin && loc.origin !== "null") return loc.origin;
+  } catch (_) {
+  }
+  return "";
+}
+
+function buildLocalTtsProxyUrl(targetUrl) {
+  const origin = getLocalTtsProxyOrigin();
+  if (!origin || !targetUrl) return "";
+  return `${origin}/proxy/${encodeURIComponent(targetUrl)}`;
+}
+
+function isLocalTtsNetworkOrCorsError(error) {
+  if (!error || error?.name === "AbortError" || error?.name === "TimeoutError") return false;
+  if (error?.name === "TypeError" || error?.cause?.name === "TypeError") return true;
+  return /failed to fetch|networkerror|cors|load failed|无法连接/i.test(String(error?.message || ""));
+}
+
+function localTtsProxyHandledError(message) {
+  const error = new Error(message);
+  error.localTtsProxyHandled = true;
+  return error;
+}
+
+// 酒馆 corsProxyMiddleware 的 forwardFetchResponse 不保留上游 Content-Type / X-* 响应头，
+// 所以这里用 clone().text() 区分“酒馆代理自身错误(明文)”与“上游 FastAPI 的 JSON 报错”。
+async function describeLocalTtsProxyFailure(proxyResponse, { targetUrl, base, directError = null } = {}) {
+  if (!proxyResponse || proxyResponse.ok) return;
+  let text = "";
+  try {
+    text = await proxyResponse.clone().text();
+  } catch (_) {
+  }
+  const lower = text.toLowerCase();
+  if (proxyResponse.status === 404 && (lower.includes("cors proxy") || lower.includes("enable it in config"))) {
+    throw localTtsProxyHandledError("酒馆 CORS 代理未启用（HTTP 404）：请在 config.yaml 启用 enableCorsProxy（或使用 --corsProxy 启动），或为 TTS 服务开启 CORS 后把“浏览器访问方式”改为“仅直连”");
+  }
+  if (proxyResponse.status >= 500) {
+    const looksJson = text.trim().startsWith("{");
+    if (!looksJson) {
+      const directText = directError ? `直连 ${targetUrl} 失败（${directError?.message || directError}）；` : "";
+      const snippet = text.trim() ? `：${text.trim().slice(0, 160)}` : "";
+      throw localTtsProxyHandledError(`${directText}酒馆 CORS 代理转发失败（HTTP ${proxyResponse.status}${snippet}）。请确认 TTS 服务已启动并监听 ${base}，且 config.yaml 的 enableCorsProxy 为 true`);
+    }
+  }
+}
+
+// 本地统一 API 没有 CORSMiddleware（FastAPI 默认），而浏览器页面通常跑在酒馆的另一个端口/主机上：
+// 直连 localhost:8011 会被 CORS 拦截，LAN 终端上的浏览器 localhost 也不是酒馆主机。
+// SillyTavern 自带同源 CORS 代理（config.yaml: enableCorsProxy=true → /proxy/<url>），
+// 所以 auto 模式直连失败时改用酒馆服务端转发；API 地址设置仍保持 http://localhost:XXXX。
+async function localTtsFetchUpstream(providerId, settings, path, options = {}, timeoutMs = 0, externalSignal = null) {
+  const base = normalizeLocalTtsBaseUrl(settings?.apiUrl, providerId);
+  const targetUrl = `${base}${path}`;
+  const mode = ["auto", "proxy", "direct"].includes(settings?.corsProxyMode) ? settings.corsProxyMode : "auto";
+  const blockedKey = `${providerId}|${targetUrl}`;
+  const proxyUrl = buildLocalTtsProxyUrl(targetUrl);
+  const proxyOnly = mode === "proxy" || (mode === "auto" && localTtsCorsBlockedKeys.has(blockedKey));
+  if (proxyOnly) {
+    if (!proxyUrl) {
+      throw new Error("当前不是 http/https 页面，无法构造酒馆 CORS 代理地址；请直接连接已开启 CORS 的本地 TTS 服务");
+    }
+    const proxyResponse = await localTtsFetchWithTimeout(proxyUrl, options, timeoutMs, externalSignal);
+    await describeLocalTtsProxyFailure(proxyResponse, { targetUrl, base });
+    if (proxyResponse.status !== 404) localTtsCorsBlockedKeys.add(blockedKey);
+    return proxyResponse;
+  }
+  try {
+    return await localTtsFetchWithTimeout(targetUrl, options, timeoutMs, externalSignal);
+  } catch (error) {
+    if (mode !== "auto" || !proxyUrl || !isLocalTtsNetworkOrCorsError(error)) throw error;
+    try {
+      const proxyResponse = await localTtsFetchWithTimeout(proxyUrl, options, timeoutMs, externalSignal);
+      await describeLocalTtsProxyFailure(proxyResponse, { targetUrl, base, directError: error });
+      if (proxyResponse.status !== 404) localTtsCorsBlockedKeys.add(blockedKey);
+      return proxyResponse;
+    } catch (proxyError) {
+      if (proxyError?.name === "AbortError" || proxyError?.name === "TimeoutError") throw proxyError;
+      if (proxyError?.localTtsProxyHandled) throw proxyError;
+      throw new Error(`无法连接 ${targetUrl}（${error?.message || error}）；经酒馆 CORS 代理重试失败：${proxyError?.message || proxyError}`);
+    }
+  }
+}
+
+function resolveAudioCppEndpointSettings(settings, { isNarration = false } = {}) {
+  const cfg = settings && typeof settings === "object" ? settings : getLocalTtsSettings("audiocpp");
+  const narUrl = isNarration ? String(cfg?.narrationApiUrl || "").trim() : "";
+  if (!narUrl) return cfg;
+  return {
+    ...cfg,
+    apiUrl: normalizeLocalTtsBaseUrl(narUrl, "audiocpp"),
+    apiKey: String(cfg?.narrationApiKey || cfg?.apiKey || "").trim()
+  };
+}
+function hasDistinctAudioCppNarrationEndpoint(settings) {
+  const mainUrl = normalizeLocalTtsBaseUrl(settings?.apiUrl, "audiocpp").toLowerCase();
+  const rawNar = String(settings?.narrationApiUrl || "").trim();
+  if (!rawNar) return false;
+  const narUrl = normalizeLocalTtsBaseUrl(rawNar, "audiocpp").toLowerCase();
+  return Boolean(narUrl && narUrl !== mainUrl);
+}
+function isAudioCppDualLaneEnabled(rootSettings = null) {
+  const root = rootSettings || extension_settingsLocalTts[extensionName] || {};
+  const acpp = getLocalTtsSettings("audiocpp");
+  if (acpp.parallelNarrationDialogue !== true) return false;
+  if (hasDistinctAudioCppNarrationEndpoint(acpp)) return true;
+  const dialModel = String(acpp.model || "").trim().toLowerCase();
+  const narModel = String(acpp.narrationModel || acpp.model || "").trim().toLowerCase();
+  return Boolean(dialModel && narModel && dialModel !== narModel);
+}
+function resolveLocalTtsQueueLane(providerId, { isNarration = false, settings = null } = {}) {
+  if (providerId === "audiocpp") {
+    const cfg = settings || getLocalTtsSettings("audiocpp");
+    if (cfg?.parallelNarrationDialogue === true) {
+      const distinctEndpoint = hasDistinctAudioCppNarrationEndpoint(cfg);
+      const dialModel = String(cfg.model || "").trim().toLowerCase();
+      const narModel = String(cfg.narrationModel || cfg.model || "").trim().toLowerCase();
+      if (distinctEndpoint || (dialModel && narModel && dialModel !== narModel)) {
+        return isNarration ? "audiocpp:narration" : "audiocpp:dialogue";
+      }
+    }
+    return "audiocpp:shared";
+  }
+  return providerId || "default";
+}
+function getAudioCppOmniVoiceNarrationBatchSize(rootSettings = null) {
+  const root = rootSettings || extension_settingsLocalTts[extensionName] || {};
+  if (root.narration_engine !== "audiocpp") return 1;
+  const acpp = getLocalTtsSettings("audiocpp");
+  const narModel = String(acpp.narrationModel || acpp.model || "").trim();
+  if (inferAudioCppModelFamily(narModel, acpp.discoveredModels) !== "omnivoice") return 1;
+  const bs = Math.round(clampLocalTtsNumber(acpp.omnivoiceBatchSize, 1, 8, 2));
+  return bs >= 2 ? bs : 1;
+}
+
+async function audioCppFetchModels(settingsOverride = null, { signal = null, timeoutMs = 8000 } = {}) {
+  const settings = settingsOverride || getLocalTtsSettings("audiocpp");
+  const response = await localTtsFetchUpstream("audiocpp", settings, "/v1/models", { headers: localTtsAuthHeaders(settings) }, timeoutMs, signal);
+  if (!response.ok) throw await localTtsParseError(response, "audiocpp");
+  const data = await response.json().catch(() => ({}));
+  const rawList = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.models) ? data.models : []);
+  return rawList
+    .filter((m) => m && typeof m === "object" && String(m.id || "").trim())
+    .filter((m) => !m.task || m.task === "tts" || m.task === "clone")
+    .map((m) => ({
+      id: String(m.id).trim(),
+      family: String(m.family || inferAudioCppModelFamily(m.id, [])).trim().toLowerCase(),
+      task: String(m.task || "tts").trim().toLowerCase(),
+      mode: String(m.mode || "offline").trim().toLowerCase(),
+      loaded: m.loaded === true,
+      configured: m.configured !== false
+    }));
+}
+
+async function localTtsHealthCheck(providerId, settingsOverride = null, { signal = null } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  const settings = settingsOverride || getLocalTtsSettings(providerId);
+  const response = await localTtsFetchUpstream(providerId, settings, "/health", { headers: localTtsAuthHeaders(settings) }, 8000, signal);
+  if (!response.ok) throw await localTtsParseError(response, providerId);
+  const data = await response.json().catch(() => ({}));
+  const result = { ...data, healthy: response.ok && data?.status === "ok" };
+  if (def?.protocol === "audiocpp" && result.healthy) {
+    try {
+      const modelsList = await audioCppFetchModels(settings, { signal, timeoutMs: 8000 });
+      result.modelsList = modelsList;
+      result.loadedModels = modelsList.filter((m) => m.loaded === true).map((m) => m.id);
+    } catch (_) {
+      result.modelsList = [];
+      result.loadedModels = [];
+    }
+    if (hasDistinctAudioCppNarrationEndpoint(settings)) {
+      const narSettings = resolveAudioCppEndpointSettings(settings, { isNarration: true });
+      try {
+        const narResp = await localTtsFetchUpstream(providerId, narSettings, "/health", { headers: localTtsAuthHeaders(narSettings) }, 8000, signal);
+        if (!narResp.ok) throw await localTtsParseError(narResp, providerId);
+        const narData = await narResp.json().catch(() => ({}));
+        let narModels = [];
+        try {
+          narModels = await audioCppFetchModels(narSettings, { signal, timeoutMs: 8000 });
+        } catch (_) {}
+        result.narrationHealth = {
+          healthy: narData?.status === "ok",
+          apiUrl: narSettings.apiUrl,
+          version: narData?.version || "",
+          modelsList: narModels,
+          loadedModels: narModels.filter((m) => m.loaded === true).map((m) => m.id)
+        };
+        const mergedMap = new Map();
+        for (const m of result.modelsList) mergedMap.set(m.id.toLowerCase(), { ...m });
+        for (const m of narModels) {
+          const key = m.id.toLowerCase();
+          if (mergedMap.has(key)) {
+            if (m.loaded) mergedMap.get(key).loaded = true;
+          } else {
+            mergedMap.set(key, { ...m });
+          }
+        }
+        result.modelsList = Array.from(mergedMap.values());
+      } catch (narErr) {
+        result.narrationHealth = {
+          healthy: false,
+          apiUrl: narSettings.apiUrl,
+          error: String(narErr?.message || narErr)
+        };
+      }
+    }
+  }
+  return result;
+}
+
+async function localTtsUnload(providerId, { settings: settingsOverride = null, timeoutMs = 60000, signal = null, modelId = "" } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  const settings = settingsOverride || getLocalTtsSettings(providerId);
+  if (def?.protocol === "audiocpp") {
+    const unloadOneServer = async (srvSettings, allowFallbackId = true) => {
+      let targetIds = [];
+      const explicitId = String(modelId || "").trim();
+      if (explicitId) {
+        targetIds = [explicitId];
+      } else {
+        let modelsQueried = false;
+        let hasLoadedField = false;
+        try {
+          const modelsList = await audioCppFetchModels(srvSettings, { signal, timeoutMs: Math.min(timeoutMs, 8000) });
+          modelsQueried = true;
+          hasLoadedField = modelsList.some((m) => typeof m.loaded === "boolean");
+          if (hasLoadedField) {
+            targetIds = modelsList.filter((m) => m.loaded === true).map((m) => m.id);
+          }
+        } catch (_) {
+        }
+        if (modelsQueried && hasLoadedField && targetIds.length === 0) {
+          return { unloadedIds: [], lastError: null };
+        }
+        if (targetIds.length === 0 && allowFallbackId) {
+          const fallbackId = String(audioCppLastUsedModelId || srvSettings.model || "").trim();
+          if (fallbackId) targetIds = [fallbackId];
+        }
+      }
+      const unloadedIds = [];
+      let lastError = null;
+      for (const id of targetIds) {
+        try {
+          const response = await localTtsFetchUpstream(providerId, srvSettings, "/v1/models/unload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...localTtsAuthHeaders(srvSettings) },
+            body: JSON.stringify({ id })
+          }, timeoutMs, signal);
+          if (!response.ok) {
+            if (response.status === 404) continue;
+            throw await localTtsParseError(response, providerId);
+          }
+          unloadedIds.push(id);
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      return { unloadedIds, lastError };
+    };
+    const mainRes = await unloadOneServer(settings, true);
+    const unloadedIds = [...mainRes.unloadedIds];
+    let lastError = mainRes.lastError;
+    if (hasDistinctAudioCppNarrationEndpoint(settings)) {
+      const narSettings = resolveAudioCppEndpointSettings(settings, { isNarration: true });
+      const narRes = await unloadOneServer(narSettings, false);
+      for (const id of narRes.unloadedIds) {
+        if (!unloadedIds.includes(id)) unloadedIds.push(id);
+      }
+      if (!lastError && narRes.lastError) lastError = narRes.lastError;
+    }
+    if (unloadedIds.length === 0 && lastError) throw lastError;
+    if (audioCppLastUsedModelId && unloadedIds.includes(audioCppLastUsedModelId)) audioCppLastUsedModelId = "";
+    return { status: "ok", unloaded: unloadedIds.length > 0, unloadedIds };
+  }
+  const response = await localTtsFetchUpstream(providerId, settings, "/unload", {
+    method: "POST",
+    headers: localTtsAuthHeaders(settings)
+  }, timeoutMs, signal);
+  if (!response.ok) throw await localTtsParseError(response, providerId);
+  return await response.json().catch(() => ({ status: "ok", loaded: false }) );
+}
+
+async function localTtsTryUnloadProvider(providerId, timeoutMs = 2500) {
+  try {
+    const def = getLocalTtsProviderDef(providerId);
+    const settings = getLocalTtsSettings(providerId);
+    const base = normalizeLocalTtsBaseUrl(settings?.apiUrl, providerId);
+    if (!base) return false;
+    if (def?.protocol === "audiocpp") {
+      const res = await localTtsUnload(providerId, { settings, timeoutMs });
+      return Boolean(res?.status === "ok");
+    }
+    const response = await localTtsFetchUpstream(providerId, settings, "/unload", {
+      method: "POST",
+      headers: localTtsAuthHeaders(settings)
+    }, timeoutMs);
+    return response.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function localTtsAutoUnloadOtherProviders(providerId, { onlyKnown = true, timeoutMs = 2500 } = {}) {
+  const others = Object.keys(LOCAL_TTS_PROVIDER_DEFS).filter((id) => {
+    if (id === providerId) return false;
+    return !onlyKnown || localTtsLoadedHints.has(id);
+  });
+  await Promise.allSettled(others.map(async (id) => {
+    const ok = await localTtsTryUnloadProvider(id, timeoutMs);
+    if (ok) localTtsLoadedHints.delete(id);
+  }));
+}
+
+async function localTtsAutoUnloadForStream(providerId, streamContext) {
+  const policy = streamContext?.streamPolicy || activeLocalTtsStreamPolicy;
+  if (!policy || policy.active !== true) {
+    await localTtsAutoUnloadOtherProviders(providerId, { onlyKnown: true });
+    return;
+  }
+  const dialogueProvider = String(policy.dialogueProvider || "");
+  const narrationProvider = String(policy.narrationProvider || "");
+  const isDialogueTarget = providerId === dialogueProvider;
+  const isNarrationTarget = providerId === narrationProvider;
+  if (!isDialogueTarget && !isNarrationTarget) {
+    await localTtsAutoUnloadOtherProviders(providerId, { onlyKnown: true });
+    return;
+  }
+  const unload = /* @__PURE__ */ new Set();
+  if (isNarrationTarget && dialogueProvider && dialogueProvider !== providerId) {
+    const jobs = Array.isArray(policy.jobs) ? policy.jobs : [];
+    const currentIdx = Number.isFinite(streamContext?.streamOrderIndex) ? streamContext.streamOrderIndex : -1;
+    const windowSize = Math.max(1, Number(policy.lookaheadWindow) || 10);
+    const upcoming = currentIdx >= 0 ? jobs.slice(currentIdx, currentIdx + windowSize + 1) : jobs;
+    const hasDialogueSoon = upcoming.some((job) => job && job.kind === "voice" && job.providerId === dialogueProvider);
+    if (!hasDialogueSoon) unload.add(dialogueProvider);
+  }
+  const otherLoaded = Object.keys(LOCAL_TTS_PROVIDER_DEFS).filter((id) => id !== providerId && localTtsLoadedHints.has(id));
+  const jobs = Array.isArray(policy.jobs) ? policy.jobs : [];
+  const hasNarrationInPlan = jobs.some((job) => job && job.kind === "narration");
+  for (const id of otherLoaded) {
+    if (id === narrationProvider) {
+      if (isDialogueTarget && hasNarrationInPlan) continue;
+      unload.add(id);
+      continue;
+    }
+    if (id === dialogueProvider && !unload.has(id)) continue;
+    unload.add(id);
+  }
+  if (unload.size === 0) return;
+  await Promise.allSettled(Array.from(unload).map(async (id) => {
+    const ok = await localTtsTryUnloadProvider(id, 2500);
+    if (ok) localTtsLoadedHints.delete(id);
+  }));
+}
+
+function looksLikeLocalAudioPath(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return false;
+  if (/^[A-Za-z]:[\\/]/.test(raw) || /^\\\\/.test(raw) || raw.startsWith("/")) return true;
+  return /[\\/]/.test(raw) || /\.(wav|mp3|flac|m4a|ogg)$/i.test(raw);
+}
+
+function stripLocalTtsVoicePrefix(providerId, value) {
+  const def = getLocalTtsProviderDef(providerId);
+  let raw = String(value || "").trim();
+  if (!raw || !def) return raw;
+  if (def.prefixPattern.test(raw)) raw = raw.replace(def.prefixPattern, "").trim();
+  return raw;
+}
+
+function findLocalTtsVoiceInSettings(providerId, settings, speakerName) {
+  const raw = stripLocalTtsVoicePrefix(providerId, speakerName);
+  if (!raw) return null;
+  const target = raw.toLowerCase();
+  if (providerId === "audiocpp" && (raw === AUDIOCPP_NOREF_VOICE_ID || target === "无参考" || target === "不使用参考")) {
+    return createAudioCppNoRefVoice();
+  }
+  const targetBase = target.replace(/\.(wav|mp3|flac|m4a|ogg)$/i, "");
+  const voices = Array.isArray(settings?.voices) ? settings.voices : [];
+  for (const voice of voices) {
+    const lower = String(voice.name || "").toLowerCase();
+    const idLower = String(voice.id || "").toLowerCase();
+    const refLower = String(voice.refAudio || "").toLowerCase();
+    if (lower === target || idLower === target || (refLower && refLower === target)) {
+      return { ...voice, voice_id: voice.name };
+    }
+    if (lower.replace(/\.(wav|mp3|flac|m4a|ogg)$/i, "") === targetBase) {
+      return { ...voice, voice_id: voice.name };
+    }
+  }
+  if (looksLikeLocalAudioPath(raw)) {
+    return { id: raw, name: raw, voice_id: raw, refAudio: raw, refText: "" };
+  }
+  return null;
+}
+
+function findLocalTtsVoice(providerId, speakerName) {
+  return findLocalTtsVoiceInSettings(providerId, getLocalTtsSettings(providerId), speakerName);
+}
+
+function resolveLocalTtsVoiceInSettings(providerId, settings, requested, isNarration = false) {
+  const def = getLocalTtsProviderDef(providerId);
+  const requestedRaw = String(requested || "").trim();
+  const picked = requestedRaw || (isNarration ? (settings.narrationVoice || settings.currentVoice) : (settings.currentVoice || settings.narrationVoice)) || "";
+  if (def?.protocol === "audiocpp") {
+    const defaultModel = isNarration ? (settings.narrationModel || settings.model) : settings.model;
+    const defaultFamily = inferAudioCppModelFamily(defaultModel, settings.discoveredModels);
+    if (defaultFamily === "qwen3_tts" && (settings.qwen3Mode || "custom_voice") !== "voice_clone") {
+      const matchedPreset = AUDIOCPP_QWEN3_PRESET_VOICES.find((v) => v.toLowerCase() === picked.toLowerCase());
+      if (matchedPreset) {
+        return { id: "__qwen3_preset__", name: matchedPreset, voice_id: matchedPreset, refAudio: "", refText: "", lang: "multi" };
+      }
+    }
+    const isVoiceOk = (v) => Boolean(v) && isAudioCppVoiceCompatibleWithModel(v, resolveAudioCppEffectiveModel(settings, v, { isNarration }), settings.discoveredModels);
+    const found = findLocalTtsVoiceInSettings(providerId, settings, picked);
+    if (found && isVoiceOk(found)) return found;
+    if (found && !isVoiceOk(found)) {
+      try {
+        if (typeof logManager !== "undefined" && logManager?.add) {
+          logManager.add(`[audio.cpp] ${describeAudioCppVoiceCompatibilityError(found, resolveAudioCppEffectiveModel(settings, found, { isNarration }), settings.discoveredModels)}，尝试回退到兼容音色`);
+        }
+      } catch (_) {}
+    }
+    const fallbackName = isNarration ? (settings.narrationVoice || settings.currentVoice) : (settings.currentVoice || settings.narrationVoice);
+    const fallback = findLocalTtsVoiceInSettings(providerId, settings, fallbackName);
+    if (fallback && isVoiceOk(fallback)) return fallback;
+    const firstCompatible = (settings.voices || []).find((v) => isVoiceOk(v));
+    if (firstCompatible) return { ...firstCompatible, voice_id: firstCompatible.name };
+    if (defaultFamily === "qwen3_tts" && (settings.qwen3Mode || "custom_voice") !== "voice_clone") {
+      const presetId = settings.qwen3VoiceId || "Vivian";
+      return { id: "__qwen3_preset__", name: presetId, voice_id: presetId, refAudio: "", refText: "", lang: "multi" };
+    }
+    throw new Error(describeAudioCppVoiceCompatibilityError(found || fallback || { name: picked || "默认", lang: "" }, defaultModel, settings.discoveredModels));
+  }
+  const found = findLocalTtsVoiceInSettings(providerId, settings, picked);
+  if (found) return found;
+  const fallbackName = isNarration ? (settings.narrationVoice || settings.currentVoice) : (settings.currentVoice || settings.narrationVoice);
+  const fallback = findLocalTtsVoiceInSettings(providerId, settings, fallbackName) || findLocalTtsVoiceInSettings(providerId, settings, settings.voices?.[0]?.name || "");
+  if (fallback) return fallback;
+  throw new Error(`${def?.label || "本地 TTS"}：尚未配置音色，请先到设置页添加远端参考音频音色`);
+}
+
+function resolveLocalTtsVoice(providerId, requested, isNarration = false) {
+  return resolveLocalTtsVoiceInSettings(providerId, getLocalTtsSettings(providerId), requested, isNarration);
+}
+
+function getLocalTtsCurrentVoiceName(providerId, isNarration = false) {
+  const settings = getLocalTtsSettings(providerId);
+  return String(isNarration ? (settings.narrationVoice || settings.currentVoice) : (settings.currentVoice || settings.narrationVoice) || "").trim();
+}
+
+function resolveLocalTtsEmotionText(settings, contextTexts, overrides = {}) {
+  const useContext = overrides.useContextAsEmotionText ?? settings.useContextAsEmotionText;
+  const ctx = String(contextTexts || "").trim();
+  const fixed = String(overrides.emoText ?? settings.emoText ?? "").trim();
+  if (useContext && ctx) return ctx;
+  return fixed;
+}
+
+function parseLocalTtsEmoVectorField(value) {
+  if (value == null) return null;
+  let vals;
+  if (Array.isArray(value)) {
+    vals = value.map((item) => (typeof item === "string" ? Number(item) : item));
+  } else if (typeof value === "string") {
+    const text = value.trim().replace(/^\[/, "").replace(/\]$/, "");
+    if (!text) return null;
+    vals = text.split(/[\s,，]+/).filter(Boolean).map(Number);
+  } else {
+    return null;
+  }
+  if (!Array.isArray(vals) || vals.length !== 8) return null;
+  if (vals.some((item) => typeof item !== "number" || !Number.isFinite(item) || item < 0 || item > 1)) return null;
+  return vals.map((item) => Math.round(item * 10000) / 10000);
+}
+
+function buildLocalTtsRequestBody(providerId, {
+  text = "",
+  contextTexts = "",
+  voice = null,
+  voiceName = "",
+  isNarration = false,
+  settings: settingsOverride = null,
+  overrides = {}
+} = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) throw new Error(`未知的本地 TTS 引擎：${providerId}`);
+  const settings = settingsOverride || getLocalTtsSettings(providerId);
+  const resolvedVoice = voice || resolveLocalTtsVoiceInSettings(providerId, settings, voiceName, isNarration);
+  if (def.protocol === "audiocpp") {
+    const modelId = resolveAudioCppEffectiveModel(settings, resolvedVoice, { isNarration, overrideModel: overrides.model });
+    const family = inferAudioCppModelFamily(modelId, settings.discoveredModels);
+    if (resolvedVoice && resolvedVoice.id !== "__noref__" && !isAudioCppVoiceCompatibleWithModel(resolvedVoice, modelId, settings.discoveredModels)) {
+      throw new Error(describeAudioCppVoiceCompatibilityError(resolvedVoice, modelId, settings.discoveredModels));
+    }
+    const refAudio = normalizeAudioCppPath(resolvedVoice?.refAudio || "");
+    if ((family === "index_tts2" || family === "cosyvoice3") && !refAudio) {
+      if (resolvedVoice?.id === AUDIOCPP_NOREF_VOICE_ID) {
+        throw new Error(`${def.label}（${modelId}）：当前模型必须使用参考音频，不支持「不使用参考」模式`);
+      }
+      throw new Error(`${def.label}（${modelId}）：音色「${resolvedVoice?.name || "默认"}」缺少远端参考音频路径（须填写 TTS 服务器上的绝对路径）`);
+    }
+    const body = {
+      model: modelId,
+      input: family === "irodori_tts_v5" ? sanitizeIrodoriV5TtsInput(text) : String(text ?? "")
+    };
+    const options = {};
+    const speed = clampLocalTtsNumber(overrides.speed ?? settings.speed, 0.5, 2, 1);
+    const lang = String(overrides.language ?? settings.language ?? "auto").trim().toLowerCase();
+    const explicitRefText = String(overrides.refText ?? "").trim()
+      || String(resolvedVoice?.refText || "").trim();
+    const refText = explicitRefText || String(settings.defaultRefText || "").trim();
+    const optFiniteNum = (val) => {
+      if (val === null || val === undefined || String(val).trim() === "") return null;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    };
+    const optSeed = optFiniteNum(overrides.seed);
+    if (family === "index_tts2") {
+      body.voice_ref = refAudio;
+      if (lang && lang !== "auto") body.language = lang;
+      const allowedModes = ["speaker_ref", "vector", "text"];
+      const requestedMode = String(overrides.emotionMode ?? settings.emotionMode ?? "text");
+      const emotionMode = allowedModes.includes(requestedMode) ? requestedMode : "text";
+      if (emotionMode === "vector") {
+        const rawOverrideVec = overrides.emoVec ?? overrides.emoVector;
+        const parsedOverrideVec = typeof rawOverrideVec === "string" ? parseLocalTtsEmoVectorField(rawOverrideVec) : rawOverrideVec;
+        const sourceVec = Array.isArray(parsedOverrideVec) ? parsedOverrideVec : (Array.isArray(settings.emoVec) ? settings.emoVec : []);
+        options.emotion_vector = Array.from({ length: 8 }, (_, index) => clampLocalTtsNumber(sourceVec[index], 0, 1, 0));
+        options.emotion_alpha = 1;
+        if (Boolean(overrides.useRandom ?? settings.useRandom)) options.use_random_emotion = true;
+      } else if (emotionMode === "text") {
+        const emoText = resolveLocalTtsEmotionText(settings, contextTexts, overrides);
+        if (emoText) {
+          options.use_emotion_text = true;
+          options.emotion_text = emoText;
+          options.emotion_alpha = clampLocalTtsNumber(overrides.emoAlpha ?? settings.emoAlpha, 0, 1, 0.6);
+        }
+        if (Boolean(overrides.useRandom ?? settings.useRandom)) options.use_random_emotion = true;
+      }
+      if (Math.abs(speed - 1) > 1e-4) options.duration_scale = Number((1 / speed).toFixed(3));
+      options.text_normalization = Boolean(overrides.textNormalization ?? settings.textNormalization ?? true);
+      options.text_chunk_tokens = Math.round(clampLocalTtsNumber(overrides.maxTextTokensPerSegment ?? settings.maxTextTokensPerSegment, 20, 600, 120));
+      if (Boolean(overrides.trimTailNoise ?? settings.trimTailNoise)) options.trim_tail_noise = true;
+      if (optSeed !== null && optSeed >= 0 && optSeed <= 4294967295) options.seed = Math.round(optSeed);
+    } else if (family === "cosyvoice3") {
+      body.voice_ref = refAudio;
+      if (lang && lang !== "auto") body.language = lang;
+      const instructText = String(overrides.instruct ?? overrides.emoText ?? "").trim()
+        || (settings.cosyvoiceUseContextAsInstruct && String(contextTexts || "").trim() ? String(contextTexts).trim() : "")
+        || String(resolvedVoice?.instruct || "").trim()
+        || String(settings.cosyvoiceInstruct || "").trim();
+      const rawTpl = String(overrides.cosyvoiceTemplate ?? settings.cosyvoiceTemplate ?? "auto");
+      const tpl = ["auto", "zero_shot", "cross_lingual", "instruct"].includes(rawTpl) ? rawTpl : "auto";
+      const cvRefText = tpl === "zero_shot" ? refText : explicitRefText;
+      const targetLangRaw = String(overrides.language || "").trim().toLowerCase();
+      const mlCfg = getMultilangSettings(extension_settingsLocalTts[extensionName] || {});
+      const skipRefTextForCrossLingual = Boolean(
+        cvRefText &&
+        mlCfg.cosyvoiceAutoCrossLingual !== false &&
+        MULTILANG_LANG_CODES.includes(targetLangRaw) &&
+        detectTextLanguage(cvRefText) !== targetLangRaw
+      );
+      if (tpl === "instruct" || (tpl === "auto" && instructText)) {
+        options.template_name = "instruct";
+        if (instructText) options.instruct = instructText;
+        if (cvRefText && !skipRefTextForCrossLingual) body.reference_text = cvRefText;
+      } else if (tpl === "cross_lingual" || (tpl === "auto" && (!cvRefText || skipRefTextForCrossLingual))) {
+        options.template_name = "cross_lingual";
+      } else {
+        options.template_name = "zero_shot";
+        if (cvRefText) body.reference_text = cvRefText;
+      }
+      const rawCvChunk = overrides.cosyvoiceTextChunkSize !== undefined && String(overrides.cosyvoiceTextChunkSize).trim() !== ""
+        ? overrides.cosyvoiceTextChunkSize
+        : settings.cosyvoiceTextChunkSize;
+      const cvChunkSize = optFiniteNum(rawCvChunk);
+      if (cvChunkSize !== null && Math.round(cvChunkSize) > 0) {
+        options.text_chunk_size = Math.round(clampLocalTtsNumber(cvChunkSize, 20, 600, 50));
+      }
+      if (Math.abs(speed - 1) > 1e-4) options.speed = speed;
+      if (optSeed !== null && optSeed >= 0 && optSeed <= 4294967295) options.seed = Math.round(optSeed);
+    } else if (family === "irodori_tts_v5") {
+      body.language = "ja";
+      const sourceMode = ["auto", "voice_ref", "no_ref", "speaker_embedding"].includes(String(overrides.irodoriSourceMode || "auto"))
+        ? String(overrides.irodoriSourceMode || "auto")
+        : "auto";
+      const spkEmb = normalizeAudioCppPath(overrides.speakerEmbeddingFile ?? settings.irodoriSpeakerEmbeddingFile ?? "");
+      const voiceCaption = String(overrides.instruct ?? "").trim()
+        || String(resolvedVoice?.instruct || "").trim()
+        || String(settings.irodoriVoiceInstruct || "").trim();
+
+      if (sourceMode === "speaker_embedding") {
+        if (!spkEmb) throw new Error(`${def.label}（${modelId}）：已选择 Speaker Embedding 模式，但未填写 speaker_embedding_file 路径`);
+        options.speaker_embedding_file = spkEmb;
+      } else if (sourceMode === "voice_ref") {
+        if (!refAudio) throw new Error(`${def.label}（${modelId}）：已选择参考音频模式，但当前音色未配置 voice_ref 路径`);
+        body.voice_ref = refAudio;
+      } else if (sourceMode === "no_ref") {
+        options.no_ref = true;
+        if (voiceCaption) options.instruct = voiceCaption;
+      } else {
+        if (refAudio) {
+          body.voice_ref = refAudio;
+        } else if (spkEmb) {
+          options.speaker_embedding_file = spkEmb;
+        } else {
+          if (resolvedVoice?.id === AUDIOCPP_NOREF_VOICE_ID) options.no_ref = true;
+          if (voiceCaption) options.instruct = voiceCaption;
+        }
+      }
+
+      if (body.voice_ref) {
+        const refDur = optFiniteNum(overrides.referenceDurationSec ?? settings.irodoriRefDurationSec);
+        if (refDur !== null && refDur >= 0) options.reference_duration_sec = refDur;
+      }
+
+      const styleCaption = String(overrides.styleInstruct ?? overrides.emoText ?? "").trim()
+        || (settings.irodoriUseContextAsStyle && String(contextTexts || "").trim() ? String(contextTexts).trim() : "")
+        || String(resolvedVoice?.styleInstruct || "").trim()
+        || String(settings.irodoriStyleInstruct || "").trim();
+      if (styleCaption) options.style_instruct = styleCaption;
+      const contAudio = normalizeAudioCppPath(overrides.continuationAudio || "");
+      const contText = String(overrides.continuationText || "").trim();
+      if (contAudio && contText) {
+        options.continuation_audio = contAudio;
+        options.continuation_text = contText;
+      }
+
+      const schedMode = String(overrides.tScheduleMode ?? settings.irodoriScheduleMode ?? "linear");
+      if (schedMode === "sway") {
+        options.t_schedule_mode = "sway";
+        const swayCoeff = optFiniteNum(overrides.swayCoeff ?? settings.irodoriSwayCoeff);
+        if (swayCoeff !== null) options.sway_coeff = swayCoeff;
+      }
+
+      const stepsVal = optFiniteNum(overrides.irodoriSteps ?? settings.irodoriSteps);
+      if (stepsVal !== null && Math.round(stepsVal) > 0) options.num_inference_steps = Math.round(stepsVal);
+
+      const durSec = optFiniteNum(overrides.durationSec ?? settings.irodoriDurationSec);
+      if (durSec !== null && durSec > 0) {
+        options.duration_sec = durSec;
+      } else {
+        const explicitDurScale = optFiniteNum(overrides.durationScale);
+        if (explicitDurScale !== null && explicitDurScale > 0 && Math.abs(explicitDurScale - 1) > 1e-4) {
+          options.duration_scale = Number(explicitDurScale.toFixed(3));
+        } else if (Math.abs(speed - 1) > 1e-4) {
+          options.duration_scale = Number((1 / speed).toFixed(3));
+        }
+      }
+
+      const minDur = optFiniteNum(overrides.minDurationSec ?? settings.irodoriMinDurationSec);
+      if (minDur !== null && minDur > 0 && Math.abs(minDur - 0.5) > 1e-4) options.min_duration_sec = minDur;
+      const maxDur = optFiniteNum(overrides.maxDurationSec ?? settings.irodoriMaxDurationSec);
+      if (maxDur !== null && maxDur > 0 && Math.abs(maxDur - 60) > 1e-4) options.max_duration_sec = maxDur;
+
+      const chunkMode = String(overrides.textChunkMode ?? settings.irodoriTextChunkMode ?? "endline");
+      if (["japanese", "tag_aware", "word_budget"].includes(chunkMode)) options.text_chunk_mode = chunkMode;
+      const chunkSize = optFiniteNum(overrides.textChunkSize ?? settings.irodoriTextChunkSize);
+      if (chunkSize !== null && Math.round(chunkSize) > 0) options.text_chunk_size = Math.round(chunkSize);
+
+      const globalCfg = optFiniteNum(overrides.guidanceScale ?? settings.irodoriGuidanceScale);
+      if (globalCfg !== null) {
+        options.guidance_scale = globalCfg;
+      } else {
+        const textCfg = optFiniteNum(overrides.textGuidanceScale ?? settings.irodoriTextGuidanceScale);
+        if (textCfg !== null && Math.abs(textCfg - 3) > 1e-4) options.text_guidance_scale = textCfg;
+        const spkCfg = optFiniteNum(overrides.speakerGuidanceScale ?? settings.irodoriSpeakerGuidanceScale);
+        if (spkCfg !== null && Math.abs(spkCfg - 5) > 1e-4) options.speaker_guidance_scale = spkCfg;
+        const capCfg = optFiniteNum(overrides.captionGuidanceScale ?? settings.irodoriCaptionGuidanceScale);
+        if (capCfg !== null && Math.abs(capCfg - 3) > 1e-4) options.caption_guidance_scale = capCfg;
+        const styleCfg = optFiniteNum(overrides.styleGuidanceScale ?? settings.irodoriStyleGuidanceScale);
+        if (styleCfg !== null && Math.abs(styleCfg - 5) > 1e-4) options.style_guidance_scale = styleCfg;
+        const tagCfg = optFiniteNum(overrides.tagGuidanceScale ?? settings.irodoriTagGuidanceScale);
+        if (tagCfg !== null && Math.abs(tagCfg - 5) > 1e-4) options.tag_guidance_scale = tagCfg;
+      }
+
+      const rawGMode = String(overrides.guidanceMode ?? settings.irodoriGuidanceMode ?? "independent");
+      const gMode = rawGMode === "alternating" ? "alternating" : "independent";
+      if (gMode !== "independent") options.guidance_mode = gMode;
+
+      const gMinT = optFiniteNum(overrides.guidanceMinT ?? settings.irodoriGuidanceMinT);
+      if (gMinT !== null && Math.abs(gMinT - 0.5) > 1e-4) options.guidance_min_t = gMinT;
+      const gMaxT = optFiniteNum(overrides.guidanceMaxT ?? settings.irodoriGuidanceMaxT);
+      if (gMaxT !== null && Math.abs(gMaxT - 1) > 1e-4) options.guidance_max_t = gMaxT;
+      const capMinT = optFiniteNum(overrides.captionGuidanceMinT ?? settings.irodoriCaptionGuidanceMinT);
+      if (capMinT !== null && Math.abs(capMinT - 0.7) > 1e-4) options.caption_guidance_min_t = capMinT;
+      const styleMinT = optFiniteNum(overrides.styleGuidanceMinT ?? settings.irodoriStyleGuidanceMinT);
+      if (styleMinT !== null && Math.abs(styleMinT - 0.7) > 1e-4) options.style_guidance_min_t = styleMinT;
+      const tagMinT = optFiniteNum(overrides.tagGuidanceMinT ?? settings.irodoriTagGuidanceMinT);
+      if (tagMinT !== null && Math.abs(tagMinT - 0.7) > 1e-4) options.tag_guidance_min_t = tagMinT;
+
+      const iroSeed = optFiniteNum(overrides.seed ?? settings.irodoriSeed);
+      if (iroSeed !== null && iroSeed >= 0 && iroSeed <= 4294967295) options.seed = Math.round(iroSeed);
+      if ((overrides.trimTail ?? settings.irodoriTrimTail) === false) options.trim_tail = false;
+    } else if (family === "omnivoice") {
+      if (lang && lang !== "auto") body.language = lang;
+      const sourceMode = ["auto", "voice_ref", "voice_design"].includes(String(overrides.omnivoiceSourceMode || "auto"))
+        ? String(overrides.omnivoiceSourceMode || "auto")
+        : "auto";
+      const instructText = String(overrides.instruct ?? overrides.emoText ?? "").trim()
+        || (settings.omnivoiceUseContextAsInstruct && String(contextTexts || "").trim() ? String(contextTexts).trim() : "")
+        || String(resolvedVoice?.instruct || "").trim()
+        || String(settings.omnivoiceInstruct || "").trim();
+      const missingRefTextMsg = `${def.label}（${modelId}）：OmniVoice 使用参考音频克隆时必须提供 reference_text；请为音色「${resolvedVoice?.name || "默认"}」填写参考文本（或放置同名 .txt 后重扫）、填写「默认参考文本」，或改选「不使用参考」走自动音色 / Voice Design`;
+      if (sourceMode === "voice_ref") {
+        if (!refAudio) throw new Error(`${def.label}（${modelId}）：已选择参考音频克隆模式，但音色「${resolvedVoice?.name || "默认"}」缺少 voice_ref 路径`);
+        if (!refText) throw new Error(missingRefTextMsg);
+        body.voice_ref = refAudio;
+        body.reference_text = refText;
+      } else if (sourceMode === "voice_design") {
+        if (instructText) options.instruct = instructText;
+      } else {
+        if (refAudio) {
+          if (!refText) throw new Error(missingRefTextMsg);
+          body.voice_ref = refAudio;
+          body.reference_text = refText;
+        } else if (instructText) {
+          options.instruct = instructText;
+        }
+      }
+      if (Math.abs(speed - 1) > 1e-4) options.speed = speed;
+      const omniSteps = optFiniteNum(overrides.omnivoiceSteps ?? overrides.numInferenceSteps ?? settings.omnivoiceSteps);
+      if (omniSteps !== null && Math.round(omniSteps) > 0 && Math.round(omniSteps) !== 32) {
+        options.num_inference_steps = Math.round(omniSteps);
+      }
+      const omniGs = optFiniteNum(overrides.omnivoiceGuidanceScale ?? overrides.guidanceScale ?? settings.omnivoiceGuidanceScale);
+      if (omniGs !== null && Math.abs(omniGs - 2) > 1e-4) options.guidance_scale = omniGs;
+      const omniShift = optFiniteNum(overrides.omnivoiceShift ?? overrides.shift ?? settings.omnivoiceShift);
+      if (omniShift !== null && Math.abs(omniShift - 0.1) > 1e-4) options.shift = omniShift;
+      if ((overrides.denoise ?? settings.omnivoiceDenoise) === false) options.denoise = false;
+      if ((overrides.preprocessPrompt ?? settings.omnivoicePreprocessPrompt) === false) options.preprocess_prompt = false;
+      if ((overrides.postprocessOutput ?? settings.omnivoicePostprocessOutput) === false) options.postprocess_output = false;
+      const layerPenalty = optFiniteNum(overrides.layerPenaltyFactor ?? settings.omnivoiceLayerPenaltyFactor);
+      if (layerPenalty !== null && Math.abs(layerPenalty - 5) > 1e-4) options.layer_penalty_factor = layerPenalty;
+      const posTemp = optFiniteNum(overrides.positionTemperature ?? settings.omnivoicePositionTemperature);
+      if (posTemp !== null && Math.abs(posTemp - 5) > 1e-4) options.position_temperature = posTemp;
+      const clsTemp = optFiniteNum(overrides.classTemperature ?? settings.omnivoiceClassTemperature);
+      if (clsTemp !== null && clsTemp > 0) options.class_temperature = clsTemp;
+      const omniDur = optFiniteNum(overrides.durationSec ?? settings.omnivoiceDurationSec);
+      if (omniDur !== null && omniDur > 0) options.duration_sec = omniDur;
+      const omniChunkMode = String(overrides.textChunkMode ?? settings.omnivoiceTextChunkMode ?? "tag_aware");
+      if (["endline", "japanese", "word_budget"].includes(omniChunkMode)) options.text_chunk_mode = omniChunkMode;
+      const omniChunkSize = optFiniteNum(overrides.textChunkSize ?? settings.omnivoiceTextChunkSize);
+      if (omniChunkSize !== null && Math.round(omniChunkSize) > 0) options.text_chunk_size = Math.round(omniChunkSize);
+      const omniSeed = optFiniteNum(overrides.seed ?? settings.omnivoiceSeed);
+      if (omniSeed !== null && omniSeed >= 0 && omniSeed <= 4294967295) options.seed = Math.round(omniSeed);
+    } else if (family === "qwen3_tts") {
+      if (lang && lang !== "auto") body.language = lang;
+      const rawQMode = String(overrides.qwen3Mode ?? settings.qwen3Mode ?? "custom_voice");
+      const qMode = ["custom_voice", "voice_clone", "voice_design"].includes(rawQMode) ? rawQMode : "custom_voice";
+      const instructText = String(overrides.instruct ?? overrides.emoText ?? "").trim()
+        || (settings.qwen3UseContextAsInstruct && String(contextTexts || "").trim() ? String(contextTexts).trim() : "")
+        || String(resolvedVoice?.instruct || "").trim()
+        || String(settings.qwen3Instruct || "").trim();
+      if (qMode === "voice_clone") {
+        if (!refAudio) throw new Error(`${def.label}（${modelId}）：VoiceClone 模式需要音色「${resolvedVoice?.name || "默认"}」填写远端 voice_ref 路径`);
+        body.voice_ref = refAudio;
+        if (Boolean(overrides.xVectorOnlyMode ?? settings.qwen3XVectorOnlyMode)) {
+          options.x_vector_only_mode = true;
+        } else if (refText) {
+          body.reference_text = refText;
+        }
+      } else if (qMode === "voice_design") {
+        if (instructText) options.instruct = instructText;
+      } else {
+        const candidateId = String(overrides.voiceId || "").trim();
+        const presetFromOverride = candidateId ? AUDIOCPP_QWEN3_PRESET_VOICES.find((v) => v.toLowerCase() === candidateId.toLowerCase()) : "";
+        const presetFromResolved = AUDIOCPP_QWEN3_PRESET_VOICES.find((v) => v.toLowerCase() === String(resolvedVoice?.name || "").trim().toLowerCase());
+        options.voice_id = presetFromOverride || presetFromResolved || settings.qwen3VoiceId || "Vivian";
+        if (instructText) options.instruct = instructText;
+      }
+      const doSample = (overrides.doSample ?? settings.qwen3DoSample) !== false;
+      if (!doSample) {
+        options.do_sample = false;
+      } else {
+        const qTemp = optFiniteNum(overrides.qwen3Temperature ?? overrides.temperature ?? settings.qwen3Temperature);
+        if (qTemp !== null && Math.abs(qTemp - 0.9) > 1e-4) options.temperature = qTemp;
+        const qTopK = optFiniteNum(overrides.qwen3TopK ?? overrides.topK ?? settings.qwen3TopK);
+        if (qTopK !== null && Math.round(qTopK) !== 50) options.top_k = Math.round(qTopK);
+        const qTopP = optFiniteNum(overrides.qwen3TopP ?? overrides.topP ?? settings.qwen3TopP);
+        if (qTopP !== null && Math.abs(qTopP - 1) > 1e-4) options.top_p = qTopP;
+      }
+      const qRepPen = optFiniteNum(overrides.qwen3RepetitionPenalty ?? overrides.repetitionPenalty ?? settings.qwen3RepetitionPenalty);
+      if (qRepPen !== null && Math.abs(qRepPen - 1.05) > 1e-4) options.repetition_penalty = qRepPen;
+      const qMaxTokens = optFiniteNum(overrides.qwen3MaxTokens ?? overrides.maxTokens ?? settings.qwen3MaxTokens);
+      if (qMaxTokens !== null && Math.round(qMaxTokens) > 0) options.max_tokens = Math.round(qMaxTokens);
+      const qChunkSize = optFiniteNum(overrides.textChunkSize ?? settings.qwen3TextChunkSize);
+      if (qChunkSize !== null && Math.round(qChunkSize) > 0 && Math.round(qChunkSize) !== 8192) options.text_chunk_size = Math.round(qChunkSize);
+      const qSeed = optFiniteNum(overrides.seed ?? settings.qwen3Seed);
+      if (qSeed !== null && qSeed >= 0 && qSeed <= 4294967295) options.seed = Math.round(qSeed);
+    } else {
+      if (refAudio) body.voice_ref = refAudio;
+      if (refText) body.reference_text = refText;
+      if (lang && lang !== "auto") body.language = lang;
+      if (Math.abs(speed - 1) > 1e-4) body.speed = speed;
+    }
+    const extraParsed = parseAudioCppExtraOptions(settings.extraOptionsJson);
+    if (extraParsed.ok && Object.keys(extraParsed.value).length > 0) {
+      Object.assign(options, extraParsed.value);
+    }
+    if (Object.keys(options).length > 0) {
+      body.options = options;
+    }
+    return body;
+  }
+  throw new Error(`未知或已移除的本地 TTS 引擎：${providerId}`);
+}
+
+function getLocalTtsControlSignature(providerId, body = {}) {
+  const clone = { ...body };
+  delete clone.text;
+  delete clone.input;
+  return `${providerId}:${JSON.stringify(clone)}`;
+}
+
+function generateLocalTtsCacheKey(providerId, text, contextTexts, voiceName, isNarration = false, overrides = {}) {
+  const body = buildLocalTtsRequestBody(providerId, { text, contextTexts, voiceName, isNarration, overrides });
+  let sig = getLocalTtsControlSignature(providerId, body);
+  const contChainKey = String(overrides?.continuationChainKey || "").trim();
+  if (contChainKey) {
+    sig += `|cont:${contChainKey}`;
+  }
+  return generateTtsCacheKey(text, sig, `${providerId}:${voiceName || "default"}`);
+}
+
+function describeLocalTtsVoiceName(providerId, name) {
+  const def = getLocalTtsProviderDef(providerId);
+  const base = String(name || "").replace(/\.(wav|mp3|flac|m4a|ogg)$/i, "");
+  return `${def?.label || "本地 TTS"} 参考音色（${base || "默认"}）`;
+}
+
+function listLocalTtsSpeakers(providerId) {
+  const settings = getLocalTtsSettings(providerId);
+  const isAudioCpp = providerId === "audiocpp";
+  const voices = (settings.voices || []).filter((voice) => {
+    if (!isAudioCpp) return true;
+    const effModel = resolveAudioCppEffectiveModel(settings, voice, { isNarration: false });
+    return isAudioCppVoiceCompatibleWithModel(voice, effModel, settings.discoveredModels);
+  });
+  return voices.map((voice) => ({
+    name: voice.name,
+    id: voice.name,
+    voice_id: voice.name,
+    description: isAudioCpp
+      ? `${describeLocalTtsVoiceName(providerId, voice.name)}｜语种: ${voice.lang}`
+      : describeLocalTtsVoiceName(providerId, voice.name),
+    lang: voice.lang || "",
+    refAudio: voice.refAudio,
+    refText: voice.refText,
+    source: `local_tts_${providerId}`
+  }));
+}
+
+function buildLocalTtsVoiceOpts(providerId, { contextTexts = "", voiceName = "", isNarration = true } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) return {};
+  let voice = null;
+  let body = null;
+  try {
+    voice = resolveLocalTtsVoice(providerId, voiceName, isNarration);
+    body = buildLocalTtsRequestBody(providerId, { text: "", contextTexts, voice, isNarration });
+  } catch (_) {
+  }
+  const resolvedName = voice?.name || String(voiceName || "").trim();
+  const displayName = (def.protocol === "audiocpp" && resolvedName === AUDIOCPP_NOREF_VOICE_ID) ? "无参考" : (resolvedName || "默认");
+  return {
+    voice: resolvedName,
+    voiceKey: resolvedName,
+    format: "wav",
+    style: body ? getLocalTtsControlSignature(providerId, body) : "",
+    speakerLabel: `${def.shortLabel}:${displayName}`,
+    localTts: {
+      provider: providerId,
+      voiceName: resolvedName,
+      contextTexts: String(contextTexts || "")
+    }
+  };
+}
+
+function resolveLocalTtsVoiceId(providerId, speakerName, item, isNarration = false) {
+  const settings = getLocalTtsSettings(providerId);
+  const candidates = [
+    stripLocalTtsVoicePrefix(providerId, speakerName),
+    stripLocalTtsVoicePrefix(providerId, item?.metadata?.voiceId),
+    stripLocalTtsVoicePrefix(providerId, item?.metadata?.voiceName),
+    stripLocalTtsVoicePrefix(providerId, item?.speaker),
+    stripLocalTtsVoicePrefix(providerId, item?.speaker_name),
+    isNarration ? settings.narrationVoice : settings.currentVoice,
+    settings.currentVoice
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    const resolved = findLocalTtsVoiceInSettings(providerId, settings, candidate);
+    if (resolved?.name) return resolved.name;
+  }
+  return getLocalTtsCurrentVoiceName(providerId, isNarration);
+}
+
+function getLocalTtsMatchingProfile(providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) return "";
+  const root = extension_settingsLocalTts[extensionName] || {};
+  const profileName = root[def.currentMatchingProfileKey] || "默认";
+  return root[def.matchingProfilesKey]?.[profileName] || "";
+}
+
+function inspectLocalTtsWavQuality(arrayBuffer, inputText = "", { speed = 1 } = {}) {
+  if (!(arrayBuffer instanceof ArrayBuffer) || arrayBuffer.byteLength < 44) {
+    return { ok: true, skipped: true, issues: [], issueSummary: "", score: 100, metrics: null };
+  }
+  const view = new DataView(arrayBuffer);
+  const readTag = (off) => String.fromCharCode(
+    view.getUint8(off),
+    view.getUint8(off + 1),
+    view.getUint8(off + 2),
+    view.getUint8(off + 3)
+  );
+  if (readTag(0) !== "RIFF" || readTag(8) !== "WAVE") {
+    return { ok: true, skipped: true, issues: [], issueSummary: "", score: 100, metrics: null };
+  }
+  let audioFormat = 0;
+  let channels = 0;
+  let sampleRate = 0;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  let dataSize = 0;
+  let offset = 12;
+  while (offset + 8 <= arrayBuffer.byteLength) {
+    const chunkId = readTag(offset);
+    const chunkSize = view.getUint32(offset + 4, true);
+    const bodyOffset = offset + 8;
+    if (chunkId === "fmt " && bodyOffset + 16 <= arrayBuffer.byteLength) {
+      audioFormat = view.getUint16(bodyOffset, true);
+      channels = view.getUint16(bodyOffset + 2, true);
+      sampleRate = view.getUint32(bodyOffset + 4, true);
+      bitsPerSample = view.getUint16(bodyOffset + 14, true);
+    } else if (chunkId === "data") {
+      dataOffset = bodyOffset;
+      dataSize = Math.min(chunkSize, arrayBuffer.byteLength - bodyOffset);
+      break;
+    }
+    offset = bodyOffset + chunkSize + (chunkSize % 2);
+  }
+  if (!sampleRate || !channels || !bitsPerSample || dataOffset < 0 || dataSize <= 0) {
+    return { ok: true, skipped: true, issues: [], issueSummary: "", score: 100, metrics: null };
+  }
+  const bytesPerSample = bitsPerSample / 8;
+  const totalSamples = Math.floor(dataSize / bytesPerSample);
+  if (totalSamples <= 0 || !Number.isInteger(bytesPerSample)) {
+    return { ok: true, skipped: true, issues: [], issueSummary: "", score: 100, metrics: null };
+  }
+  const numFrames = totalSamples / channels;
+  const durationSec = numFrames / sampleRate;
+  const stride = totalSamples > 240000 ? Math.max(1, Math.floor(totalSamples / 240000)) : 1;
+  let sumSq = 0;
+  let peakAbs = 0;
+  let clipped = 0;
+  let counted = 0;
+  for (let i = 0; i < totalSamples; i += stride) {
+    const pos = dataOffset + i * bytesPerSample;
+    if (pos + bytesPerSample > arrayBuffer.byteLength) break;
+    let s = 0;
+    if (audioFormat === 1 && bitsPerSample === 16) {
+      s = view.getInt16(pos, true) / 32768;
+    } else if (audioFormat === 1 && bitsPerSample === 8) {
+      s = (view.getUint8(pos) - 128) / 128;
+    } else if (audioFormat === 1 && bitsPerSample === 24) {
+      let v = view.getUint8(pos) | (view.getUint8(pos + 1) << 8) | (view.getUint8(pos + 2) << 16);
+      if (v & 0x800000) v |= 0xff000000;
+      s = v / 8388608;
+    } else if (audioFormat === 1 && bitsPerSample === 32) {
+      s = view.getInt32(pos, true) / 2147483648;
+    } else if (audioFormat === 3 && bitsPerSample === 32) {
+      s = view.getFloat32(pos, true);
+    } else {
+      return { ok: true, skipped: true, issues: [], issueSummary: "", score: 100, metrics: null };
+    }
+    if (!Number.isFinite(s)) s = 0;
+    const a = Math.abs(s);
+    sumSq += s * s;
+    if (a > peakAbs) peakAbs = a;
+    if (a >= 0.995) clipped += 1;
+    counted += 1;
+  }
+  const rms = counted > 0 ? Math.sqrt(sumSq / counted) : 0;
+  const rmsDbfs = rms > 0 ? 20 * Math.log10(rms) : -120;
+  const clipRatio = counted > 0 ? clipped / counted : 0;
+  const cleanText = stripIrodoriDisplayTags(inputText).replace(/[\s，。！？；：、,.!?;:…—\-~"'“”‘’「」『』（）()【】\[\]♡♥❤♪♫]/g, "");
+  const issues = [];
+  let score = 100;
+  if (rmsDbfs < -52) {
+    issues.push("silent");
+    score -= 60;
+  }
+  if (clipRatio > 0.025) {
+    issues.push("clipping");
+    score -= 45 + Math.min(25, clipRatio * 100);
+  }
+  if (cleanText.length >= 8 && durationSec < 0.25) {
+    issues.push("truncated");
+    score -= 55;
+  } else {
+    const cjkCount = (cleanText.match(/[\u3040-\u30ff\u4e00-\u9fff]/g) || []).length;
+    const otherCount = cleanText.length - cjkCount;
+    const units = cjkCount + otherCount * 0.35;
+    const effectiveSpeed = clampLocalTtsNumber(speed, 0.5, 2.0, 1.0);
+    if (units >= 50 && durationSec < units / (10.5 * effectiveSpeed)) {
+      issues.push("truncated");
+      score -= 55;
+    }
+  }
+  const issueLabelMap = {
+    silent: `静音/过弱(${rmsDbfs.toFixed(1)}dBFS)`,
+    clipping: `严重削波(${(clipRatio * 100).toFixed(1)}%)`,
+    truncated: `异常过短(${durationSec.toFixed(2)}s)`
+  };
+  return {
+    ok: issues.length === 0,
+    skipped: false,
+    issues,
+    issueSummary: issues.map((k) => issueLabelMap[k] || k).join("、"),
+    score,
+    metrics: {
+      sampleRate,
+      channels,
+      bitsPerSample,
+      durationSec,
+      rmsDbfs,
+      peakAbs,
+      clipRatio
+    }
+  };
+}
+function getLocalTtsWavDurationSec(arrayBuffer) {
+  if (!(arrayBuffer instanceof ArrayBuffer) || arrayBuffer.byteLength < 44) return null;
+  const view = new DataView(arrayBuffer);
+  const readTag = (off) => String.fromCharCode(
+    view.getUint8(off),
+    view.getUint8(off + 1),
+    view.getUint8(off + 2),
+    view.getUint8(off + 3)
+  );
+  if (readTag(0) !== "RIFF" || readTag(8) !== "WAVE") return null;
+  let offset = 12;
+  let byteRate = 0;
+  let dataSize = 0;
+  while (offset + 8 <= arrayBuffer.byteLength) {
+    const id = readTag(offset);
+    const size = view.getUint32(offset + 4, true);
+    const bodyStart = offset + 8;
+    if (bodyStart > arrayBuffer.byteLength) break;
+    if (id === "fmt " && size >= 12 && bodyStart + 12 <= arrayBuffer.byteLength) {
+      byteRate = view.getUint32(bodyStart + 8, true);
+    } else if (id === "data") {
+      dataSize = Math.min(size, Math.max(0, arrayBuffer.byteLength - bodyStart));
+    }
+    const next = bodyStart + size + (size % 2);
+    if (next <= offset) break;
+    offset = next;
+  }
+  if (!byteRate || !dataSize) return null;
+  const durationSec = dataSize / byteRate;
+  return Number.isFinite(durationSec) && durationSec > 0 ? durationSec : null;
+}
+var audioCppUploadedBlobPathCache = new WeakMap();
+async function audioCppUploadTempAudio(wavBlob, { settings = null, filename = "continuation.wav", signal = null, forceUpload = false } = {}) {
+  if (!wavBlob || !(wavBlob.size > 0)) {
+    throw new Error("audio.cpp 上传续写参考音频失败：音频为空");
+  }
+  const cfg = settings || getLocalTtsSettings("audiocpp");
+  const apiBase = normalizeLocalTtsBaseUrl(cfg?.apiUrl, "audiocpp");
+  if (!forceUpload && typeof wavBlob === "object") {
+    const cached = audioCppUploadedBlobPathCache.get(wavBlob);
+    if (cached && cached.apiBase === apiBase && cached.path) {
+      return cached.path;
+    }
+  }
+  const safeName = String(filename || "continuation.wav").replace(/[^\w.\-]+/g, "_") || "continuation.wav";
+  const response = await localTtsFetchUpstream("audiocpp", cfg, "/v1/ui/upload", {
+    method: "POST",
+    headers: {
+      "Content-Type": "audio/wav",
+      "X-AudioCpp-Filename": safeName,
+      ...localTtsAuthHeaders(cfg)
+    },
+    body: wavBlob
+  }, 20000, signal);
+  if (!response.ok) {
+    throw await localTtsParseError(response, "audiocpp");
+  }
+  const data = await response.json().catch(() => ({}));
+  const uploadedPath = normalizeAudioCppPath(data?.path || "");
+  if (!uploadedPath) {
+    throw new Error("audio.cpp /v1/ui/upload 未返回有效的临时文件路径");
+  }
+  if (typeof wavBlob === "object") {
+    audioCppUploadedBlobPathCache.set(wavBlob, { apiBase, path: uploadedPath });
+  }
+  return uploadedPath;
+}
+function shouldChainAudioCppContinuation(prevEntry, currEntry, { mode = "split_only", domFullMesText = "" } = {}) {
+  if (!prevEntry || !currEntry) return false;
+  if (prevEntry.isNarration || currEntry.isNarration) return false;
+  if (!prevEntry.isIrodoriV5 || !currEntry.isIrodoriV5) return false;
+  const prevChar = String(prevEntry.character || prevEntry.speaker || "").trim().toLowerCase();
+  const currChar = String(currEntry.character || currEntry.speaker || "").trim().toLowerCase();
+  if (!prevChar || !currChar || prevChar !== currChar) return false;
+  if (String(prevEntry.voiceName || "").trim() !== String(currEntry.voiceName || "").trim()) return false;
+  if (String(prevEntry.special_effects || "默认").trim() !== String(currEntry.special_effects || "默认").trim()) return false;
+  if (Number.isFinite(prevEntry.regex_start) && Number.isFinite(currEntry.regex_start) && currEntry.regex_start < prevEntry.regex_start) {
+    return false;
+  }
+  if (mode === "same_character") return true;
+  const parseSegId = (raw) => {
+    const m = /^S(\d+)(?:\.(\d+))?$/i.exec(String(raw || "").trim());
+    if (!m) return null;
+    return { num: parseInt(m[1], 10), sub: m[2] != null ? parseInt(m[2], 10) : 0 };
+  };
+  const prevSeg = parseSegId(prevEntry.endSegId);
+  const currSeg = parseSegId(currEntry.startSegId);
+  if (prevSeg && currSeg) {
+    if (prevSeg.num === currSeg.num && currSeg.sub > prevSeg.sub) return true;
+    if (currSeg.num === prevSeg.num + 1) {
+      if (Number.isFinite(prevEntry.regex_end) && Number.isFinite(currEntry.regex_start) && currEntry.regex_start >= prevEntry.regex_end) {
+        const between = String(domFullMesText || "").slice(prevEntry.regex_end + 1, currEntry.regex_start);
+        return !/[\p{L}\p{N}]/u.test(between);
+      }
+      return true;
+    }
+    return false;
+  }
+  if (Number.isFinite(prevEntry.regex_end) && Number.isFinite(currEntry.regex_start) && currEntry.regex_start >= prevEntry.regex_end) {
+    const between = String(domFullMesText || "").slice(prevEntry.regex_end + 1, currEntry.regex_start);
+    return !/[\p{L}\p{N}]/u.test(between);
+  }
+  return false;
+}
+async function localTtsSynthesize(providerId, requestBody, { settings: settingsOverride = null, signal = null } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) throw new Error(`未知的本地 TTS 引擎：${providerId}`);
+  const settings = settingsOverride || getLocalTtsSettings(providerId);
+  const timeoutSec = clampLocalTtsNumber(settings?.timeoutSec, 10, 1800, def.defaultTimeoutSec || 600);
+  const endpoint = def.protocol === "audiocpp" ? "/v1/audio/speech" : "/tts";
+  if (def.protocol === "audiocpp" && requestBody?.model) {
+    audioCppLastUsedModelId = String(requestBody.model).trim();
+  }
+  const response = await localTtsFetchUpstream(providerId, settings, endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...localTtsAuthHeaders(settings) },
+    body: JSON.stringify(requestBody)
+  }, timeoutSec * 1000, signal);
+  if (!response.ok) throw await localTtsParseError(response, providerId);
+  const rawBlob = await response.blob();
+  if (!rawBlob || rawBlob.size === 0) throw new Error(`${def.label} 返回了空音频`);
+  // 本地服务都返回 audio/wav；经酒馆 /proxy 转发时上游 Content-Type 可能丢失，直接固定为 WAV。
+  const mime = "audio/wav";
+  const blob = rawBlob.type === mime ? rawBlob : new Blob([rawBlob], { type: mime });
+  const wallMs = response.headers.get("x-audiocpp-wall-ms") || "";
+  const wallSec = wallMs && Number.isFinite(Number(wallMs)) ? (Number(wallMs) / 1000).toFixed(2) : "";
+  return {
+    blob,
+    mime,
+    headers: {
+      inferenceSeconds: response.headers.get("x-inference-seconds") || wallSec || "",
+      wallMs,
+      audioDurationMs: response.headers.get("x-audiocpp-audio-duration-ms") || "",
+      rtf: response.headers.get("x-audiocpp-rtf") || "",
+      mode: response.headers.get("x-mode") || "",
+      promptCache: response.headers.get("x-prompt-cache") || "",
+      model: response.headers.get("x-model") || (def.protocol === "audiocpp" ? String(requestBody?.model || "") : ""),
+      sampleRate: response.headers.get("x-sample-rate") || "",
+      emotionMode: response.headers.get("x-emotion-mode") || "",
+      emotionAlpha: response.headers.get("x-emotion-alpha") || "",
+      emotionVector: response.headers.get("x-emotion-vector") || ""
+    }
+  };
+}
+
+function base64ToAudioBlob(base64Str, mime = "audio/wav") {
+  const clean = String(base64Str || "").replace(/^data:[^;]+;base64,/, "").trim();
+  if (!clean) return null;
+  if (typeof Buffer !== "undefined") {
+    const buf = Buffer.from(clean, "base64");
+    return new Blob([buf], { type: mime });
+  }
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+function buildAudioCppBatchTaskRequest(speechBody) {
+  const body = speechBody && typeof speechBody === "object" ? speechBody : {};
+  const req = {
+    text: String(body.input ?? body.text ?? "")
+  };
+  if (body.voice_ref) req.voice_ref = body.voice_ref;
+  if (body.reference_text) req.reference_text = body.reference_text;
+  if (body.language) req.language = body.language;
+  if (body.options && typeof body.options === "object" && Object.keys(body.options).length > 0) {
+    req.options = { ...body.options };
+  }
+  return req;
+}
+function parseAudioCppBatchSse(sseText, expectedCount = 0) {
+  const results = new Map();
+  let errorMsg = "";
+  let doneMeta = null;
+  const lines = String(sseText || "").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line.startsWith("data:")) continue;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") continue;
+    let obj;
+    try {
+      obj = JSON.parse(payload);
+    } catch (_) {
+      continue;
+    }
+    const type = obj?.type;
+    if (type === "task.batch.result") {
+      const idx = Number(obj.index);
+      const res = obj.result || {};
+      const blob = res.audio ? base64ToAudioBlob(res.audio, "audio/wav") : null;
+      if (Number.isInteger(idx)) {
+        results.set(idx, {
+          ok: Boolean(blob && blob.size > 0),
+          blob,
+          sampleRate: res.sample_rate || "",
+          channels: res.channels || 1,
+          error: blob ? "" : "batch result missing audio"
+        });
+      }
+    } else if (type === "task.batch.done") {
+      doneMeta = { resultCount: obj.result_count, timing: obj.timing };
+    } else if (type === "error") {
+      errorMsg = String(obj?.error?.message || obj?.message || JSON.stringify(obj));
+    }
+  }
+  const ordered = [];
+  const count = expectedCount > 0 ? expectedCount : results.size;
+  for (let i = 0; i < count; i += 1) {
+    ordered.push(results.get(i) || { ok: false, blob: null, error: errorMsg || `batch missing index ${i}` });
+  }
+  return { results: ordered, doneMeta, error: errorMsg };
+}
+async function audioCppSynthesizeBatch(modelId, speechBodies, { settings: settingsOverride = null, signal = null, isNarration = true } = {}) {
+  const baseSettings = settingsOverride || getLocalTtsSettings("audiocpp");
+  const endpointSettings = resolveAudioCppEndpointSettings(baseSettings, { isNarration });
+  const laneKey = resolveLocalTtsQueueLane("audiocpp", { isNarration, settings: baseSettings });
+  const timeoutSec = clampLocalTtsNumber(endpointSettings?.timeoutSec, 10, 1800, 900);
+  const requests = (Array.isArray(speechBodies) ? speechBodies : []).map(buildAudioCppBatchTaskRequest);
+  return localTtsRunSerial(async () => {
+    audioCppLastUsedModelId = String(modelId || "").trim();
+    const response = await localTtsFetchUpstream("audiocpp", endpointSettings, "/v1/tasks/batch", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        ...localTtsAuthHeaders(endpointSettings)
+      },
+      body: JSON.stringify({ model: modelId, requests })
+    }, timeoutSec * 1000, signal);
+    if (!response.ok) throw await localTtsParseError(response, "audiocpp");
+    const sseText = await response.text();
+    const parsed = parseAudioCppBatchSse(sseText, speechBodies.length);
+    if (parsed.error && parsed.results.every((r) => !r.ok)) {
+      throw new Error(`audio.cpp 批处理失败：${parsed.error}`);
+    }
+    const outputs = [];
+    for (let i = 0; i < speechBodies.length; i += 1) {
+      const item = parsed.results[i];
+      const body = speechBodies[i];
+      if (!item || !item.ok || !item.blob) {
+        throw new Error(`audio.cpp 批处理第 ${i + 1} 项失败：${item?.error || parsed.error || "空音频"}`);
+      }
+      let bestBlob = item.blob;
+      if (baseSettings.autoRetryBadAudio !== false) {
+        const maxRetries = Math.round(clampLocalTtsNumber(baseSettings.maxBadAudioRetries, 0, 3, 1));
+        const qaSpeed = Number(body?.options?.speed) || (Number(body?.options?.duration_scale) > 0 ? 1 / Number(body.options.duration_scale) : 1);
+        let bestQa = inspectLocalTtsWavQuality(await bestBlob.arrayBuffer(), body?.input || "", { speed: qaSpeed });
+        if (!bestQa.ok && maxRetries > 0) {
+          for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+            try {
+              if (typeof logManager !== "undefined" && logManager?.add) {
+                logManager.add(`[audio.cpp 批处理质检] 第 ${i + 1} 段异常（${bestQa.issueSummary}），单句重抽（${attempt}/${maxRetries}）...`);
+              }
+            } catch (_) {}
+            const retryBody = {
+              ...body,
+              options: {
+                ...(body.options && typeof body.options === "object" ? body.options : {}),
+                seed: Math.floor(Math.random() * 4294967295)
+              }
+            };
+            const retryRes = await localTtsSynthesize("audiocpp", retryBody, { settings: endpointSettings, signal });
+            const retryQa = inspectLocalTtsWavQuality(await retryRes.blob.arrayBuffer(), retryBody?.input || "", { speed: qaSpeed });
+            if (retryQa.score > bestQa.score) {
+              bestBlob = retryRes.blob;
+              bestQa = retryQa;
+            }
+            if (bestQa.ok) break;
+          }
+        }
+      }
+      outputs.push({ blob: bestBlob, mime: "audio/wav" });
+    }
+    localTtsLoadedHints.add("audiocpp");
+    return outputs;
+  }, { signal, laneKey });
+}
+
+function localTtsRunSerial(task, { signal = null, laneKey = "default" } = {}) {
+  const key = String(laneKey || "default");
+  const previous = (localTtsQueueTails.get(key) || Promise.resolve()).catch(() => {});
+  const run = previous.then(() => {
+    if (signal?.aborted) {
+      const abortError = new Error("Aborted");
+      abortError.name = "AbortError";
+      throw abortError;
+    }
+    return task();
+  });
+  localTtsQueueTails.set(key, run.catch(() => {}));
+  return run;
+}
+
+async function localTtsSynthesizeWithQueue(providerId, requestBody, { settings: settingsOverride = null, signal = null, streamContext = null, prepareBody = null, isNarration = false } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  const baseSettings = settingsOverride || getLocalTtsSettings(providerId);
+  const settings = def?.protocol === "audiocpp" ? resolveAudioCppEndpointSettings(baseSettings, { isNarration }) : baseSettings;
+  const laneKey = resolveLocalTtsQueueLane(providerId, { isNarration, settings: baseSettings });
+  return localTtsRunSerial(async () => {
+    if (settings.autoUnloadOthers !== false) {
+      if (streamContext && activeLocalTtsStreamPolicy?.active === true) {
+        await localTtsAutoUnloadForStream(providerId, streamContext);
+      } else {
+        await localTtsAutoUnloadOtherProviders(providerId, { onlyKnown: true });
+      }
+    }
+    let effectiveBody = requestBody;
+    let continuationBlobUsed = null;
+    if (typeof prepareBody === "function") {
+      try {
+        const prepared = await prepareBody(requestBody, { settings, signal });
+        if (prepared && typeof prepared === "object") {
+          if (prepared.body && typeof prepared.body === "object") {
+            effectiveBody = prepared.body;
+            continuationBlobUsed = prepared.continuationBlob || null;
+          } else {
+            effectiveBody = prepared;
+          }
+        }
+      } catch (prepError) {
+        if (prepError?.name === "AbortError") throw prepError;
+        try {
+          if (typeof logManager !== "undefined" && logManager?.add) {
+            logManager.add(`[audio.cpp 续写] 准备续写上下文失败（${prepError?.message || prepError}），已降级为普通合成`);
+          }
+        } catch (_) {}
+        effectiveBody = requestBody;
+      }
+    }
+    const stripContinuation = (bodyObj) => {
+      if (!bodyObj || typeof bodyObj !== "object") return bodyObj;
+      const clonedOptions = bodyObj.options && typeof bodyObj.options === "object" ? { ...bodyObj.options } : null;
+      if (clonedOptions) {
+        delete clonedOptions.continuation_audio;
+        delete clonedOptions.continuation_text;
+      }
+      const nextBody = { ...bodyObj };
+      if (clonedOptions && Object.keys(clonedOptions).length > 0) nextBody.options = clonedOptions;
+      else delete nextBody.options;
+      return nextBody;
+    };
+    const runWithQualityRetry = async (baseBody) => {
+      const firstRes = await localTtsSynthesize(providerId, baseBody, { settings, signal });
+      if (def?.protocol !== "audiocpp" || settings.autoRetryBadAudio === false) {
+        return firstRes;
+      }
+      const maxRetries = Math.round(clampLocalTtsNumber(settings.maxBadAudioRetries, 0, 3, 1));
+      const qaSpeed = Number(baseBody?.options?.speed) || (Number(baseBody?.options?.duration_scale) > 0 ? 1 / Number(baseBody.options.duration_scale) : 1);
+      const firstQa = inspectLocalTtsWavQuality(await firstRes.blob.arrayBuffer(), baseBody?.input || "", { speed: qaSpeed });
+      let best = { res: firstRes, qa: firstQa };
+      let retried = false;
+      if (!firstQa.ok && maxRetries > 0) {
+        for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+          retried = true;
+          try {
+            if (typeof logManager !== "undefined" && logManager?.add) {
+              logManager.add(`[audio.cpp 质检] 检测到异常音频（${best.qa.issueSummary}），自动换 seed 重抽（${attempt}/${maxRetries}）...`);
+            }
+          } catch (_) {}
+          const retryBody = {
+            ...baseBody,
+            options: {
+              ...(baseBody.options && typeof baseBody.options === "object" ? baseBody.options : {}),
+              seed: Math.floor(Math.random() * 4294967295)
+            }
+          };
+          const retryRes = await localTtsSynthesize(providerId, retryBody, { settings, signal });
+          const retryQa = inspectLocalTtsWavQuality(await retryRes.blob.arrayBuffer(), retryBody?.input || "", { speed: qaSpeed });
+          if (retryQa.score > best.qa.score) {
+            best = { res: retryRes, qa: retryQa };
+          }
+          if (retryQa.ok) break;
+        }
+      }
+      best.res.headers = {
+        ...(best.res.headers || {}),
+        qaStatus: best.qa.ok ? (retried ? "retried_ok" : "ok") : best.qa.issueSummary
+      };
+      return best.res;
+    };
+    const runWithContinuationFallback = async (bodyToSend) => {
+      const hasContinuation = Boolean(bodyToSend?.options?.continuation_audio);
+      try {
+        return await runWithQualityRetry(bodyToSend);
+      } catch (error) {
+        if (!hasContinuation || error?.name === "AbortError" || error?.name === "TimeoutError") {
+          throw error;
+        }
+        if (continuationBlobUsed && typeof continuationBlobUsed === "object") {
+          audioCppUploadedBlobPathCache.delete(continuationBlobUsed);
+        }
+        try {
+          if (typeof logManager !== "undefined" && logManager?.add) {
+            logManager.add(`[audio.cpp 续写] 续写请求失败（${error?.message || error}），自动降级为普通参考音频合成`);
+          }
+        } catch (_) {}
+        return await runWithQualityRetry(stripContinuation(requestBody));
+      }
+    };
+    localTtsLoadedHints.add(providerId);
+    try {
+      return await runWithContinuationFallback(effectiveBody);
+    } catch (error) {
+      const isOom = error?.status === 507 || /out of memory|cuda oom|显存不足/i.test(String(error?.message || ""));
+      if (isOom && settings.autoUnloadOthers !== false) {
+        await localTtsAutoUnloadOtherProviders(providerId, { onlyKnown: false });
+        localTtsLoadedHints.add(providerId);
+        return await runWithContinuationFallback(effectiveBody);
+      }
+      throw error;
+    }
+  }, { signal, laneKey });
+}
+
+async function initiateLocalTtsRequest(providerId, requestData = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  if (!def) throw new Error(`未知的本地 TTS 引擎：${providerId}`);
+  const {
+    cacheKey,
+    text: text2,
+    context_texts,
+    speaker,
+    voiceId,
+    ir_description,
+    special_effects,
+    spatial,
+    metadata,
+    language: languageRaw = "",
+    emoVector: emoVectorRaw = null,
+    emo_vector: emoVectorSnakeRaw = null,
+    continuationSource = null,
+    signal = null,
+    streamContext = null
+  } = requestData;
+  if (!text2 || !String(text2).trim()) throw new Error(`${def.label}: 文本为空`);
+  if (!/[\p{L}\p{N}]/u.test(String(text2))) {
+    const message = `${def.label}: 跳过无可朗读字符的文本 "${String(text2).slice(0, 20)}"`;
+    console.warn(`[${def.label} Dispatch]`, message);
+    throw new Error(message);
+  }
+  const isNarration = Boolean(metadata?.isNarration || requestData?.isNarration);
+  const perLineEmoVec = parseLocalTtsEmoVectorField(emoVectorRaw ?? emoVectorSnakeRaw);
+  const langCandidate = String(languageRaw || metadata?.ttsLang || metadata?.language || "").trim().toLowerCase();
+  const langCode = MULTILANG_LANG_CODES.includes(langCandidate) ? langCandidate : "";
+  const requestOverrides = {
+    ...(perLineEmoVec ? { emoVec: perLineEmoVec } : {}),
+    ...(langCode ? { language: langCode } : {})
+  };
+  let voice;
+  let body;
+  try {
+    voice = resolveLocalTtsVoice(providerId, String(voiceId || "").trim(), isNarration);
+    body = buildLocalTtsRequestBody(providerId, { text: text2, contextTexts: context_texts || "", voice, isNarration, overrides: requestOverrides });
+  } catch (error) {
+    addOrUpdateTtsItem(cacheKey, { status: "error", error: error?.message || String(error), metadata });
+    throw error;
+  }
+  const cached = getTtsItem(cacheKey);
+  if (cached && cached.status === "success") {
+    console.log(`[${def.label} Dispatch] cache hit: ${cacheKey}`);
+    return { ...cached, metadata: { ...cached.metadata, ...metadata } };
+  }
+  const voiceName = voice.name || "默认";
+  const speakerTag = `${providerId}:${voiceName}`;
+  const speakerLabel = speaker || (voice.id === AUDIOCPP_NOREF_VOICE_ID ? "无参考" : voiceName);
+  addOrUpdateTtsItem(cacheKey, {
+    cacheKey,
+    text: text2,
+    context_texts,
+    speaker: speakerTag,
+    speaker_name: speakerLabel,
+    ir_description,
+    special_effects,
+    spatial,
+    status: "pending",
+    metadata
+  });
+  const prepareContinuationBody = (providerId === "audiocpp" && !isNarration && continuationSource?.prevCacheKey)
+    ? async (baseBody, { settings: activeSettings, signal: activeSignal } = {}) => {
+      const prevItem = getTtsItem(continuationSource.prevCacheKey);
+      if (!prevItem || prevItem.status !== "success") return baseBody;
+      const prevBlob = prevItem.audioBlob || (prevItem.audioBuffer instanceof ArrayBuffer ? new Blob([prevItem.audioBuffer], { type: "audio/wav" }) : null);
+      if (!prevBlob || !(prevBlob.size > 0)) return baseBody;
+      const prevBuf = prevItem.audioBuffer instanceof ArrayBuffer ? prevItem.audioBuffer : await prevBlob.arrayBuffer();
+      const prevDurSec = getLocalTtsWavDurationSec(prevBuf);
+      const maxPrevSec = clampLocalTtsNumber(continuationSource.maxPrevSec ?? activeSettings?.irodoriContinuationMaxPrevSec, 2, 40, 20);
+      if (!Number.isFinite(prevDurSec) || prevDurSec <= 0 || prevDurSec > maxPrevSec) {
+        return baseBody;
+      }
+      const rawPrevText = String(continuationSource.prevText || prevItem.text || "").trim();
+      const prevCleanText = typeof sanitizeIrodoriV5TtsInput === "function" ? sanitizeIrodoriV5TtsInput(rawPrevText) : rawPrevText;
+      if (!prevCleanText) return baseBody;
+      const uploadedPath = await audioCppUploadTempAudio(prevBlob, {
+        settings: activeSettings,
+        filename: "prev_continuation.wav",
+        signal: activeSignal
+      });
+      try {
+        if (typeof logManager !== "undefined" && logManager?.add) {
+          logManager.add(`[audio.cpp 续写] 已衔接上一句（${prevDurSec.toFixed(1)}s）继续合成`);
+        }
+      } catch (_) {}
+      return {
+        body: {
+          ...baseBody,
+          options: {
+            ...(baseBody.options && typeof baseBody.options === "object" ? baseBody.options : {}),
+            continuation_audio: uploadedPath,
+            continuation_text: prevCleanText
+          }
+        },
+        continuationBlob: prevBlob
+      };
+    }
+    : null;
+  ttsNotifyStart(providerId, def.label);
+  floatBallStateManager.startLoading();
+  try {
+    const { blob, mime, headers: responseHeaders } = await localTtsSynthesizeWithQueue(providerId, body, { signal, streamContext, prepareBody: prepareContinuationBody, isNarration });
+    const audioBuffer = await blob.arrayBuffer();
+    const audioUrl = URL.createObjectURL(blob);
+    const successItem = addOrUpdateTtsItem(cacheKey, {
+      status: "success",
+      audioBuffer,
+      audioBlob: blob,
+      audioUrl,
+      text: text2,
+      context_texts,
+      speaker: speakerTag,
+      speaker_name: speakerLabel,
+      ir_description,
+      special_effects,
+      spatial,
+      metadata: {
+        ...metadata,
+        engine: providerId,
+        model: body.model || providerId,
+        voiceId: voiceName,
+        voiceName,
+        refAudio: voice.refAudio || "",
+        refText: body.reference_text || body.ref_text || "",
+        emoText: body.options?.emotion_text || body.options?.instruct || body.options?.style_instruct || body.emo_text || "",
+        emoAlpha: body.options?.emotion_alpha ?? body.emo_alpha,
+        emoVector: body.options?.emotion_vector || body.emo_vector || null,
+        emoVectorSource: (body.options?.emotion_vector || body.emo_vector) ? (perLineEmoVec ? "llm" : "settings") : "",
+        emoVectorNormalize: body.emo_vector_normalize,
+        emoAudioPrompt: body.emo_audio_prompt || "",
+        useRandom: Boolean(body.options?.use_random_emotion ?? body.use_random),
+        speed: body.options?.speed ?? body.speed,
+        language: body.language || langCode || "",
+        isNarration,
+        mime,
+        bytes: blob.size,
+        inferenceSeconds: responseHeaders.inferenceSeconds || "",
+        wallMs: responseHeaders.wallMs || "",
+        audioDurationMs: responseHeaders.audioDurationMs || "",
+        rtf: responseHeaders.rtf || "",
+        mode: responseHeaders.mode || "",
+        promptCache: responseHeaders.promptCache || "",
+        emotionMode: responseHeaders.emotionMode || "",
+        emotionAlpha: responseHeaders.emotionAlpha || "",
+        emotionVector: responseHeaders.emotionVector || ""
+      }
+    });
+    return successItem;
+  } catch (error) {
+    console.error(`[${def.label} Dispatch] 合成失败:`, error);
+    addOrUpdateTtsItem(cacheKey, {
+      status: "error",
+      error: error?.message || `${def.label} 合成失败`,
+      metadata
+    });
+    throw error;
+  } finally {
+    floatBallStateManager.stopLoading();
+    ttsNotifyEnd(providerId);
+  }
+}
 
 // utils/effects-processor.js
 import { extension_settings as extension_settings23 } from "../../../extensions.js";
@@ -17023,11 +21492,22 @@ async function ensureDecodedBuffer(item, cacheKey) {
   return item;
 }
 function stopOriginalPreviewPlayback() {
-  if (!currentlyPlayingAudio) return;
-  currentlyPlayingAudio.pause();
-  currentlyPlayingAudio.currentTime = 0;
+  sfxPreviewLoadSeq += 1;
+  sfxPreviewLoadingButton = null;
+  sfxPreviewLoadingCacheKey = null;
+  if (currentlyPlayingAudio) {
+    currentlyPlayingAudio.pause();
+    currentlyPlayingAudio.currentTime = 0;
+  }
+  if (currentlyPlayingObjectUrl) {
+    try {
+      URL.revokeObjectURL(currentlyPlayingObjectUrl);
+    } catch (_) {
+    }
+  }
   currentlyPlayingAudio = null;
   currentlyPlayingCacheKey = null;
+  currentlyPlayingObjectUrl = null;
   document.querySelectorAll(".sfx-play-btn i").forEach((icon) => {
     icon.className = "fa-solid fa-play";
   });
@@ -17046,10 +21526,11 @@ async function stopEffectPreviewPlayback() {
 async function onPlayPreviewClick2(event) {
   const button = event.currentTarget;
   const { cacheKey, audioUrl } = button.dataset;
-  if (currentlyPlayingAudio) {
-    const wasSameKey = currentlyPlayingCacheKey === cacheKey;
+  const sameKeyActive = currentlyPlayingCacheKey === cacheKey || sfxPreviewLoadingCacheKey === cacheKey;
+  const hadActive = Boolean(currentlyPlayingAudio || sfxPreviewLoadingButton);
+  if (hadActive) {
     stopOriginalPreviewPlayback();
-    if (wasSameKey && !activeEffectPreviews.has(cacheKey)) {
+    if (sameKeyActive && !activeEffectPreviews.has(cacheKey)) {
       return;
     }
   }
@@ -17058,20 +21539,61 @@ async function onPlayPreviewClick2(event) {
     toastr.error("\u5F53\u524D\u8BB0\u5F55\u6CA1\u6709\u53EF\u64AD\u653E\u7684\u97F3\u9891\u5730\u5740\u3002");
     return;
   }
-  currentlyPlayingAudio = new Audio(audioUrl);
+  const seq = ++sfxPreviewLoadSeq;
+  sfxPreviewLoadingButton = button;
+  sfxPreviewLoadingCacheKey = cacheKey;
+  const icon = button.querySelector("i");
+  if (icon) icon.className = "fa-solid fa-spinner fa-spin";
+  let loaded;
+  try {
+    loaded = await getAudioBlobFromCacheOrRemote(audioUrl);
+  } catch (error) {
+    if (seq !== sfxPreviewLoadSeq) return;
+    sfxPreviewLoadingButton = null;
+    sfxPreviewLoadingCacheKey = null;
+    if (icon) icon.className = "fa-solid fa-play";
+    toastr.error("\u97F3\u9891\u52A0\u8F7D\u5931\u8D25: " + (error?.message || error));
+    console.error("[st-immersive-sound] SFX \u9884\u89C8\u52A0\u8F7D\u5931\u8D25:", error);
+    return;
+  }
+  if (seq !== sfxPreviewLoadSeq) return;
+  sfxPreviewLoadingButton = null;
+  sfxPreviewLoadingCacheKey = null;
+  const objectUrl = URL.createObjectURL(loaded.blob);
+  const audio = new Audio(objectUrl);
+  currentlyPlayingAudio = audio;
   currentlyPlayingCacheKey = cacheKey;
-  currentlyPlayingAudio.play().catch((err) => {
-    toastr.error("\u97F3\u9891\u64AD\u653E\u5931\u8D25: " + err.message);
-    currentlyPlayingAudio = null;
-    currentlyPlayingCacheKey = null;
-    button.querySelector("i").className = "fa-solid fa-play";
-  });
-  button.querySelector("i").className = "fa-solid fa-stop";
-  currentlyPlayingAudio.onended = () => {
-    button.querySelector("i").className = "fa-solid fa-play";
-    currentlyPlayingAudio = null;
-    currentlyPlayingCacheKey = null;
+  currentlyPlayingObjectUrl = objectUrl;
+  const cleanup = () => {
+    if (currentlyPlayingAudio === audio) {
+      currentlyPlayingAudio = null;
+      currentlyPlayingCacheKey = null;
+    }
+    if (currentlyPlayingObjectUrl === objectUrl) {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch (_) {
+      }
+      currentlyPlayingObjectUrl = null;
+    }
   };
+  audio.onended = () => {
+    cleanup();
+    if (icon) icon.className = "fa-solid fa-play";
+  };
+  audio.onerror = () => {
+    cleanup();
+    if (icon) icon.className = "fa-solid fa-play";
+    toastr.error("\u97F3\u9891\u64AD\u653E\u5931\u8D25");
+  };
+  if (icon) icon.className = "fa-solid fa-stop";
+  try {
+    await audio.play();
+  } catch (err) {
+    cleanup();
+    if (icon) icon.className = "fa-solid fa-play";
+    toastr.error("\u97F3\u9891\u64AD\u653E\u5931\u8D25: " + (err?.message || err));
+  }
 }
 async function onPreviewEffectsClick(event) {
   const button = event.currentTarget;
@@ -17100,21 +21622,23 @@ async function onPreviewEffectsClick(event) {
   const fxProfile = extension_settings26[extensionName].effectsProcessor.effectsProfiles[specialEffectsProfileName] || null;
   const irProfile = extension_settings26[extensionName].effectsProcessor.irProfiles[irProfileName] || null;
   const spatialProfile = extension_settings26[extensionName].effectsProcessor.spatialProfiles[spatialProfileName] || null;
-  const effectsEnabled = extension_settings26[extensionName].effectsProcessor?.effectsEnabled || {};
-  const fxSettings = fxProfile && effectsEnabled.effects !== false ? { ...fxProfile, enabled: true } : { enabled: false };
-  const irSettings = irProfile && effectsEnabled.ir !== false ? { ...irProfile, enabled: true } : { enabled: false };
-  const spatialSettings = spatialProfile && effectsEnabled.spatial !== false ? { ...spatialProfile, enabled: true } : { enabled: false, points: [], params: {} };
+  const fxSettings = fxProfile ? { ...fxProfile, enabled: true } : { enabled: false };
+  const irSettings = irProfile ? { ...irProfile, enabled: true } : { enabled: false };
+  const spatialSettings = spatialProfile ? { ...spatialProfile, enabled: true } : { enabled: false, points: [], params: {} };
   const processor = new effectsProcessor.constructor();
   processor.audioBuffer = item.decodedBuffer;
   if (spatialSettings.points) {
     processor.pathPoints = JSON.parse(JSON.stringify(spatialSettings.points));
+  }
+  if (irSettings.enabled && irSettings.fileName) {
+    await processor.loadIr(irSettings.fileName);
   }
   const chain = await processor.buildProcessingChain({
     compressor: { enabled: false },
     effects: fxSettings,
     ir: irSettings,
     spatial: spatialSettings
-  }, { irProfileName });
+  });
   button.innerHTML = '<i class="fa-solid fa-stop"></i> \u505C\u6B62\u9884\u89C8';
   activeEffectPreviews.set(cacheKey, { processor });
   await processor.playWithChain(chain, null);
@@ -17294,7 +21818,7 @@ function initSfxPreview() {
   bindControls();
   renderSfxList();
 }
-var container, searchInput, categorySelect, refreshButton, controlsBound, currentlyPlayingAudio, currentlyPlayingCacheKey, activeEffectPreviews;
+var container, searchInput, categorySelect, refreshButton, controlsBound, currentlyPlayingAudio, currentlyPlayingCacheKey, currentlyPlayingObjectUrl, sfxPreviewLoadSeq, sfxPreviewLoadingButton, sfxPreviewLoadingCacheKey, activeEffectPreviews;
 var init_ui_sfx_preview = __esm({
   "utils/ui-sfx-preview.js"() {
     init_audio_cache();
@@ -17305,6 +21829,10 @@ var init_ui_sfx_preview = __esm({
     controlsBound = false;
     currentlyPlayingAudio = null;
     currentlyPlayingCacheKey = null;
+    currentlyPlayingObjectUrl = null;
+    sfxPreviewLoadSeq = 0;
+    sfxPreviewLoadingButton = null;
+    sfxPreviewLoadingCacheKey = null;
     activeEffectPreviews = /* @__PURE__ */ new Map();
   }
 });
@@ -18048,11 +22576,110 @@ function isPurePunctuationOrShort(text2, start, end) {
   const stripped = slice.replace(/[\s，。！？；：、,.!?;:…—\-~]/g, "");
   return stripped.length === 0 || slice.length <= MIN_NARRATION_CHUNK_LEN;
 }
+function countNonPunctChars(slice) {
+  return String(slice || "").replace(/[\s，。！？；：、,.!?;:…—\-~"'“”‘’「」『』（）()【】\[\]♡♥❤♪♫]/g, "").length;
+}
+function splitProtectedSpanIntoSentences(text2, spanStart, spanEnd, threshold = DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD) {
+  const safeThreshold = Math.max(25, Math.min(400, Number(threshold) || DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD));
+  const totalLen = spanEnd - spanStart;
+  if (totalLen <= 0) return [];
+  const strongBreakChars = new Set(["\u3002", "\uFF01", "\uFF1F", "!", "?"]);
+  const trailingPunctChars = new Set(["\u3002", "\uFF01", "\uFF1F", "!", "?", "\u2026", ".", "\u2014", "-", "~", "\u2661", "\u2665", "\u2764", "\u266A", "\u266B", "\u3001", "\uFF0C", ",", "\uFF1B", ";", "\u201D", "\u300D", "\u300F", "\u2019", "\uFF09", ")", "\u3011"]);
+  const firstCh = text2[spanStart];
+  const lastCh = text2[spanEnd - 1];
+  const innerStart = (Object.prototype.hasOwnProperty.call(OPEN_TO_CLOSE, firstCh) || SYMMETRIC_DELIMS.has(firstCh)) ? spanStart + 1 : spanStart;
+  const innerEnd = (Object.prototype.hasOwnProperty.call(OPEN_TO_CLOSE, firstCh) && lastCh === OPEN_TO_CLOSE[firstCh]) || (SYMMETRIC_DELIMS.has(firstCh) && lastCh === firstCh) ? spanEnd - 1 : spanEnd;
+  if (innerEnd <= innerStart) return [];
+
+  // Pass 1: split on strong sentence terminators inside the outer quotes
+  const pass1 = [];
+  let curStart = spanStart;
+  let i = innerStart;
+  while (i < innerEnd) {
+    if (strongBreakChars.has(text2[i])) {
+      let cut = i + 1;
+      while (cut < innerEnd && (trailingPunctChars.has(text2[cut]) || /\s/.test(text2[cut]))) {
+        cut++;
+      }
+      if (cut < innerEnd) {
+        pass1.push({ start: curStart, end: cut });
+        curStart = cut;
+      }
+      i = cut;
+      continue;
+    }
+    i++;
+  }
+  pass1.push({ start: curStart, end: spanEnd });
+
+  // Pass 2: for pieces that are still long, split on ellipsis / em-dash pauses
+  const longPieceLimit = Math.max(40, Math.round(safeThreshold * 0.85));
+  const pass2 = [];
+  for (const piece of pass1) {
+    if (piece.end - piece.start <= longPieceLimit) {
+      pass2.push(piece);
+      continue;
+    }
+    const subStart = piece.start;
+    const subEnd = piece.end;
+    const safeInnerEnd = subEnd === spanEnd ? innerEnd : subEnd;
+    let segStart = subStart;
+    let j = subStart === spanStart ? innerStart : subStart;
+    while (j < safeInnerEnd) {
+      let delimEnd = -1;
+      if (text2.slice(j, j + 2) === "\u2026\u2026" || text2.slice(j, j + 2) === "\u2014\u2014") {
+        delimEnd = j + 2;
+      } else if (text2.slice(j, j + 3) === "...") {
+        delimEnd = j + 3;
+      }
+      if (delimEnd !== -1) {
+        while (delimEnd < safeInnerEnd && (text2[delimEnd] === "\u2026" || text2[delimEnd] === "\u2014" || text2[delimEnd] === "." || text2[delimEnd] === "\u2661" || text2[delimEnd] === "\u2665" || text2[delimEnd] === "\u266A" || /\s/.test(text2[delimEnd]))) {
+          delimEnd++;
+        }
+        if (delimEnd < safeInnerEnd) {
+          const leftCount = countNonPunctChars(text2.slice(segStart, delimEnd));
+          const rightCount = countNonPunctChars(text2.slice(delimEnd, safeInnerEnd));
+          if (leftCount >= 18 && rightCount >= 15) {
+            pass2.push({ start: segStart, end: delimEnd });
+            segStart = delimEnd;
+            j = delimEnd;
+            continue;
+          }
+        }
+        j = delimEnd;
+        continue;
+      }
+      j++;
+    }
+    pass2.push({ start: segStart, end: subEnd });
+  }
+
+  // Pass 3: merge tiny pieces (< 12 non-punctuation chars) into neighbor
+  const merged = [];
+  for (const piece of pass2) {
+    if (merged.length > 0 && countNonPunctChars(text2.slice(piece.start, piece.end)) < 12) {
+      merged[merged.length - 1].end = piece.end;
+    } else {
+      merged.push({ start: piece.start, end: piece.end });
+    }
+  }
+  while (merged.length >= 2 && countNonPunctChars(text2.slice(merged[0].start, merged[0].end)) < 12) {
+    merged[1].start = merged[0].start;
+    merged.shift();
+  }
+  if (merged.length < 2) return [];
+  if (merged[0].start !== spanStart || merged[merged.length - 1].end !== spanEnd) return [];
+  return merged;
+}
 function formatSegId(indexOneBased) {
   return `S${String(indexOneBased).padStart(2, "0")}`;
 }
-function buildAnchoredSegments(text2) {
+function buildAnchoredSegments(text2, opts = {}) {
   if (typeof text2 !== "string" || !text2.trim()) return [];
+  const splitLongDialogue = opts?.splitLongDialogue === true;
+  const longDialogueThreshold = Number.isFinite(Number(opts?.longDialogueThreshold))
+    ? Math.max(25, Math.min(400, Math.round(Number(opts.longDialogueThreshold))))
+    : DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD;
   const coarse = splitByProtectedSpans(text2);
   const fine = [];
   for (const span of coarse) {
@@ -18077,39 +22704,82 @@ function buildAnchoredSegments(text2) {
       merged.push({ ...seg });
     }
   }
-  return merged.map((seg, i) => ({
-    id: formatSegId(i + 1),
-    index: i + 1,
-    start: seg.start,
-    end: seg.end,
-    text: text2.slice(seg.start, seg.end)
-  }));
+  return merged.map((seg, i) => {
+    const id = formatSegId(i + 1);
+    const segText = text2.slice(seg.start, seg.end);
+    const entry = {
+      id,
+      index: i + 1,
+      start: seg.start,
+      end: seg.end,
+      text: segText,
+      isProtected: Boolean(seg.isProtected)
+    };
+    if (splitLongDialogue && seg.isProtected && segText.length > longDialogueThreshold) {
+      const subPieces = splitProtectedSpanIntoSentences(text2, seg.start, seg.end, longDialogueThreshold);
+      if (subPieces.length >= 2) {
+        entry.children = subPieces.map((p, idx) => ({
+          id: `${id}.${idx + 1}`,
+          parentId: id,
+          index: i + 1,
+          subIndex: idx + 1,
+          start: p.start,
+          end: p.end,
+          text: text2.slice(p.start, p.end)
+        }));
+      }
+    }
+    return entry;
+  });
 }
 function formatSegmentsForPrompt(segments) {
   if (!Array.isArray(segments) || segments.length === 0) return "";
-  return segments.map((s) => `[${s.id}] ${s.text}`).join("\n");
+  const lines = [];
+  for (const s of segments) {
+    if (Array.isArray(s.children) && s.children.length >= 2) {
+      for (const c of s.children) {
+        lines.push(`[${c.id}] ${c.text}`);
+      }
+    } else {
+      lines.push(`[${s.id}] ${s.text}`);
+    }
+  }
+  return lines.join("\n");
+}
+function parseSegmentRef(raw) {
+  if (raw === null || raw === void 0) return null;
+  const str = String(raw).trim().replace(/^\[|\]$/g, "");
+  const m = str.match(/^S?0*(\d+)(?:[._]0*(\d+))?$/i);
+  if (!m) return null;
+  const index = parseInt(m[1], 10);
+  if (!Number.isFinite(index) || index < 1) return null;
+  const subIndex = m[2] !== void 0 ? parseInt(m[2], 10) : null;
+  return {
+    index,
+    subIndex: Number.isFinite(subIndex) && subIndex >= 1 ? subIndex : null
+  };
 }
 function parseSegmentId(raw) {
-  if (raw === null || raw === void 0) return -1;
-  const str = String(raw).trim().replace(/^\[|\]$/g, "");
-  const m = str.match(/^S?0*(\d+)$/i);
-  if (!m) return -1;
-  const num = parseInt(m[1], 10);
-  return Number.isFinite(num) && num >= 1 ? num : -1;
+  const ref = parseSegmentRef(raw);
+  return ref ? ref.index : -1;
 }
-function parseSegmentRangePair(rawRange) {
+function parseSegmentRefRangePair(rawRange) {
   if (!rawRange) return null;
   const str = String(rawRange).trim().replace(/^\[|\]$/g, "");
   const parts = str.split(/\s*[-~～–—到至]+\s*/);
   if (parts.length === 2) {
-    const a = parseSegmentId(parts[0]);
-    const b = parseSegmentId(parts[1]);
-    if (a !== -1 && b !== -1) return [a, b];
+    const a = parseSegmentRef(parts[0]);
+    const b = parseSegmentRef(parts[1]);
+    if (a && b) return [a, b];
   } else if (parts.length === 1) {
-    const a = parseSegmentId(parts[0]);
-    if (a !== -1) return [a, a];
+    const a = parseSegmentRef(parts[0]);
+    if (a) return [a, a];
   }
   return null;
+}
+function parseSegmentRangePair(rawRange) {
+  const pair = parseSegmentRefRangePair(rawRange);
+  return pair ? [pair[0].index, pair[1].index] : null;
 }
 function hasSegmentAnchor(item) {
   if (!item || typeof item !== "object") return false;
@@ -18159,43 +22829,74 @@ function resolveSegmentRange(item, segments, fullText, opts = {}) {
     settings: settings4 = {}
   } = opts;
   const maxIdx = segments.length;
-  let startIdx = -1;
-  let endIdx = -1;
+  let startRef = null;
+  let endRef = null;
   if (item.range) {
-    const pair = parseSegmentRangePair(item.range);
-    if (pair) [startIdx, endIdx] = pair;
+    const pair = parseSegmentRefRangePair(item.range);
+    if (pair) [startRef, endRef] = pair;
   }
-  if (startIdx === -1 && item.start !== void 0) startIdx = parseSegmentId(item.start);
-  if (endIdx === -1 && item.end !== void 0) endIdx = parseSegmentId(item.end);
-  if (startIdx === -1 && endIdx === -1 && item.at !== void 0) {
-    const atIdx = parseSegmentId(item.at);
-    if (atIdx !== -1) {
-      startIdx = atIdx;
-      endIdx = atIdx;
+  if (!startRef && item.start !== void 0) startRef = parseSegmentRef(item.start);
+  if (!endRef && item.end !== void 0) endRef = parseSegmentRef(item.end);
+  if (!startRef && !endRef && item.at !== void 0) {
+    const atRef = parseSegmentRef(item.at);
+    if (atRef) {
+      startRef = atRef;
+      endRef = atRef;
     }
   }
-  if (startIdx !== -1 && endIdx === -1) endIdx = startIdx;
-  if (endIdx !== -1 && startIdx === -1) startIdx = endIdx;
-  if (startIdx === -1 || endIdx === -1) {
+  if (startRef && !endRef) endRef = startRef;
+  if (endRef && !startRef) startRef = endRef;
+  if (!startRef || !endRef) {
     return {
       error: `\u97F3\u9891\u300A${item.src || "VOICE"}\u300B\u5206\u6BB5 ID \u65E0\u6548 (at=${item.at}, start=${item.start}, end=${item.end}, range=${item.range})`
     };
   }
-  if (startIdx > maxIdx && endIdx > maxIdx) {
+  if (startRef.index > maxIdx && endRef.index > maxIdx) {
     return {
-      error: `\u97F3\u9891\u300A${item.src || "VOICE"}\u300B\u5206\u6BB5 ID \u8D85\u51FA\u8303\u56F4 (${startIdx}-${endIdx} > S${String(maxIdx).padStart(2, "0")})`
+      error: `\u97F3\u9891\u300A${item.src || "VOICE"}\u300B\u5206\u6BB5 ID \u8D85\u51FA\u8303\u56F4 (${startRef.index}-${endRef.index} > S${String(maxIdx).padStart(2, "0")})`
     };
   }
-  startIdx = Math.min(maxIdx, Math.max(1, startIdx));
-  endIdx = Math.min(maxIdx, Math.max(1, endIdx));
-  if (endIdx < startIdx) {
-    [startIdx, endIdx] = [endIdx, startIdx];
+  const safeStartRef = {
+    index: Math.min(maxIdx, Math.max(1, startRef.index)),
+    subIndex: startRef.subIndex
+  };
+  const safeEndRef = {
+    index: Math.min(maxIdx, Math.max(1, endRef.index)),
+    subIndex: endRef.subIndex
+  };
+  const resolveRefBound = (ref) => {
+    const seg = segments[ref.index - 1];
+    if (!ref.subIndex) {
+      return { start: seg.start, end: seg.end, id: seg.id };
+    }
+    let children = Array.isArray(seg.children) && seg.children.length >= 2 ? seg.children : null;
+    if (!children) {
+      let pieces = splitProtectedSpanIntoSentences(fullText, seg.start, seg.end, opts.longDialogueThreshold || DEFAULT_LONG_DIALOGUE_SPLIT_THRESHOLD);
+      if (pieces.length < 2) {
+        pieces = splitProtectedSpanIntoSentences(fullText, seg.start, seg.end, 25);
+      }
+      if (pieces.length >= 2) {
+        children = pieces.map((p, idx) => ({
+          id: `${seg.id}.${idx + 1}`,
+          start: p.start,
+          end: p.end
+        }));
+      }
+    }
+    if (children && children.length > 0) {
+      const child = children[Math.min(children.length, Math.max(1, ref.subIndex)) - 1];
+      return { start: child.start, end: child.end, id: child.id };
+    }
+    return { start: seg.start, end: seg.end, id: seg.id };
+  };
+  let startBound = resolveRefBound(safeStartRef);
+  let endBound = resolveRefBound(safeEndRef);
+  if (endBound.start < startBound.start || (endBound.start === startBound.start && endBound.end < startBound.end)) {
+    [startBound, endBound] = [endBound, startBound];
   }
-  const startSeg = segments[startIdx - 1];
-  const endSeg = segments[endIdx - 1];
-  let start = startSeg.start;
-  let end = endSeg.end;
-  let mode = "id";
+  let start = startBound.start;
+  let end = endBound.end;
+  let mode = (safeStartRef.subIndex || safeEndRef.subIndex) ? "id-sub" : "id";
   if (isLoop && isMusic) {
     if (settings4.musicStartsWithParagraph && isFirstMusic) {
       start = 0;
@@ -18203,7 +22904,7 @@ function resolveSegmentRange(item, segments, fullText, opts = {}) {
       start = lastMusicEnd;
     }
     if (end <= start) {
-      end = Math.min(fullText.length, startSeg.end);
+      end = Math.min(fullText.length, startBound.end);
     }
   } else if (!isLoop && item.kw) {
     const kwHit = findKeywordInsideSegment(fullText, start, end, item.kw);
@@ -18220,8 +22921,8 @@ function resolveSegmentRange(item, segments, fullText, opts = {}) {
     end,
     matchedText: fullText.slice(start, end),
     mode,
-    startSegId: startSeg.id,
-    endSegId: endSeg.id
+    startSegId: startBound.id,
+    endSegId: endBound.id
   };
 }
 var OPEN_TO_CLOSE, SYMMETRIC_DELIMS, CLAUSE_BREAK_CHARS, MIN_NARRATION_CHUNK_LEN;
@@ -18257,8 +22958,32 @@ async function makeCacheKey(text2, opts) {
     return payload;
   }
 }
-async function getOrFetchEdge(text2, opts) {
-  const key = await makeCacheKey(text2, opts);
+async function getOrFetchEdge(text2, opts, streamContext = null) {
+  const rootSettingsForPron = extension_settings28[extensionName] || null;
+  const narEngine = opts.engine || "edge";
+  let narModelFamily = "";
+  let narVoiceResolved = null;
+  if (isLocalTtsProvider(narEngine)) {
+    const lt = opts.localTts || {};
+    narVoiceResolved = resolveLocalTtsVoice(narEngine, lt.voiceName || opts.voice || "", true);
+    if (narEngine === "audiocpp") {
+      const acppSettings = getLocalTtsSettings("audiocpp");
+      const effModel = resolveAudioCppEffectiveModel(acppSettings, narVoiceResolved, { isNarration: true });
+      narModelFamily = inferAudioCppModelFamily(effModel, acppSettings.discoveredModels);
+    }
+  }
+  const narCompiled = compileTtsPronunciationText(text2, {
+    provider: narEngine,
+    modelFamily: narModelFamily,
+    language: opts.language || opts.fish?.language || "",
+    isNarration: true,
+    rootSettings: rootSettingsForPron
+  });
+  const ttsInputText = narCompiled.text;
+  const keyOpts = narCompiled.minimaxToneEntries.length > 0
+    ? { ...opts, stylePrefix: `${opts.stylePrefix || ""}|pron:${narCompiled.minimaxToneEntries.join(",")}` }
+    : opts;
+  const key = await makeCacheKey(ttsInputText, keyOpts);
   const hit = narrationCache.get(key);
   if (hit) {
     log2(`\u{1F4BE} \u7F13\u5B58\u547D\u4E2D ${key.slice(0, 8)} (${text2.length} \u5B57)`);
@@ -18268,7 +22993,7 @@ async function getOrFetchEdge(text2, opts) {
   let blobUrl = null;
   if (opts.engine === "nimo") {
     const nimo = opts.nimo || {};
-    const { blob: nblob } = await requestNimoTTS(text2, {
+    const { blob: nblob } = await requestNimoTTS(ttsInputText, {
       apiKeys: nimo.apiKeys,
       baseUrl: nimo.baseUrl,
       model: nimo.model,
@@ -18289,8 +23014,14 @@ async function getOrFetchEdge(text2, opts) {
       timeout: 15e3,
       retry: 1
     });
+    const baseMmPron = mm.pronunciationDict || null;
+    const mergedMmTone = [
+      ...(Array.isArray(baseMmPron?.tone) ? baseMmPron.tone : []),
+      ...narCompiled.minimaxToneEntries
+    ];
+    const finalMmPron = mergedMmTone.length > 0 ? { tone: [...new Set(mergedMmTone)] } : null;
     const resp = await cli.t2a({
-      text: text2,
+      text: ttsInputText,
       voiceId: mm.voiceId,
       model: mm.model || "speech-2.8-hd",
       speed: mm.speed ?? 1,
@@ -18303,7 +23034,7 @@ async function getOrFetchEdge(text2, opts) {
       bitrate: mm.bitrate || 128e3,
       channel: mm.channel || 1,
       voiceModify: mm.voiceModify || null,
-      pronunciationDict: mm.pronunciationDict || null,
+      pronunciationDict: finalMmPron,
       outputFormat: "hex"
     });
     if (resp.audioHex) {
@@ -18318,7 +23049,7 @@ async function getOrFetchEdge(text2, opts) {
     const bz = opts.breeze || {};
     if (!bz.apiKeys?.length) throw new BreezeError("Breeze \u65C1\u767D\uFF1A\u672A\u914D\u7F6E API Key");
     if (!bz.voiceId) throw new BreezeError("Breeze \u65C1\u767D\uFF1A\u672A\u914D\u7F6E\u65C1\u767D/\u5F53\u524D\u97F3\u8272");
-    const res = await requestBreezeTTS(text2, {
+    const res = await requestBreezeTTS(ttsInputText, {
       apiKey: bz.apiKey,
       gatewayKey: bz.gatewayKey,
       endpoint: bz.endpoint,
@@ -18335,7 +23066,7 @@ async function getOrFetchEdge(text2, opts) {
   } else if (opts.engine === "fish") {
     const fh = opts.fish || {};
     if (!fh.apiKeys?.length) throw new FishError("Fish Audio \u65C1\u767D\uFF1A\u672A\u914D\u7F6E API Key");
-    const res = await requestFishTTS(text2, {
+    const res = await requestFishTTS(ttsInputText, {
       apiKeys: fh.apiKeys,
       retryOnAccessDenied: fh.retryOnAccessDenied !== false,
       baseUrl: fh.baseUrl,
@@ -18361,8 +23092,15 @@ async function getOrFetchEdge(text2, opts) {
     });
     blob = res.blob;
     blobUrl = URL.createObjectURL(blob);
+  } else if (isLocalTtsProvider(opts.engine)) {
+    const lt = opts.localTts || {};
+    const voice = narVoiceResolved || resolveLocalTtsVoice(opts.engine, lt.voiceName || opts.voice || "", true);
+    const body = buildLocalTtsRequestBody(opts.engine, { text: ttsInputText, contextTexts: lt.contextTexts || "", voice, isNarration: true });
+    const synthesized = await localTtsSynthesizeWithQueue(opts.engine, body, { streamContext, isNarration: true });
+    blob = synthesized.blob;
+    blobUrl = URL.createObjectURL(blob);
   } else {
-    const r = await requestEdgeTTS(text2, opts);
+    const r = await requestEdgeTTS(ttsInputText, opts);
     blobUrl = r.blobUrl;
     blob = r.blob || null;
     if (!blob) {
@@ -18376,6 +23114,70 @@ async function getOrFetchEdge(text2, opts) {
   narrationCache.set(key, entry);
   log2(`\u{1F4E5} \u7F13\u5B58\u5199\u5165 ${key.slice(0, 8)} (${text2.length} \u5B57, engine=${opts.engine || "edge"})`);
   return entry;
+}
+async function getOrFetchAudioCppNarrationBatch(rawTexts, opts, { signal = null } = {}) {
+  const texts = Array.isArray(rawTexts) ? rawTexts : [];
+  if (!texts.length) return [];
+  if (texts.length === 1) {
+    return [await getOrFetchEdge(texts[0], opts, null)];
+  }
+  const rootSettingsForPron = extension_settings28[extensionName] || null;
+  const acppSettings = getLocalTtsSettings("audiocpp");
+  const lt = opts?.localTts || {};
+  const narVoiceResolved = resolveLocalTtsVoice("audiocpp", lt.voiceName || opts?.voice || "", true);
+  const effModel = resolveAudioCppEffectiveModel(acppSettings, narVoiceResolved, { isNarration: true });
+  const narModelFamily = inferAudioCppModelFamily(effModel, acppSettings.discoveredModels);
+  const prepared = [];
+  for (const rawText of texts) {
+    const narCompiled = compileTtsPronunciationText(rawText, {
+      provider: "audiocpp",
+      modelFamily: narModelFamily,
+      language: opts?.language || "",
+      isNarration: true,
+      rootSettings: rootSettingsForPron
+    });
+    const ttsInputText = narCompiled.text;
+    const key = await makeCacheKey(ttsInputText, opts);
+    prepared.push({ rawText, ttsInputText, key, cached: narrationCache.get(key) || null });
+  }
+  const uncachedIndices = [];
+  for (let i = 0; i < prepared.length; i += 1) {
+    if (!prepared[i].cached) uncachedIndices.push(i);
+  }
+  if (uncachedIndices.length === 1) {
+    const idx = uncachedIndices[0];
+    prepared[idx].cached = await getOrFetchEdge(prepared[idx].rawText, opts, null);
+  } else if (uncachedIndices.length >= 2) {
+    const bodies = uncachedIndices.map((idx) => buildLocalTtsRequestBody("audiocpp", {
+      text: prepared[idx].ttsInputText,
+      contextTexts: lt.contextTexts || "",
+      voice: narVoiceResolved,
+      isNarration: true,
+      settings: acppSettings
+    }));
+    try {
+      const results = await audioCppSynthesizeBatch(effModel, bodies, { settings: acppSettings, signal, isNarration: true });
+      for (let j = 0; j < uncachedIndices.length; j += 1) {
+        const idx = uncachedIndices[j];
+        const blob = results[j].blob;
+        const blobUrl = URL.createObjectURL(blob);
+        const entry = { blob, blobUrl };
+        narrationCache.set(prepared[idx].key, entry);
+        prepared[idx].cached = entry;
+      }
+    } catch (batchErr) {
+      if (batchErr?.name === "AbortError") throw batchErr;
+      try {
+        if (typeof logManager !== "undefined" && logManager?.add) {
+          logManager.add(`[audio.cpp 批处理] 调用失败（${batchErr?.message || batchErr}），已回退为逐句合成`);
+        }
+      } catch (_) {}
+      for (const idx of uncachedIndices) {
+        prepared[idx].cached = await getOrFetchEdge(prepared[idx].rawText, opts, null);
+      }
+    }
+  }
+  return prepared.map((p) => p.cached);
 }
 async function registerNarrationPreview({ blob, blobUrl, text: text2, voiceOpts, domStart, domEnd, index }) {
   if (!blob) return;
@@ -18578,13 +23380,13 @@ function clipGapsAgainstSkips(gaps, skipRanges) {
 function buildOccupiedRanges(fullMesText, voiceItems, removedRanges) {
   const occupied = [];
   for (const v of voiceItems || []) {
-    if (Number.isFinite(v.regex_start) && Number.isFinite(v.regex_end) && v.regex_end > v.regex_start) {
-      occupied.push({ start: v.regex_start, end: v.regex_end });
+    if (Number.isFinite(v.regex_start) && Number.isFinite(v.regex_end) && v.regex_end >= v.regex_start) {
+      occupied.push({ start: v.regex_start, end: Math.min(fullMesText.length, v.regex_end + 1) });
       continue;
     }
     const start = Number.isFinite(v.regex) ? v.regex : -1;
     if (start < 0) continue;
-    const text2 = v.text || v.context || "";
+    const text2 = v.originalText || v.text || v.context || "";
     if (!text2) continue;
     let end = start + text2.length;
     try {
@@ -18791,6 +23593,10 @@ async function runWithLimit(items, limit, worker) {
 function readNarrationVoiceOpts() {
   const root = extension_settings28[extensionName];
   const engine = root.narration_engine || "edge";
+  if (isLocalTtsProvider(engine)) {
+    const voiceName = getLocalTtsCurrentVoiceName(engine, true);
+    return { engine, ...buildLocalTtsVoiceOpts(engine, { contextTexts: "", voiceName, isNarration: true }) };
+  }
   if (engine === "nimo") {
     const nimoRoot = getRoot2();
     const apiKeys = parseApiKeys3(nimoRoot.apiKey);
@@ -18981,6 +23787,58 @@ function splitTextIntoSegments(text2) {
   if (buf) segs.push(buf);
   return segs.map(trimNarrationSegment).filter(Boolean);
 }
+var STREAM_PLAYBACK_READY_WINDOW = 6;
+var STREAM_PLAYBACK_WAIT_TIMEOUT_MS = 60000;
+var STREAM_PLAYBACK_LOCAL_LOOKAHEAD = 10;
+function initStreamingTtsPlanItem(item) {
+  if (!item || item._streamReadyPromise) return item;
+  item._streamPending = true;
+  item._streamState = "pending";
+  item._streamSettled = false;
+  item._streamReadyPromise = new Promise((resolve) => {
+    item._streamResolveReady = resolve;
+  });
+  return item;
+}
+function settleStreamingTtsItem(item, ok, error = null) {
+  if (!item) return;
+  if (!item._streamReadyPromise) initStreamingTtsPlanItem(item);
+  if (item._streamSettled) return;
+  item._streamSettled = true;
+  item._streamPending = false;
+  item._streamState = ok ? "success" : "error";
+  if (!ok) item._streamError = error?.message || String(error || "TTS failed");
+  try {
+    item._streamResolveReady?.({ ok: !!ok, item, error: error || null });
+  } catch (_) {
+  }
+}
+function streamWaitWithTimeout(promise, timeoutMs, onTimeout = null) {
+  const ms = Math.max(1, Number(timeoutMs) || 1);
+  return new Promise((resolve) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      const timeoutResult = onTimeout ? onTimeout() : { timeout: true };
+      resolve(timeoutResult && typeof timeoutResult === "object" ? timeoutResult : { timeout: true });
+    }, ms);
+    Promise.resolve(promise).then(
+      (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve({ ok: false, error });
+      }
+    );
+  });
+}
 async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voiceRegexStrings = [], opts = {}) {
   const normalizeForMatch = (s) => String(s || "").replace(/[“”]/g, '"').replace(/[‘’'`]/g, '"').replace(/…/g, "...").replace(/？/g, "?").replace(/！/g, "!").replace(/：/g, ":").replace(/；/g, ";").replace(/，/g, ",").replace(/。/g, ".").replace(/\s+/g, "");
   const expandLocatedRange = (loc) => {
@@ -19089,9 +23947,25 @@ async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voi
     log2(`[NARR-DBG] ${label}: clean=[${loc.start},${loc.end}) len=${loc.end - loc.start} matched="${visualizeClean(cleanedMesText.slice(loc.start, loc.end))}" \u4E0A\u4E0B\u6587="${visualizeClean(cleanedMesText.slice(winFrom, winTo))}"`);
   };
   for (const v of voiceItems || []) {
-    const t = v.text || v.context || "";
-    const loc = tryLocate(t);
-    const tag = `1a voice text="${visualizeClean(String(t).slice(0, 30))}"`;
+    const hasExactCleanedRange = Boolean(
+      v &&
+      v._rawRangeIsCleaned === true &&
+      Number.isFinite(v.raw_regex_start) &&
+      Number.isFinite(v.raw_regex_end) &&
+      v.raw_regex_start >= 0 &&
+      v.raw_regex_end >= v.raw_regex_start &&
+      v.raw_regex_start < cleanedMesText.length
+    );
+    const t = v.originalText || v.text || v.context || "";
+    const loc = hasExactCleanedRange
+      ? expandLocatedRange({
+        start: v.raw_regex_start,
+        end: Math.min(cleanedMesText.length, v.raw_regex_end + 1)
+      })
+      : tryLocate(t);
+    const tag = hasExactCleanedRange
+      ? `1a voice exact=[${v.raw_regex_start},${v.raw_regex_end}]`
+      : `1a voice text="${visualizeClean(String(t).slice(0, 30))}"`;
     dumpCleanedAround(loc, tag);
     if (loc) voiceOccupiedClean.push(loc);
   }
@@ -19139,42 +24013,12 @@ async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voi
   }
   const voiceOpts = readNarrationVoiceOpts();
   await _expandNimoOpts(voiceOpts);
-  const concurrency = voiceOpts.engine === "nimo" ? NIMO_CONCURRENCY : voiceOpts.engine === "minimax" ? MINIMAX_CONCURRENCY : voiceOpts.engine === "breeze" ? BREEZE_CONCURRENCY : voiceOpts.engine === "fish" ? FISH_CONCURRENCY : Math.max(CONCURRENCY_MIN, Math.min(CONCURRENCY_MAX, (getAvailableServers?.() || []).length || CONCURRENCY_MIN));
-  let settled;
-  if (opts && opts.fakeTTS) {
-    const cpm = opts.cpm || 600;
-    settled = segments.map((seg, i) => {
-      const charLen = String(seg.text || "").length;
-      const durationSecs = charLen / cpm * 60;
-      const blobUrl = `virtual-voice://?duration=${durationSecs.toFixed(3)}`;
-      return {
-        status: "fulfilled",
-        value: { seg, blobUrl, blob: null }
-      };
-    });
-    log2(`[NARR-DBG] \u542F\u7528\u4E86\u4F2A\u65C1\u767D\uFF0C\u5171\u751F\u6210 ${settled.length} \u4E2A\u865A\u62DF\u97F3\u9891\u3002`);
-  } else {
-    const notifSource = `narration-${voiceOpts.engine}`;
-    const notifLabel = voiceOpts.engine === "nimo" ? "\u65C1\u767D(MiMo)" : voiceOpts.engine === "minimax" ? "\u65C1\u767D(MiniMax)" : voiceOpts.engine === "breeze" ? "\u65C1\u767D(Breeze)" : voiceOpts.engine === "fish" ? "\u65C1\u767D(Fish)" : "\u65C1\u767D(Edge)";
-    ttsNotifyBatchStart(notifSource, notifLabel, segments.length);
-    try {
-      settled = await runWithLimit(segments, concurrency, async (seg) => {
-        try {
-          const entry = await getOrFetchEdge(seg.text, voiceOpts);
-          let blobUrl = entry.blobUrl;
-          if (entry.blob) {
-            blobUrl = URL.createObjectURL(entry.blob);
-          }
-          return { seg, blobUrl, blob: entry.blob };
-        } finally {
-          ttsNotifyBatchEnd(notifSource, 1);
-        }
-      });
-    } catch (e) {
-      ttsNotifyBatchEnd(notifSource, segments.length);
-      throw e;
-    }
-  }
+  const concurrency = voiceOpts.engine === "nimo" ? NIMO_CONCURRENCY : voiceOpts.engine === "minimax" ? MINIMAX_CONCURRENCY : voiceOpts.engine === "breeze" ? BREEZE_CONCURRENCY : voiceOpts.engine === "fish" ? FISH_CONCURRENCY : isLocalTtsProvider(voiceOpts.engine) ? 1 : Math.max(CONCURRENCY_MIN, Math.min(CONCURRENCY_MAX, (getAvailableServers?.() || []).length || CONCURRENCY_MIN));
+  const streaming = opts?.streaming === true;
+  const fakeTTS = !!(opts && opts.fakeTTS);
+  const fakeCpm = opts?.cpm || 600;
+  const notifSource = `narration-${voiceOpts.engine}`;
+  const notifLabel = voiceOpts.engine === "nimo" ? "\u65C1\u767D(MiMo)" : voiceOpts.engine === "minimax" ? "\u65C1\u767D(MiniMax)" : voiceOpts.engine === "breeze" ? "\u65C1\u767D(Breeze)" : voiceOpts.engine === "fish" ? "\u65C1\u767D(Fish)" : isLocalTtsProvider(voiceOpts.engine) ? `\u65C1\u767D(${getLocalTtsProviderDef(voiceOpts.engine).shortLabel})` : "\u65C1\u767D(Edge)";
   const buildAnchorCore = (segText) => {
     const raw = String(segText || "");
     if (!raw) return { text: "", skippedHead: 0, skippedTail: 0 };
@@ -19247,13 +24091,8 @@ async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voi
   const charCodes = (s) => Array.from(s || "").map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join(" ");
   const items = [];
   let domSearchFrom = 0;
-  for (let i = 0; i < settled.length; i++) {
-    const r = settled[i];
-    if (r.status !== "fulfilled") {
-      log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${r.reason?.message || r.reason}`);
-      continue;
-    }
-    const { seg, blobUrl } = r.value;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
     const dbg = { tries: [] };
     const mappedRange = getMappedDomRange(cleanToDom, seg.cleanStart, seg.cleanEnd);
     const anchor = findDomAnchor(seg.text, domSearchFrom, dbg);
@@ -19321,10 +24160,12 @@ async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voi
     domSearchFrom = domEnd;
     const speakerLabel = voiceOpts.speakerLabel || `Edge:${voiceOpts.voice}`;
     const cacheKey = generateTtsCacheKey(seg.text, "", `narration:${speakerLabel}`);
-    items.push({
+    const fakeDurationSecs = String(seg.text || "").length / fakeCpm * 60;
+    const fakeUrl = fakeTTS ? `virtual-voice://?duration=${fakeDurationSecs.toFixed(3)}` : "";
+    const item = {
       type: "VOICE",
       src: `NARR-${i}-${domStart}`,
-      url: blobUrl,
+      url: fakeUrl,
       text: seg.text,
       // 朗读文本（cleaned），与音频一一对应
       speedTextLen: String(seg.text || "").length,
@@ -19341,19 +24182,123 @@ async function buildFromCleanedText(cleanedMesText, fullMesText, voiceItems, voi
       speaker: speakerLabel,
       context: seg.text,
       cacheKey
-    });
+    };
+    if (streaming) {
+      initStreamingTtsPlanItem(item);
+      if (fakeTTS) settleStreamingTtsItem(item, true);
+    }
+    items.push(item);
+  }
+  if (fakeTTS) {
+    log2(`[NARR-DBG] \u542F\u7528\u4E86\u4F2A\u65C1\u767D\uFF0C\u5171\u751F\u6210 ${items.length} \u4E2A\u865A\u62DF\u97F3\u9891\u3002`);
+    return items;
+  }
+  if (streaming) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const seg = segments[i];
+      item._streamJob = {
+        kind: "narration",
+        providerId: voiceOpts.engine,
+        item,
+        segText: seg.text,
+        voiceOpts,
+        maxConcurrency: isLocalTtsProvider(voiceOpts.engine) ? Infinity : concurrency,
+        concurrencyGroup: `narration:${voiceOpts.engine}`,
+        notifSource,
+        notifLabel,
+        execute: (job) => getOrFetchEdge(seg.text, voiceOpts, job),
+        onSuccess: (entry) => {
+          let blobUrl = entry?.blobUrl || "";
+          if (entry?.blob) {
+            blobUrl = URL.createObjectURL(entry.blob);
+          }
+          item.url = blobUrl;
+          if (entry?.blob) item._narrationBlob = entry.blob;
+          settleStreamingTtsItem(item, true);
+          registerNarrationPreview({
+            blob: entry?.blob,
+            blobUrl,
+            text: seg.text,
+            voiceOpts,
+            domStart: item.regex_start,
+            domEnd: item.regex_end,
+            index: i
+          });
+        },
+        onError: (error) => {
+          log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${error?.message || error}`);
+          settleStreamingTtsItem(item, false, error);
+        }
+      };
+    }
+    log2(`\u{1F3AF} \u65C1\u767D\u8BA1\u5212\u5B8C\u6210\uFF08\u6D41\u5F0F\uFF09\uFF1A${items.length} \u6BB5`);
+    return items;
+  }
+  ttsNotifyBatchStart(notifSource, notifLabel, segments.length);
+  let settled;
+  const omniBatchSize = voiceOpts.engine === "audiocpp" ? getAudioCppOmniVoiceNarrationBatchSize() : 1;
+  try {
+    if (omniBatchSize >= 2 && segments.length >= 2) {
+      settled = new Array(segments.length);
+      for (let start = 0; start < segments.length; start += omniBatchSize) {
+        const chunkSegs = segments.slice(start, start + omniBatchSize);
+        try {
+          const entries = await getOrFetchAudioCppNarrationBatch(chunkSegs.map((s) => s.text), voiceOpts);
+          for (let k = 0; k < chunkSegs.length; k += 1) {
+            const entry = entries[k];
+            const blobUrl = entry?.blob ? URL.createObjectURL(entry.blob) : entry?.blobUrl;
+            settled[start + k] = { status: "fulfilled", value: { seg: chunkSegs[k], blobUrl, blob: entry?.blob } };
+          }
+        } catch (err) {
+          for (let k = 0; k < chunkSegs.length; k += 1) {
+            settled[start + k] = { status: "rejected", reason: err };
+          }
+        } finally {
+          ttsNotifyBatchEnd(notifSource, chunkSegs.length);
+        }
+      }
+    } else {
+      settled = await runWithLimit(segments, concurrency, async (seg) => {
+        try {
+          const entry = await getOrFetchEdge(seg.text, voiceOpts);
+          let blobUrl = entry.blobUrl;
+          if (entry.blob) {
+            blobUrl = URL.createObjectURL(entry.blob);
+          }
+          return { seg, blobUrl, blob: entry.blob };
+        } finally {
+          ttsNotifyBatchEnd(notifSource, 1);
+        }
+      });
+    }
+  } catch (e) {
+    ttsNotifyBatchEnd(notifSource, segments.length);
+    throw e;
+  }
+  const successfulItems = [];
+  for (let i = 0; i < items.length; i++) {
+    const r = settled[i];
+    if (!r || r.status !== "fulfilled") {
+      log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${r?.reason?.message || r?.reason}`);
+      continue;
+    }
+    const item = items[i];
+    const seg = segments[i];
+    item.url = r.value.blobUrl;
+    successfulItems.push(item);
     registerNarrationPreview({
       blob: r.value.blob,
-      blobUrl,
+      blobUrl: r.value.blobUrl,
       text: seg.text,
       voiceOpts,
-      domStart,
-      domEnd,
+      domStart: item.regex_start,
+      domEnd: item.regex_end,
       index: i
     });
   }
-  log2(`\u2705 \u65C1\u767D\u751F\u6210\u5B8C\u6210\uFF08cleaned \u8DEF\u5F84\uFF09\uFF1A\u6210\u529F ${items.length}/${segments.length}\uFF08\u7F13\u5B58\u6761\u76EE ${narrationCache.size}\uFF09`);
-  return items;
+  log2(`\u2705 \u65C1\u767D\u751F\u6210\u5B8C\u6210\uFF08cleaned \u8DEF\u5F84\uFF09\uFF1A\u6210\u529F ${successfulItems.length}/${segments.length}\uFF08\u7F13\u5B58\u6761\u76EE ${narrationCache.size}\uFF09`);
+  return successfulItems;
 }
 async function buildNarrationItems(fullMesText, voiceItems, removedRanges, opts = {}) {
   if (!fullMesText) return [];
@@ -19400,58 +24345,25 @@ async function buildNarrationItems(fullMesText, voiceItems, removedRanges, opts 
   });
   const voiceOpts = readNarrationVoiceOpts();
   await _expandNimoOpts(voiceOpts);
-  const concurrency = voiceOpts.engine === "nimo" ? NIMO_CONCURRENCY : voiceOpts.engine === "minimax" ? MINIMAX_CONCURRENCY : voiceOpts.engine === "breeze" ? BREEZE_CONCURRENCY : voiceOpts.engine === "fish" ? FISH_CONCURRENCY : Math.max(CONCURRENCY_MIN, Math.min(CONCURRENCY_MAX, (getAvailableServers?.() || []).length || CONCURRENCY_MIN));
+  const concurrency = voiceOpts.engine === "nimo" ? NIMO_CONCURRENCY : voiceOpts.engine === "minimax" ? MINIMAX_CONCURRENCY : voiceOpts.engine === "breeze" ? BREEZE_CONCURRENCY : voiceOpts.engine === "fish" ? FISH_CONCURRENCY : isLocalTtsProvider(voiceOpts.engine) ? 1 : Math.max(CONCURRENCY_MIN, Math.min(CONCURRENCY_MAX, (getAvailableServers?.() || []).length || CONCURRENCY_MIN));
   log2(`\u{1F680} \u5E76\u53D1=${concurrency}\uFF08engine=${voiceOpts.engine}\uFF09`);
-  let settled;
-  if (opts && opts.fakeTTS) {
-    const cpm = opts.cpm || 600;
-    settled = safeSegments.map((seg, i) => {
-      const charLen = String(seg.text || "").length;
-      const durationSecs = charLen / cpm * 60;
-      const blobUrl = `virtual-voice://?duration=${durationSecs.toFixed(3)}`;
-      return {
-        status: "fulfilled",
-        value: { seg, blobUrl, blob: null }
-      };
-    });
-    log2(`[NARR-DBG] \u542F\u7528\u4E86\u4F2A\u65C1\u767D\uFF0C\u5171\u751F\u6210 ${settled.length} \u4E2A\u865A\u62DF\u97F3\u9891\u3002`);
-  } else {
-    const notifSource = `narration-${voiceOpts.engine}`;
-    const notifLabel = voiceOpts.engine === "nimo" ? "\u65C1\u767D(MiMo)" : voiceOpts.engine === "minimax" ? "\u65C1\u767D(MiniMax)" : voiceOpts.engine === "breeze" ? "\u65C1\u767D(Breeze)" : voiceOpts.engine === "fish" ? "\u65C1\u767D(Fish)" : "\u65C1\u767D(Edge)";
-    ttsNotifyBatchStart(notifSource, notifLabel, safeSegments.length);
-    try {
-      settled = await runWithLimit(safeSegments, concurrency, async (seg) => {
-        try {
-          const entry = await getOrFetchEdge(seg.text, voiceOpts);
-          let blobUrl = entry.blobUrl;
-          if (entry.blob) {
-            blobUrl = URL.createObjectURL(entry.blob);
-          }
-          return { seg, blobUrl, blob: entry.blob };
-        } finally {
-          ttsNotifyBatchEnd(notifSource, 1);
-        }
-      });
-    } catch (e) {
-      ttsNotifyBatchEnd(notifSource, safeSegments.length);
-      throw e;
-    }
-  }
+  const streaming = opts?.streaming === true;
+  const fakeTTS = !!(opts && opts.fakeTTS);
+  const fakeCpm = opts?.cpm || 600;
+  const notifSource = `narration-${voiceOpts.engine}`;
+  const notifLabel = voiceOpts.engine === "nimo" ? "\u65C1\u767D(MiMo)" : voiceOpts.engine === "minimax" ? "\u65C1\u767D(MiniMax)" : voiceOpts.engine === "breeze" ? "\u65C1\u767D(Breeze)" : voiceOpts.engine === "fish" ? "\u65C1\u767D(Fish)" : isLocalTtsProvider(voiceOpts.engine) ? `\u65C1\u767D(${getLocalTtsProviderDef(voiceOpts.engine).shortLabel})` : "\u65C1\u767D(Edge)";
   const items = [];
-  for (let i = 0; i < settled.length; i++) {
-    const r = settled[i];
-    if (r.status !== "fulfilled") {
-      log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${r.reason?.message || r.reason}`);
-      continue;
-    }
-    const { seg, blobUrl } = r.value;
+  for (let i = 0; i < safeSegments.length; i++) {
+    const seg = safeSegments[i];
     const speakerLabel = voiceOpts.speakerLabel || `Edge:${voiceOpts.voice}`;
     const cacheKey = generateTtsCacheKey(seg.text, "", `narration:${speakerLabel}`);
-    items.push({
+    const fakeDurationSecs = String(seg.text || "").length / fakeCpm * 60;
+    const fakeUrl = fakeTTS ? `virtual-voice://?duration=${fakeDurationSecs.toFixed(3)}` : "";
+    const item = {
       type: "VOICE",
       // 复用 playback.js 的 VOICE 分支
       src: `NARR-${i}-${seg.start}`,
-      url: blobUrl,
+      url: fakeUrl,
       text: seg.text,
       speedTextLen: String(seg.text || "").length,
       regex: seg.start,
@@ -19467,10 +24379,114 @@ async function buildNarrationItems(fullMesText, voiceItems, removedRanges, opts 
       speaker: speakerLabel,
       context: seg.text,
       cacheKey
-    });
+    };
+    if (streaming) {
+      initStreamingTtsPlanItem(item);
+      if (fakeTTS) settleStreamingTtsItem(item, true);
+    }
+    items.push(item);
+  }
+  if (fakeTTS) {
+    log2(`[NARR-DBG] \u542F\u7528\u4E86\u4F2A\u65C1\u767D\uFF0C\u5171\u751F\u6210 ${items.length} \u4E2A\u865A\u62DF\u97F3\u9891\u3002`);
+    return items;
+  }
+  if (streaming) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const seg = safeSegments[i];
+      item._streamJob = {
+        kind: "narration",
+        providerId: voiceOpts.engine,
+        item,
+        segText: seg.text,
+        voiceOpts,
+        maxConcurrency: isLocalTtsProvider(voiceOpts.engine) ? Infinity : concurrency,
+        concurrencyGroup: `narration:${voiceOpts.engine}`,
+        notifSource,
+        notifLabel,
+        execute: (job) => getOrFetchEdge(seg.text, voiceOpts, job),
+        onSuccess: (entry) => {
+          let blobUrl = entry?.blobUrl || "";
+          if (entry?.blob) {
+            blobUrl = URL.createObjectURL(entry.blob);
+          }
+          item.url = blobUrl;
+          if (entry?.blob) item._narrationBlob = entry.blob;
+          settleStreamingTtsItem(item, true);
+          registerNarrationPreview({
+            blob: entry?.blob,
+            blobUrl,
+            text: seg.text,
+            voiceOpts,
+            domStart: seg.start,
+            domEnd: seg.end,
+            index: i
+          });
+        },
+        onError: (error) => {
+          log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${error?.message || error}`);
+          settleStreamingTtsItem(item, false, error);
+        }
+      };
+    }
+    log2(`\u{1F3AF} \u65C1\u767D\u8BA1\u5212\u5B8C\u6210\uFF08\u6D41\u5F0F DOM \u8DEF\u5F84\uFF09\uFF1A${items.length} \u6BB5`);
+    return items;
+  }
+  ttsNotifyBatchStart(notifSource, notifLabel, safeSegments.length);
+  let settled;
+  const omniBatchSize = voiceOpts.engine === "audiocpp" ? getAudioCppOmniVoiceNarrationBatchSize() : 1;
+  try {
+    if (omniBatchSize >= 2 && safeSegments.length >= 2) {
+      settled = new Array(safeSegments.length);
+      for (let start = 0; start < safeSegments.length; start += omniBatchSize) {
+        const chunkSegs = safeSegments.slice(start, start + omniBatchSize);
+        try {
+          const entries = await getOrFetchAudioCppNarrationBatch(chunkSegs.map((s) => s.text), voiceOpts);
+          for (let k = 0; k < chunkSegs.length; k += 1) {
+            const entry = entries[k];
+            const blobUrl = entry?.blob ? URL.createObjectURL(entry.blob) : entry?.blobUrl;
+            settled[start + k] = { status: "fulfilled", value: { seg: chunkSegs[k], blobUrl, blob: entry?.blob } };
+          }
+        } catch (err) {
+          for (let k = 0; k < chunkSegs.length; k += 1) {
+            settled[start + k] = { status: "rejected", reason: err };
+          }
+        } finally {
+          ttsNotifyBatchEnd(notifSource, chunkSegs.length);
+        }
+      }
+    } else {
+      settled = await runWithLimit(safeSegments, concurrency, async (seg) => {
+        try {
+          const entry = await getOrFetchEdge(seg.text, voiceOpts);
+          let blobUrl = entry.blobUrl;
+          if (entry.blob) {
+            blobUrl = URL.createObjectURL(entry.blob);
+          }
+          return { seg, blobUrl, blob: entry.blob };
+        } finally {
+          ttsNotifyBatchEnd(notifSource, 1);
+        }
+      });
+    }
+  } catch (e) {
+    ttsNotifyBatchEnd(notifSource, safeSegments.length);
+    throw e;
+  }
+  const successfulItems = [];
+  for (let i = 0; i < items.length; i++) {
+    const r = settled[i];
+    if (!r || r.status !== "fulfilled") {
+      log2(`\u6BB5 #${i} \u5408\u6210\u5931\u8D25\uFF1A${r?.reason?.message || r?.reason}`);
+      continue;
+    }
+    const item = items[i];
+    const seg = safeSegments[i];
+    item.url = r.value.blobUrl;
+    successfulItems.push(item);
     registerNarrationPreview({
       blob: r.value.blob,
-      blobUrl,
+      blobUrl: r.value.blobUrl,
       text: seg.text,
       voiceOpts,
       domStart: seg.start,
@@ -19478,8 +24494,8 @@ async function buildNarrationItems(fullMesText, voiceItems, removedRanges, opts 
       index: i
     });
   }
-  log2(`\u2705 \u65C1\u767D\u751F\u6210\u5B8C\u6210\uFF1A\u6210\u529F ${items.length}/${safeSegments.length}\uFF08\u7F13\u5B58\u6761\u76EE ${narrationCache.size}\uFF09`);
-  return items;
+  log2(`\u2705 \u65C1\u767D\u751F\u6210\u5B8C\u6210\uFF1A\u6210\u529F ${successfulItems.length}/${safeSegments.length}\uFF08\u7F13\u5B58\u6761\u76EE ${narrationCache.size}\uFF09`);
+  return successfulItems;
 }
 var log2, SEG_MIN_CHARS, SEG_TARGET_CHARS, SEG_HARD_MAX, SEG_DROP_BELOW, CONCURRENCY_MIN, CONCURRENCY_MAX, NIMO_CONCURRENCY, MINIMAX_CONCURRENCY, BREEZE_CONCURRENCY, FISH_CONCURRENCY, narrationCache, SENTENCE_BREAKS;
 var init_narration_tts = __esm({
@@ -22664,7 +27680,7 @@ function throwIfAborted(signal) {
   if (signal?.aborted) throw createAbortError();
 }
 function normalizeAudioEngine(value) {
-  return ["edge", "minimax", "nimo", "breeze", "fish"].includes(value) ? value : "edge";
+  return ["edge", "minimax", "nimo", "breeze", "fish", "audiocpp"].includes(value) ? value : "edge";
 }
 function buildSearchVariants(text2) {
   const raw = String(text2 || "").trim();
@@ -22902,6 +27918,12 @@ function getEffectiveSleepAidVoiceContextTexts(entry, overrideContextTexts = "")
 }
 function applySleepAidContextTextsToVoiceOpts(voiceOpts, engine, contextTexts) {
   if (!contextTexts) return voiceOpts;
+  if (isLocalTtsProvider(engine)) {
+    return {
+      ...voiceOpts,
+      ...buildLocalTtsVoiceOpts(engine, { contextTexts, voiceName: voiceOpts.localTts?.voiceName || voiceOpts.voice || "", isNarration: true })
+    };
+  }
   if (engine === "nimo") {
     return {
       ...voiceOpts,
@@ -22922,6 +27944,9 @@ function applySleepAidContextTextsToVoiceOpts(voiceOpts, engine, contextTexts) {
 }
 function getCharacterMatchingProfileForEngine(engine) {
   const settings4 = extension_settings29[extensionName] || {};
+  if (isLocalTtsProvider(engine)) {
+    return getLocalTtsMatchingProfile(engine);
+  }
   if (engine === "minimax") {
     const profileName2 = settings4.current_minimax_character_matching_profile;
     return settings4.minimax_character_matching_profiles?.[profileName2] || "";
@@ -22942,7 +27967,7 @@ function getCharacterMatchingProfileForEngine(engine) {
   return settings4.edge_character_matching_profiles?.[profileName] || "";
 }
 function buildSpeakerListDescription(engine, characterMatchingProfile) {
-  const speakers = engine === "minimax" ? listAllSpeakers() : engine === "nimo" ? listAllSpeakers2() : engine === "breeze" ? listAllSpeakers3() : engine === "fish" ? listAllSpeakers4() : listEdgeSpeakers();
+  const speakers = engine === "minimax" ? listAllSpeakers() : engine === "nimo" ? listAllSpeakers2() : engine === "breeze" ? listAllSpeakers3() : engine === "fish" ? listAllSpeakers4() : isLocalTtsProvider(engine) ? listLocalTtsSpeakers(engine) : listEdgeSpeakers();
   if (!Array.isArray(speakers) || speakers.length === 0) {
     return "\uFF08\u5F53\u524D\u672A\u914D\u7F6E\u53EF\u7528\u4EBA\u58F0\uFF09";
   }
@@ -23107,11 +28132,18 @@ function stripProviderPrefix(value, provider) {
   if (provider === "minimax" && /^minimax:/i.test(raw)) return raw.replace(/^minimax:/i, "").trim();
   if (provider === "breeze" && /^breeze:/i.test(raw)) return raw.replace(/^breeze:/i, "").trim();
   if (provider === "fish" && /^fish:/i.test(raw)) return raw.replace(/^fish:/i, "").trim();
+  if (isLocalTtsProvider(provider)) return stripLocalTtsVoicePrefix(provider, raw);
   return raw;
 }
 async function resolveSleepAidVoiceOpts(baseVoiceOpts, engine, speaker) {
   const speakerName = String(speaker || "").trim();
   if (!speakerName) return baseVoiceOpts;
+  if (isLocalTtsProvider(engine)) {
+    const candidate = stripLocalTtsVoicePrefix(engine, speakerName);
+    const resolved = findLocalTtsVoice(engine, candidate) || resolveLocalTtsVoice(engine, candidate, true);
+    const contextTexts = baseVoiceOpts.localTts?.contextTexts || "";
+    return { ...baseVoiceOpts, ...buildLocalTtsVoiceOpts(engine, { contextTexts, voiceName: resolved.name, isNarration: true }) };
+  }
   if (engine === "edge") {
     const candidate = stripProviderPrefix(speakerName, "edge");
     const resolved = findEdgeVoiceByName(candidate);
@@ -25303,7 +30335,7 @@ var init_ui_sleep_aid = __esm({
       userCustomized: false
     };
     LAYER_1_REQUIRED = ["therapyGoal", "posture", "duration", "environment", "listeningMode", "narrator", "address"];
-    SLEEP_AID_VOICE_CONCURRENCY = { nimo: 50, minimax: 20, breeze: 20, fish: 20, edge: 8 };
+    SLEEP_AID_VOICE_CONCURRENCY = { nimo: 50, minimax: 20, breeze: 20, fish: 20, audiocpp: 1, edge: 8 };
   }
 });
 
@@ -25499,7 +30531,7 @@ async function ensureAudioBuffer(item, cacheKey) {
         const response = await fetch(item.audioUrl);
         const audioBuffer = await response.arrayBuffer();
         if (audioBuffer && audioBuffer.byteLength > 0) {
-          const audioBlob = new Blob([audioBuffer], { type: "audio/mp3" });
+          const audioBlob = new Blob([audioBuffer], { type: item.metadata?.mime || "audio/mp3" });
           console.log(`[TTS Preview] Successfully recovered from URL.`);
           return addOrUpdateTtsItem(cacheKey, { audioBuffer, audioBlob });
         }
@@ -25542,6 +30574,7 @@ function stripProviderPrefix2(value, provider) {
   if (provider === "minimax" && /^minimax:/i.test(raw)) return raw.replace(/^minimax:/i, "").trim();
   if (provider === "breeze" && /^breeze:/i.test(raw)) return raw.replace(/^breeze:/i, "").trim();
   if (provider === "fish" && /^fish:/i.test(raw)) return raw.replace(/^fish:/i, "").trim();
+  if (isLocalTtsProvider(provider)) return stripLocalTtsVoicePrefix(provider, raw);
   return raw;
 }
 function getSpeakerListForItem(item) {
@@ -25551,6 +30584,7 @@ function getSpeakerListForItem(item) {
   if (provider === "nimo") return listAllSpeakers2();
   if (provider === "breeze") return listAllSpeakers3();
   if (provider === "fish") return listAllSpeakers4();
+  if (isLocalTtsProvider(provider)) return listLocalTtsSpeakers(provider);
   return getSpeakers();
 }
 function getSpeakerOptions(item) {
@@ -25747,6 +30781,22 @@ async function routeRegenerateRequest(item, requestData, speakerName) {
       }
     });
   }
+  if (isLocalTtsProvider(provider)) {
+    const voiceId = resolveLocalTtsVoiceId(provider, speakerName, item, narration);
+    addOrUpdateTtsItem(requestData.cacheKey, { status: "pending" });
+    return await initiateLocalTtsRequest(provider, {
+      ...requestData,
+      speaker: speakerName,
+      voiceId,
+      isNarration: narration,
+      metadata: {
+        ...requestData.metadata,
+        engine: provider,
+        voiceId,
+        isNarration: narration
+      }
+    });
+  }
   return await initiateTtsRequest(requestData, true);
 }
 function getEffectsProfileOptions2(profileType) {
@@ -25802,6 +30852,7 @@ async function regenerateTtsAudioByCacheKey(cacheKey) {
     text: text2,
     context_texts,
     speaker: speakerName,
+    language: item.metadata?.language || item.metadata?.ttsLang || "",
     ir_description: irDescription,
     special_effects: specialEffects,
     spatial,
@@ -25809,7 +30860,8 @@ async function regenerateTtsAudioByCacheKey(cacheKey) {
       ...item.metadata,
       speaker: speakerName,
       text: text2,
-      context_texts
+      context_texts,
+      language: item.metadata?.language || item.metadata?.ttsLang || ""
     }
   };
   await routeRegenerateRequest(item, requestData, speakerName);
@@ -25836,6 +30888,7 @@ async function onRegenerateClick(event) {
     text: text2,
     context_texts,
     speaker: speakerName,
+    language: item.metadata?.language || item.metadata?.ttsLang || "",
     ir_description: irDescription,
     special_effects: specialEffects,
     spatial,
@@ -25843,7 +30896,8 @@ async function onRegenerateClick(event) {
       ...item.metadata,
       speaker: speakerName,
       text: text2,
-      context_texts
+      context_texts,
+      language: item.metadata?.language || item.metadata?.ttsLang || ""
     }
   };
   button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
@@ -25898,10 +30952,9 @@ async function onPreviewEffectsClick2(event) {
   const fxProfile = extension_settings30[extensionName].effectsProcessor.effectsProfiles[specialEffectsProfileName] || null;
   const irProfile = extension_settings30[extensionName].effectsProcessor.irProfiles[irProfileName] || null;
   const spatialProfile = extension_settings30[extensionName].effectsProcessor.spatialProfiles[spatialProfileName] || null;
-  const effectsEnabled = extension_settings30[extensionName].effectsProcessor?.effectsEnabled || {};
-  const fxSettings = fxProfile && effectsEnabled.effects !== false ? { ...fxProfile, enabled: true } : { enabled: false };
-  const irSettings = irProfile && effectsEnabled.ir !== false ? { ...irProfile, enabled: true } : { enabled: false };
-  const spatialSettings = spatialProfile && effectsEnabled.spatial !== false ? { ...spatialProfile, enabled: true } : { enabled: false, points: [], params: {} };
+  const fxSettings = fxProfile ? { ...fxProfile, enabled: true } : { enabled: false };
+  const irSettings = irProfile ? { ...irProfile, enabled: true } : { enabled: false };
+  const spatialSettings = spatialProfile ? { ...spatialProfile, enabled: true } : { enabled: false, points: [], params: {} };
   const tempProcessor = new effectsProcessor.constructor();
   await tempProcessor.handleAudioFile(new File([item.audioBuffer.slice(0)], "preview.mp3", { type: "audio/mp3" }));
   if (irSettings.enabled && irSettings.fileName) {
@@ -25914,7 +30967,7 @@ async function onPreviewEffectsClick2(event) {
     spatial: spatialSettings
   };
   try {
-    const chain = await tempProcessor.buildProcessingChain(settings4, { irProfileName });
+    const chain = await tempProcessor.buildProcessingChain(settings4);
     activeEffectPreviews2.set(cacheKey, { processor: tempProcessor, settings: settings4 });
     button.innerHTML = '<i class="fa-solid fa-stop"></i>';
     await tempProcessor.playWithChain(chain);
@@ -25983,6 +31036,12 @@ function onDetailInputChange2(event) {
       updatedData.speaker = voiceId ? `fish:${voiceId}` : speakerName;
       if (voiceId) nextMetadata.voiceId = voiceId;
       nextMetadata.engine = "fish";
+    } else if (isLocalTtsProvider(provider)) {
+      const voiceId = resolveLocalTtsVoiceId(provider, speakerName, item, narration);
+      updatedData.speaker = voiceId ? `${provider}:${voiceId}` : speakerName;
+      if (voiceId) nextMetadata.voiceId = voiceId;
+      nextMetadata.engine = provider;
+      nextMetadata.model = provider;
     } else {
       const speakerInfo = getSpeakers().find((s) => s.name === speakerName);
       if (speakerInfo) {
@@ -26019,7 +31078,9 @@ async function onDownloadOriginalClick(event) {
   try {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(item.audioBlob);
-    a.download = `${item.text.substring(0, 20).replace(/[^a-z0-9]/gi, "_")}_${cacheKey}_original.mp3`;
+    const originalMime = String(item.audioBlob?.type || item.metadata?.mime || "audio/mpeg").toLowerCase();
+    const originalExt = originalMime.includes("wav") ? "wav" : originalMime.includes("ogg") ? "ogg" : originalMime.includes("flac") ? "flac" : "mp3";
+    a.download = `${item.text.substring(0, 20).replace(/[^a-z0-9]/gi, "_")}_${cacheKey}_original.${originalExt}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -27301,26 +32362,138 @@ function GENERATION_audio(originalMessage) {
           "{{\u4EBA\u58F0\u5217\u8868}}",
           "{{\u7A7A\u95F4\u97F3\u9891\u4ECB\u7ECD}}",
           "{{\u73AF\u5883\u6DF7\u54CD\u4ECB\u7ECD}}",
-          "{{\u58F0\u97F3\u7279\u6548\u4ECB\u7ECD}}"
+          "{{\u58F0\u97F3\u7279\u6548\u4ECB\u7ECD}}",
+          MULTILANG_RULE_PLACEHOLDER,
+          MULTILANG_EXAMPLE_PLACEHOLDER,
+          MULTILANG_TRACKS_PLACEHOLDER,
+          MULTILANG_COPY_NOTE_PLACEHOLDER,
+          MULTILANG_COT_PLACEHOLDER,
+          LONG_SPLIT_RULE_PLACEHOLDER,
+          LONG_SPLIT_TRACKS_PLACEHOLDER,
+          LONG_SPLIT_RULES_PLACEHOLDER,
+          LONG_SPLIT_COT_PLACEHOLDER
         ];
         const replacedVariables = /* @__PURE__ */ new Set();
-        const segmentedText = formatSegmentsForPrompt(buildAnchoredSegments(processedMessage));
+        const settings4 = extension_settings44[extensionName];
+        const splitSettings = getLongDialogueSplitSettings(settings4);
+        const segmentedText = formatSegmentsForPrompt(buildAnchoredSegments(processedMessage, {
+          splitLongDialogue: splitSettings.enabled,
+          longDialogueThreshold: splitSettings.threshold
+        }));
         console.log("\u58F0\u4E34\u5176\u5883\uFF1Apromt:", promt);
         console.log("world_setting:", world_setting);
         promt = replacePlaceholder(promt, "{{\u539F\u59CB\u6587\u672C}}", processedMessage, replacedVariables);
         promt = replacePlaceholder(promt, "{{\u5206\u6BB5\u6587\u672C}}", segmentedText, replacedVariables);
         promt = replacePlaceholder(promt, "{{\u6240\u6709\u97F3\u6548\u5217\u8868}}", world_setting, replacedVariables);
         logManager.add("\u6240\u6709\u97F3\u6548\u5217\u8868:\n" + world_setting);
-        const settings4 = extension_settings44[extensionName];
+        const replaceBlockPlaceholder = (messages, placeholder, block, replacedVars) => {
+          if (!Array.isArray(messages)) {
+            return replacePlaceholder(messages, placeholder, `${block}\n`, replacedVars);
+          }
+          let changed = false;
+          const out = messages.map((msg) => {
+            if (!msg || typeof msg.content !== "string" || !msg.content.includes(placeholder)) return msg;
+            const idx = msg.content.indexOf(placeholder);
+            const prevChar = idx > 0 ? msg.content[idx - 1] : "\n";
+            const prefix = prevChar === "\n" ? "" : "\n\n";
+            changed = true;
+            return { ...msg, content: msg.content.split(placeholder).join(`${prefix}${block}\n`) };
+          });
+          if (changed && replacedVars) replacedVars.add(placeholder);
+          return out;
+        };
         if (settings4) {
+          if (splitSettings.enabled) {
+            const splitRuleBlock = buildLongDialogueSplitPromptInstruction(splitSettings);
+            const hadSplitPlaceholder = JSON.stringify(promt).includes(LONG_SPLIT_RULE_PLACEHOLDER);
+            promt = replacePlaceholder(promt, LONG_SPLIT_TRACKS_PLACEHOLDER, LONG_SPLIT_TRACKS_BLOCK, replacedVariables);
+            promt = replacePlaceholder(promt, LONG_SPLIT_RULES_PLACEHOLDER, LONG_SPLIT_RULES_BLOCK, replacedVariables);
+            promt = replacePlaceholder(promt, LONG_SPLIT_COT_PLACEHOLDER, LONG_SPLIT_COT_BLOCK, replacedVariables);
+            promt = replaceBlockPlaceholder(promt, LONG_SPLIT_RULE_PLACEHOLDER, splitRuleBlock, replacedVariables);
+            if (!hadSplitPlaceholder && Array.isArray(promt)) {
+              let targetIdx = promt.findIndex((m) => m && typeof m.content === "string" && m.content.includes("<\u5F85\u7F16\u8BD1\u6E90\u6587\u672C>"));
+              if (targetIdx === -1) {
+                for (let i = promt.length - 1; i >= 0; i--) {
+                  const m = promt[i];
+                  if (m && m.role === "user" && typeof m.content === "string" && !isToolOrGuideMessage(m) && !m.content.includes("\u3010ToolCall\u5F15\u5BFC\u3011")) {
+                    targetIdx = i;
+                    break;
+                  }
+                }
+              }
+              if (targetIdx !== -1) {
+                const msg = promt[targetIdx];
+                const content = msg.content;
+                const strictAnchor = "**\u4E25\u7981\u8FDB\u884C\u89D2\u8272\u626E\u6F14";
+                const closeAnchor = "----/task----";
+                let updatedContent;
+                if (content.includes(strictAnchor)) {
+                  const pos = content.indexOf(strictAnchor);
+                  updatedContent = content.slice(0, pos) + `${splitRuleBlock}\n\n` + content.slice(pos);
+                } else if (content.includes(closeAnchor)) {
+                  const pos = content.indexOf(closeAnchor);
+                  updatedContent = content.slice(0, pos) + `\n\n${splitRuleBlock}\n` + content.slice(pos);
+                } else {
+                  updatedContent = `${content}\n\n${splitRuleBlock}`;
+                }
+                promt[targetIdx] = { ...msg, content: updatedContent };
+                logManager.add("[长对白分句] 当前预设不含 {{长对白分句规则}} 占位符，已自动注入任务输入区。");
+              }
+            }
+          }
+          const mlSettings = getMultilangSettings(settings4);
+          const irodoriPromptCtx = isActiveAudioCppIrodoriModel(settings4, false);
+          if (mlSettings.enabled || irodoriPromptCtx.isIrodori) {
+            const mlRuleBlock = buildMultilangPromptInstruction(mlSettings, { ...irodoriPromptCtx, rootSettings: settings4 });
+            const mlExampleBlock = buildMultilangExampleSnippet(mlSettings, irodoriPromptCtx);
+            const hadRulePlaceholder = JSON.stringify(promt).includes(MULTILANG_RULE_PLACEHOLDER);
+            promt = replacePlaceholder(promt, MULTILANG_TRACKS_PLACEHOLDER, MULTILANG_TRACKS_BLOCK, replacedVariables);
+            promt = replacePlaceholder(promt, MULTILANG_COPY_NOTE_PLACEHOLDER, MULTILANG_COPY_NOTE_BLOCK, replacedVariables);
+            promt = replacePlaceholder(promt, MULTILANG_COT_PLACEHOLDER, MULTILANG_COT_BLOCK, replacedVariables);
+            promt = replaceBlockPlaceholder(promt, MULTILANG_RULE_PLACEHOLDER, mlRuleBlock, replacedVariables);
+            promt = replacePlaceholder(promt, MULTILANG_EXAMPLE_PLACEHOLDER, `\n\n${mlExampleBlock}`, replacedVariables);
+            if (!hadRulePlaceholder && Array.isArray(promt)) {
+              let targetIdx = promt.findIndex((m) => m && typeof m.content === "string" && m.content.includes("<\u5F85\u7F16\u8BD1\u6E90\u6587\u672C>"));
+              if (targetIdx === -1) {
+                for (let i = promt.length - 1; i >= 0; i--) {
+                  const m = promt[i];
+                  if (m && m.role === "user" && typeof m.content === "string" && !isToolOrGuideMessage(m) && !m.content.includes("\u3010ToolCall\u5F15\u5BFC\u3011")) {
+                    targetIdx = i;
+                    break;
+                  }
+                }
+              }
+              if (targetIdx !== -1) {
+                const msg = promt[targetIdx];
+                const content = msg.content;
+                const strictAnchor = "**\u4E25\u7981\u8FDB\u884C\u89D2\u8272\u626E\u6F14";
+                const closeAnchor = "----/task----";
+                let updatedContent;
+                if (content.includes(strictAnchor)) {
+                  const pos = content.indexOf(strictAnchor);
+                  updatedContent = content.slice(0, pos) + `${mlRuleBlock}\n\n` + content.slice(pos);
+                } else if (content.includes(closeAnchor)) {
+                  const pos = content.indexOf(closeAnchor);
+                  updatedContent = content.slice(0, pos) + `\n\n${mlRuleBlock}\n` + content.slice(pos);
+                } else {
+                  updatedContent = `${content}\n\n${mlRuleBlock}`;
+                }
+                promt[targetIdx] = { ...msg, content: updatedContent };
+                logManager.add("[多语种] 当前预设不含 {{多语种对白规则}} 占位符，已自动注入任务输入区（位于 ToolCall 引导之前）。");
+              }
+            }
+          }
           const provider = settings4.voice_tts_provider || "doubao";
           const isMinimax = provider === "minimax";
           const isEdge = provider === "edge";
           const isNimo = provider === "nimo";
           const isBreeze = provider === "breeze";
           const isFish = provider === "fish";
+          const isLocalTts = isLocalTtsProvider(provider);
           let characterMatchingProfile;
-          if (isMinimax) {
+          if (isLocalTts) {
+            characterMatchingProfile = getLocalTtsMatchingProfile(provider);
+          } else if (isMinimax) {
             const profileName = settings4.current_minimax_character_matching_profile;
             characterMatchingProfile = settings4.minimax_character_matching_profiles?.[profileName];
           } else if (isEdge) {
@@ -27344,7 +32517,9 @@ function GENERATION_audio(originalMessage) {
             logManager.add("\u4EBA\u58F0\u548C\u89D2\u8272\u5339\u914D\u8BBE\u5B9A:\n" + characterMatchingProfile);
           }
           let speakers;
-          if (isMinimax) {
+          if (isLocalTts) {
+            speakers = listLocalTtsSpeakers(provider);
+          } else if (isMinimax) {
             speakers = listAllSpeakers();
           } else if (isEdge) {
             speakers = listEdgeSpeakers();
@@ -27360,7 +32535,7 @@ function GENERATION_audio(originalMessage) {
           if (speakers && speakers.length > 0) {
             let speakersDescription = "\u53EF\u7528\u4EBA\u58F0\u5217\u8868\u5982\u4E0B\uFF1A\n";
             for (const speaker of speakers) {
-              const includeSpeaker = isEdge || isNimo || isFish && speaker.source === "mine" || characterMatchingProfile && characterMatchingProfile.includes(speaker.name);
+              const includeSpeaker = isEdge || isNimo || isLocalTts || isFish && speaker.source === "mine" || characterMatchingProfile && characterMatchingProfile.includes(speaker.name);
               if (includeSpeaker) {
                 speakersDescription += `- \u914D\u97F3\u540D\u79F0: ${speaker.name}\uFF0C\u914D\u97F3\u7B80\u4ECB: ${speaker.description}
 `;
@@ -27523,6 +32698,7 @@ __export(lyrics_player_exports, {
   LyricsPlayer: () => LyricsPlayer
 });
 import { extension_settings as extension_settings50 } from "../../../extensions.js";
+import { saveSettingsDebounced as saveSettingsDebouncedLyrics } from "../../../../script.js";
 function formatTrackBadgeName(rawName) {
   const base = String(rawName || "").replace(/^(Music|Ambiance|SFX_WAIT|SFX|VOICE)[_-]+/i, "").replace(/_L$/i, "").replace(/_O$/i, "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
   if (!base) return "\u97F3\u8F68";
@@ -27605,7 +32781,7 @@ var init_lyrics_player = __esm({
               const start = music.regex_start !== void 0 ? music.regex_start : music.regex;
               let end = music.regex_end;
               if (end === void 0) {
-                end = start + (music.text ? music.text.length : 1);
+                end = start + ((music.originalText || music.text) ? (music.originalText || music.text).length : 1);
               }
               if (start !== void 0 && end > start) {
                 tempSegs.push({ start, end, length: end - start });
@@ -27664,6 +32840,15 @@ var init_lyrics_player = __esm({
         this._lastTrackSig = "";
         this._miniEqBars = [];
         this._reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const mlSettings = getMultilangSettings(extension_settings50[extensionName] || {});
+        this._hasMultilang = Boolean(mlSettings.enabled) || this.segments.some((s) => s && !isNarrationTrack(s) && s.hasMultilangData);
+        this.activeSubtitleLangs = [...mlSettings.subtitleLanguages];
+        if (this.activeSubtitleLangs.length === 0) {
+          this.activeSubtitleLangs = ["zh"];
+        }
+        this._subLangButtons = {};
+        this._subLangBar = null;
+        this._isBuffering = false;
         ensureCSS();
         this._parseTextToLines();
       }
@@ -27682,8 +32867,8 @@ var init_lyrics_player = __esm({
           let segEnd = segStart;
           if (seg.regex_end !== void 0 && seg.regex_end !== null) {
             segEnd = seg.regex_end + 1;
-          } else if (seg.text && typeof seg.text === "string") {
-            segEnd = segStart + seg.text.length;
+          } else if ((seg.originalText || seg.text) && typeof (seg.originalText || seg.text) === "string") {
+            segEnd = segStart + (seg.originalText || seg.text).length;
           } else {
             segEnd = segStart + 1;
           }
@@ -27704,6 +32889,14 @@ var init_lyrics_player = __esm({
             segmentIndex: i,
             // 对应 engine segments 的索引
             isSpecial: false,
+            isNarration: isNarrationTrack(seg),
+            originalText: seg.originalText || lineText,
+            originalLang: seg.originalLang || detectTextLanguage(seg.originalText || lineText),
+            translations: seg.translations || null,
+            ttsLang: seg.ttsLang || "",
+            ttsText: seg.ttsText || lineText,
+            character: seg.character || "",
+            hasMultilangData: Boolean(seg.hasMultilangData),
             sortKey: segStart,
             cacheKey: seg.cacheKey
           });
@@ -27805,6 +32998,33 @@ var init_lyrics_player = __esm({
         actions.appendChild(btnFullscreen);
         actions.appendChild(btnClose);
         titlebar.appendChild(titleWrap);
+        if (this._hasMultilang) {
+          const subLangBar = document.createElement("div");
+          subLangBar.className = "lp-sub-lang-bar";
+          subLangBar.setAttribute("role", "group");
+          subLangBar.setAttribute("aria-label", "\u5B57\u5E55\u8BED\u79CD");
+          this._subLangButtons = {};
+          MULTILANG_LANG_CODES.forEach((code) => {
+            const meta = MULTILANG_LANG_META[code];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "lp-sub-lang-btn";
+            btn.dataset.lang = code;
+            btn.textContent = meta.short;
+            btn.title = `\u5207\u6362${meta.label}\u5B57\u5E55\uFF08\u81F3\u5C11\u4FDD\u7559 1 \u4E2A\u8BED\u79CD\uFF09`;
+            const isActive = this.activeSubtitleLangs.includes(code);
+            btn.classList.toggle("is-active", isActive);
+            btn.setAttribute("aria-pressed", String(isActive));
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              this._toggleSubtitleLang(code);
+            });
+            subLangBar.appendChild(btn);
+            this._subLangButtons[code] = btn;
+          });
+          this._subLangBar = subLangBar;
+          titlebar.appendChild(subLangBar);
+        }
         titlebar.appendChild(actions);
         let isDragging = false;
         let startX = 0;
@@ -27823,7 +33043,7 @@ var init_lyrics_player = __esm({
           const r = this._container.getBoundingClientRect();
           return r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth;
         };
-        const DRAG_EXCLUDE = ".st-is-lyrics-titlebar-btn,.st-is-lyrics-control-btn,.st-is-lyrics-progress-track,.st-is-lyrics-progress-thumb,.st-is-lyrics-volume-container,.st-is-lyrics-context-menu";
+        const DRAG_EXCLUDE = ".st-is-lyrics-titlebar-btn,.st-is-lyrics-control-btn,.st-is-lyrics-progress-track,.st-is-lyrics-progress-thumb,.st-is-lyrics-volume-container,.st-is-lyrics-context-menu,.lp-sub-lang-bar,.lp-sub-lang-btn";
         const onDragStart = (e) => {
           if (this.isFullscreen) return;
           if (e.target.closest(DRAG_EXCLUDE)) return;
@@ -28129,13 +33349,70 @@ var init_lyrics_player = __esm({
           this._scheduleRecenter();
         }
       }
+      _toggleSubtitleLang(code) {
+        if (!MULTILANG_LANG_CODES.includes(code)) return;
+        const current = Array.isArray(this.activeSubtitleLangs) ? [...this.activeSubtitleLangs] : ["zh"];
+        const idx = current.indexOf(code);
+        if (idx !== -1) {
+          if (current.length <= 1) {
+            const btn = this._subLangButtons?.[code];
+            if (btn) {
+              btn.classList.remove("is-locked-shake");
+              void btn.offsetWidth;
+              btn.classList.add("is-locked-shake");
+              setTimeout(() => btn.classList.remove("is-locked-shake"), 320);
+            }
+            return;
+          }
+          current.splice(idx, 1);
+        } else {
+          current.push(code);
+        }
+        const ordered = MULTILANG_LANG_CODES.filter((c) => current.includes(c));
+        this.activeSubtitleLangs = ordered.length > 0 ? ordered : [code];
+        const rootSettings = extension_settings50[extensionName];
+        if (rootSettings) {
+          if (!rootSettings.multilang_dialogue || typeof rootSettings.multilang_dialogue !== "object") {
+            rootSettings.multilang_dialogue = getMultilangSettings(rootSettings);
+          }
+          rootSettings.multilang_dialogue.subtitleLanguages = [...this.activeSubtitleLangs];
+          try {
+            saveSettingsDebouncedLyrics();
+          } catch (_) {}
+        }
+        if (this._subLangButtons) {
+          MULTILANG_LANG_CODES.forEach((c) => {
+            const btn = this._subLangButtons[c];
+            if (!btn) return;
+            const active = this.activeSubtitleLangs.includes(c);
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", String(active));
+          });
+        }
+        this._renderLyricLines();
+        if (this.activeLineIndex >= 0) {
+          this._updateLineHighlights(this.activeLineIndex);
+          if (!this.isMini || this.isFullscreen) {
+            this._scrollToActiveLine(this.activeLineIndex, true);
+          }
+        }
+        this._syncMiniCurrentLine();
+      }
       /**
        * 把当前高亮歌词同步到 mini 的单行显示区。
        */
       _syncMiniCurrentLine() {
         if (!this._miniCurrentLine) return;
         const active = this._lyricsContent && this._lyricsContent.querySelector(".st-is-lyrics-line.active");
-        const text2 = active ? active.textContent.replace(/\u00A0/g, " ").trim() : "";
+        let text2 = "";
+        if (active) {
+          const subTexts = active.querySelectorAll(".lp-sub-text");
+          if (subTexts.length > 0) {
+            text2 = [...subTexts].map((el) => el.textContent.replace(/\u00A0/g, " ").trim()).filter(Boolean).join(" \xB7 ");
+          } else {
+            text2 = active.textContent.replace(/\u00A0/g, " ").trim();
+          }
+        }
         this._miniCurrentLine.textContent = text2 || "-";
         this._miniCurrentLine.title = text2;
       }
@@ -28169,14 +33446,22 @@ var init_lyrics_player = __esm({
             speakerLabel = cleanSpeaker || "\u53D9\u8FF0\u8005";
             chipClass = "is-narration";
           } else {
-            typeLabel = "\u5BF9\u767D";
-            speakerLabel = seg.speaker || "\u89D2\u8272\u8BED\u97F3";
+            const langMeta = seg.ttsLang ? MULTILANG_LANG_META[seg.ttsLang] : null;
+            typeLabel = this._hasMultilang && langMeta ? `\u5BF9\u767D \xB7 ${langMeta.short}` : "\u5BF9\u767D";
+            if (seg.character && seg.speaker && seg.character !== seg.speaker) {
+              speakerLabel = `${seg.character} (${seg.speaker})`;
+            } else {
+              speakerLabel = seg.character || seg.speaker || "\u89D2\u8272\u8BED\u97F3";
+            }
             chipClass = "is-voice";
           }
         }
         if (this._metaTypeChip) {
-          this._metaTypeChip.textContent = typeLabel;
-          this._metaTypeChip.className = `lp-type-chip ${chipClass}`;
+          this._metaTypeChip.textContent = this._isBuffering ? "\u7F13\u51B2\u4E2D\u2026" : typeLabel;
+          this._metaTypeChip.className = `lp-type-chip ${chipClass}${this._isBuffering ? " is-buffering" : ""}`;
+        }
+        if (this._container) {
+          this._container.classList.toggle("is-buffering", this._isBuffering);
         }
         if (this._metaSpeakerEl) {
           this._metaSpeakerEl.textContent = speakerLabel;
@@ -28386,6 +33671,12 @@ var init_lyrics_player = __esm({
         ctx.restore();
         return energySum > 0.05;
       }
+      setBufferingState(isBuffering) {
+        const next = !!isBuffering;
+        if (this._isBuffering === next) return;
+        this._isBuffering = next;
+        this._syncCurrentMeta();
+      }
       setPlayingState(isPlaying) {
         this.isPlaying = !!isPlaying;
         if (this._container) {
@@ -28406,7 +33697,44 @@ var init_lyrics_player = __esm({
           const line = this.lines[i];
           const div = document.createElement("div");
           div.className = "st-is-lyrics-line";
-          div.textContent = line.text || "\xA0";
+          const useMultiSub = Boolean(this._hasMultilang && !line.isSpecial && !line.isNarration && line.translations && typeof line.translations === "object");
+          if (useMultiSub) {
+            const entries = [];
+            for (const code of this.activeSubtitleLangs) {
+              const t = String(line.translations[code] || "").trim();
+              if (t) {
+                const displayText = code === "ja" ? (stripIrodoriDisplayTags(t) || t) : t;
+                entries.push({ code, text: displayText });
+              }
+            }
+            if (entries.length === 0) {
+              const fallbackCode = MULTILANG_LANG_CODES.includes(line.originalLang) ? line.originalLang : "zh";
+              const rawFallback = String(line.originalText || line.text || "").trim() || "\xA0";
+              const fallbackText = fallbackCode === "ja" ? (stripIrodoriDisplayTags(rawFallback) || rawFallback) : rawFallback;
+              entries.push({ code: fallbackCode, text: fallbackText });
+            }
+            div.classList.add("has-multi-sub");
+            entries.forEach((entry, subIdx) => {
+              const subRow = document.createElement("div");
+              subRow.className = "lp-sub-line";
+              if (subIdx === 0) subRow.classList.add("is-primary");
+              if (line.ttsLang && entry.code === line.ttsLang) subRow.classList.add("is-spoken");
+              const badge = document.createElement("span");
+              badge.className = "lp-sub-badge";
+              badge.textContent = entry.code === "en" ? "EN" : (MULTILANG_LANG_META[entry.code]?.short || entry.code.toUpperCase());
+              const textSpan = document.createElement("span");
+              textSpan.className = "lp-sub-text";
+              textSpan.textContent = entry.text;
+              subRow.appendChild(badge);
+              subRow.appendChild(textSpan);
+              div.appendChild(subRow);
+            });
+          } else {
+            const plainText = (!line.isSpecial && !line.isNarration)
+              ? (stripIrodoriDisplayTags(line.text) || line.originalText || line.text || "\xA0")
+              : (line.text || "\xA0");
+            div.textContent = plainText;
+          }
           div.dataset.lineIndex = i;
           if (line.isRemoved) {
             div.classList.add("skipped");
@@ -28419,15 +33747,18 @@ var init_lyrics_player = __esm({
             if (line.segmentIndex === -1) return;
             this.onSeek(line.segmentIndex);
           });
-          console.log("[LyricsPlayer] check line for contextmenu:", line);
-          if (line.cacheKey) {
-            console.log("[LyricsPlayer] Attaching contextmenu and touchstart for cacheKey:", line.cacheKey);
+          if (!line.isSpecial && !line.isRemoved && (line.segmentIndex >= 0 || line.cacheKey)) {
             const showContextMenu = (e) => {
               e.preventDefault();
               e.stopPropagation();
               const clientX = e.clientX ?? (e.touches && e.touches[0].clientX);
               const clientY = e.clientY ?? (e.touches && e.touches[0].clientY);
-              this._showRegenerateMenu(clientX, clientY, line.cacheKey);
+              const liveCacheKey = (line.segmentIndex >= 0 ? this.segments[line.segmentIndex]?.cacheKey : null) || line.cacheKey;
+              if (!liveCacheKey || !getTtsItem(liveCacheKey)) {
+                toastr.info("\u8BE5\u53E5\u8BED\u97F3\u5C1A\u672A\u751F\u6210\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002");
+                return;
+              }
+              this._showRegenerateMenu(clientX, clientY, liveCacheKey);
             };
             div.addEventListener("contextmenu", showContextMenu);
             let touchTimer;
@@ -28919,6 +34250,7 @@ var init_sequential_audio_engine = __esm({
         this.options = {
           musicList: options.musicList || [],
           playbackSessionId: options.playbackSessionId || "",
+          getVoiceGapSettings: typeof options.getVoiceGapSettings === "function" ? options.getVoiceGapSettings : null,
           onComplete: options.onComplete || (() => {
           })
         };
@@ -28938,14 +34270,113 @@ var init_sequential_audio_engine = __esm({
         this._initialStartGlobalIndex = options.startGlobalIndex;
         this.isSequentialEngine = true;
         this._preheatNextTimer = null;
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
+        this._scheduledNext = null;
+        this._nextReadyWatcher = null;
+        this._prestartFailedIndex = -1;
         this._missingAdvanceTimer = null;
+        this._interSegmentGapTimer = null;
         this._visibilityHandler = null;
+        this._waitSeq = 0;
+        this._waitingSegmentIndex = -1;
+        this._fallbackTimer = null;
+        this.streamWaitTimeoutMs = Math.max(1000, Number(options.streamWaitTimeoutMs) || STREAM_PLAYBACK_WAIT_TIMEOUT_MS);
+        this.readingSpeed = Math.max(60, Number(options.readingSpeed) || 600);
+        this.onStreamSeek = typeof options.onStreamSeek === "function" ? options.onStreamSeek : null;
+      }
+      _clearFallbackTimer() {
+        if (this._fallbackTimer) {
+          clearTimeout(this._fallbackTimer);
+          this._fallbackTimer = null;
+        }
+      }
+      _clearSegmentWait() {
+        this._waitSeq++;
+        this._waitingSegmentIndex = -1;
+        this._clearFallbackTimer();
+        if (this.lyricsPlayer?.setBufferingState) {
+          this.lyricsPlayer.setBufferingState(false);
+        }
+      }
+      _getEstimatedDurationMs(seg) {
+        const basis = String(seg?.originalText || seg?.text || seg?.context || "");
+        const latinCount = (basis.match(/[A-Za-z]/g) || []).length;
+        const effectiveLen = basis.length > 0 && latinCount > basis.length * 0.5
+          ? Math.max(1, Math.round(basis.length / 3.5))
+          : Math.max(1, basis.length);
+        return Math.max(450, Math.round(effectiveLen / this.readingSpeed * 60000));
+      }
+      _beginWaitForSegment(seg, idx) {
+        this._clearSegmentWait();
+        const seq = ++this._waitSeq;
+        this._waitingSegmentIndex = idx;
+        if (this.lyricsPlayer?.setBufferingState) {
+          this.lyricsPlayer.setBufferingState(true);
+        }
+        if (this.onStreamSeek) {
+          try {
+            this.onStreamSeek(seg?.regex_start ?? seg?.regex);
+          } catch (_) {}
+        }
+        const readyPromise = seg?._streamReadyPromise || Promise.resolve({ ok: false, error: new Error("missing TTS readiness promise") });
+        const waitPromise = Promise.resolve(readyPromise).then((result) => {
+          if (result && result.ok === false) return { ok: false, error: result.error || new Error("TTS failed") };
+          if (!seg?.url) return { ok: false, error: new Error("TTS finished without audio URL") };
+          return { ok: true };
+        });
+        streamWaitWithTimeout(waitPromise, this.streamWaitTimeoutMs, () => ({ ok: false, timeout: true, error: new Error("TTS wait timeout") })).then((result) => {
+          if (this._waitSeq !== seq || !this.isPlaying || this.currentSegmentIndex !== idx) return;
+          this._waitingSegmentIndex = -1;
+          if (result && result.ok) {
+            this._playCurrentSegment();
+            return;
+          }
+          this._fallbackToEstimatedDuration(seg, idx, result);
+        });
+      }
+      _fallbackToEstimatedDuration(seg, idx, reason = null) {
+        if (!this.isPlaying || this.currentSegmentIndex !== idx) return;
+        const ms = this._getEstimatedDurationMs(seg);
+        const err = reason?.error || reason;
+        const msg = reason?.timeout ? `TTS 等待超时（>${Math.round(this.streamWaitTimeoutMs / 1000)}s）` : `TTS 未就绪（${err?.message || err || "unknown"}）`;
+        console.warn(`[SequentialAudioEngine] 第 ${idx + 1}/${this.segments.length} 段${msg}，按估算时长 ${(ms / 1000).toFixed(2)}s 继续播放：${String(seg?.text || seg?.context || "").slice(0, 30)}`);
+        this._clearFallbackTimer();
+        this._cancelScheduledNext("fallback");
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
+        this._currentSrc = null;
+        this._currentToken = null;
+        this._audioStarted = false;
+        this._audioDuration = ms / 1000;
+        this._startTime = performance.now();
+        this._fallbackTimer = setTimeout(() => {
+          this._fallbackTimer = null;
+          if (!this.isPlaying || this.currentSegmentIndex !== idx) return;
+          this._advanceToNextSegment();
+        }, ms);
+        if (this.isPlaying && !this._animationFrameId) {
+          this._animationLoop();
+        }
       }
       _clearMissingAdvanceTimer() {
         if (this._missingAdvanceTimer) {
           clearTimeout(this._missingAdvanceTimer);
           this._missingAdvanceTimer = null;
         }
+      }
+      _clearInterSegmentGapTimer() {
+        if (this._interSegmentGapTimer) {
+          clearTimeout(this._interSegmentGapTimer);
+          this._interSegmentGapTimer = null;
+        }
+      }
+      _getInterSegmentGapSec(prevSeg, nextSeg) {
+        let cfg = null;
+        try {
+          cfg = typeof this.options.getVoiceGapSettings === "function" ? this.options.getVoiceGapSettings() : null;
+        } catch (_) {}
+        return resolveVoiceInterSegmentGapSec(prevSeg, nextSeg, cfg);
       }
       _scheduleSkipMissingSegment(expectedIdx) {
         this._clearMissingAdvanceTimer();
@@ -28994,7 +34425,7 @@ var init_sequential_audio_engine = __esm({
           if (!this._isCurrentTrackStillActive()) {
             this._advanceToNextSegment();
           }
-        } else if (!this._missingAdvanceTimer) {
+        } else if (!this._missingAdvanceTimer && !this._interSegmentGapTimer && this._waitingSegmentIndex < 0 && !this._fallbackTimer) {
           if (this.currentSegmentIndex >= 0 && this.currentSegmentIndex < this.segments.length) {
             this._playCurrentSegment();
           } else {
@@ -29012,22 +34443,192 @@ var init_sequential_audio_engine = __esm({
         }
       }
       /**
-       * 轻量按需预热下一段音频：在当前段已稳定起播后再延迟解码下一段，
-       * 既保证手机端长文切段流畅无顿挫，又不会并发解码抢占当前语音渲染线程。
+       * 流式歌词模式的无缝排程：当前段已确定起止时间后，立即预建下一段播放链，
+       * 并用 WebAudio 时间轴把下一段直接排到当前段结束时刻，避免等 ended 再起播。
+       * 同一时间只预排 1 段、事件驱动，不轮询，也不一次性解码剩余所有段落。
        */
-      _scheduleNextSegmentPreheat() {
-        if (this._preheatNextTimer) {
-          clearTimeout(this._preheatNextTimer);
-          this._preheatNextTimer = null;
+      _syncProgressClockToScheduledStart(scheduledAt, durationSec) {
+        this._audioDuration = Math.max(0, Number(durationSec) || 0);
+        if (!Number.isFinite(scheduledAt)) {
+          this._startTime = performance.now();
+          return;
         }
-        const nextSeg = this.segments[this.currentSegmentIndex + 1];
-        if (!nextSeg || !nextSeg.url) return;
-        const targetIndex = this.currentSegmentIndex;
-        this._preheatNextTimer = setTimeout(() => {
-          this._preheatNextTimer = null;
-          if (!this.isPlaying || this.currentSegmentIndex !== targetIndex) return;
-          loadAudio(nextSeg.url, nextSeg.src).catch(() => null);
-        }, 250);
+        let ctxNow = scheduledAt;
+        try {
+          const ctx = getAudioContext();
+          if (ctx && Number.isFinite(ctx.currentTime)) ctxNow = ctx.currentTime;
+        } catch (_) {
+        }
+        this._startTime = performance.now() - (ctxNow - scheduledAt) * 1e3;
+      }
+      _applyCurrentTimingFromPlayingItem(item) {
+        if (!item || item.isPending || item.cancelled) return false;
+        const scheduledAt = Number(item.scheduledAt);
+        const durationSec = (Number(item.durationMs) || 0) / 1e3;
+        if (!Number.isFinite(scheduledAt) || !(durationSec > 0)) return false;
+        const looped = !!(item.source?.loop || item.chainWrapper?.player?.loop);
+        this._currentScheduledAt = scheduledAt;
+        this._currentEndAt = looped ? null : scheduledAt + durationSec;
+        this._syncProgressClockToScheduledStart(scheduledAt, durationSec);
+        return true;
+      }
+      _watchNextSegmentReady(ownerIndex, nextSeg) {
+        if (!nextSeg || !nextSeg._streamReadyPromise) return;
+        const watcher = this._nextReadyWatcher;
+        if (watcher && watcher.ownerIndex === ownerIndex && watcher.seg === nextSeg) return;
+        const watch = { ownerIndex, seg: nextSeg };
+        this._nextReadyWatcher = watch;
+        Promise.resolve(nextSeg._streamReadyPromise).then(() => {
+          if (this._nextReadyWatcher === watch) this._nextReadyWatcher = null;
+          if (!this.isPlaying || this.currentSegmentIndex !== ownerIndex) return;
+          this._tryPrepareNextSegmentSeamless();
+        }, () => {
+          if (this._nextReadyWatcher === watch) this._nextReadyWatcher = null;
+        });
+      }
+      _cancelScheduledNext(reason = "") {
+        const sched = this._scheduledNext;
+        this._scheduledNext = null;
+        if (!sched || !sched.src) return false;
+        const item = playingList[sched.src];
+        if (item && (sched.token === void 0 || item.token === sched.token)) {
+          try {
+            pauseWithFadeOutAndCleanup(item, 0, sched.src, null);
+          } catch (e) {
+            if (window.__ST_IS_AUDIO_DEBUG__ === true) {
+              console.warn("[SequentialAudioEngine] \u53D6\u6D88\u9884\u6392\u4E0B\u4E00\u6BB5\u5931\u8D25:", reason, e);
+            }
+          }
+          try {
+            delete playingList[sched.src];
+          } catch (_) {
+          }
+        }
+        return true;
+      }
+      _tryPrepareNextSegmentSeamless() {
+        if (!this.isPlaying) return false;
+        if (this._scheduledNext) return false;
+        const currentIdx = this.currentSegmentIndex;
+        if (!(currentIdx >= 0 && currentIdx < this.segments.length)) return false;
+        const nextIdx = currentIdx + 1;
+        const nextSeg = this.segments[nextIdx];
+        if (!nextSeg) return false;
+        if (this._prestartFailedIndex === nextIdx) return false;
+        const curEndAt = Number(this._currentEndAt);
+        if (!Number.isFinite(curEndAt)) return false;
+        if (!this._currentSrc) return false;
+        const currentItem = playingList[this._currentSrc];
+        if (!currentItem || currentItem.isPending || currentItem.cancelled) return false;
+        if (currentItem.token !== void 0 && this._currentToken !== null && currentItem.token !== this._currentToken) return false;
+        if (currentItem.source?.loop || currentItem.chainWrapper?.player?.loop) return false;
+        if (nextSeg.loop) return false;
+        if (nextSeg._streamPending === true && !nextSeg.url) {
+          this._watchNextSegmentReady(currentIdx, nextSeg);
+          return false;
+        }
+        if (nextSeg._streamState === "error" && !nextSeg.url) return false;
+        if (!nextSeg.url || !nextSeg.src) {
+          if (nextSeg._streamReadyPromise && nextSeg._streamPending === true) {
+            this._watchNextSegmentReady(currentIdx, nextSeg);
+          }
+          return false;
+        }
+        if (playingList.hasOwnProperty(nextSeg.src)) return false;
+        const token = ++playTokenCounter;
+        const startEpoch = playbackEpoch;
+        const placeholder = {
+          isPending: true,
+          cancelled: false,
+          token,
+          epoch: startEpoch,
+          type: nextSeg.type,
+          url: nextSeg.url,
+          src: nextSeg.src,
+          regex: nextSeg.regex,
+          regex_start: nextSeg.regex_start,
+          regex_end: nextSeg.regex_end,
+          text: nextSeg.text,
+          scheduledNext: true
+        };
+        playingList[nextSeg.src] = placeholder;
+        const curSeg = this.segments[currentIdx];
+        const gapSec = this._getInterSegmentGapSec(curSeg, nextSeg);
+        const nextStartAt = curEndAt + gapSec;
+        const entry = {
+          index: nextIdx,
+          src: nextSeg.src,
+          token,
+          scheduledAt: nextStartAt,
+          endAt: null,
+          durationSec: 0,
+          ready: false
+        };
+        this._scheduledNext = entry;
+        const playbackSessionId = this.options.playbackSessionId;
+        const relativeVolumeBase = typeof getRelativeVolumeBase === "function" ? getRelativeVolumeBase(this.options.musicList) : 100;
+        Promise.resolve(loadAndStartSingleTrack({
+          music: nextSeg,
+          placeholder,
+          token,
+          startEpoch,
+          marker: this,
+          playbackSessionId,
+          relativeVolumeBase,
+          needPauseMarker: false,
+          scheduledNext: true,
+          scheduledStartAt: nextStartAt
+        })).then((result) => {
+          if (this._scheduledNext !== entry) return;
+          if (result && result.ok) {
+            entry.scheduledAt = result.scheduledAt;
+            entry.endAt = result.endAt;
+            entry.durationSec = result.durationSec;
+            entry.ready = true;
+            return;
+          }
+          this._scheduledNext = null;
+          this._prestartFailedIndex = nextIdx;
+        }, () => {
+          if (this._scheduledNext === entry) {
+            this._scheduledNext = null;
+            this._prestartFailedIndex = nextIdx;
+          }
+        });
+        return true;
+      }
+      _scheduleNextSegmentPreheat() {
+        this._tryPrepareNextSegmentSeamless();
+      }
+      onSequentialTrackStarted({ src, token, scheduledAt, durationSec, endAt, scheduledNext } = {}) {
+        if (!this.isPlaying || !src) return false;
+        const isCurrent = this._currentSrc === src && (this._currentToken === null || token === void 0 || token === this._currentToken);
+        if (isCurrent) {
+          if (this._scheduledNext && this._scheduledNext.src === src && (token === void 0 || this._scheduledNext.token === token)) {
+            this._scheduledNext = null;
+          }
+          const schedNum = Number(scheduledAt);
+          const durNum = Number(durationSec);
+          const endNum = Number(endAt);
+          this._currentScheduledAt = Number.isFinite(schedNum) ? schedNum : null;
+          this._currentEndAt = Number.isFinite(endNum) ? endNum : null;
+          if (Number.isFinite(durNum) && durNum > 0) {
+            this._syncProgressClockToScheduledStart(Number.isFinite(schedNum) ? schedNum : this._currentScheduledAt, durNum);
+          }
+          this._scheduleNextSegmentPreheat();
+          return true;
+        }
+        if (scheduledNext && this._scheduledNext && this._scheduledNext.src === src && (token === void 0 || this._scheduledNext.token === token)) {
+          const schedNum = Number(scheduledAt);
+          const durNum = Number(durationSec);
+          const endNum = Number(endAt);
+          if (Number.isFinite(schedNum)) this._scheduledNext.scheduledAt = schedNum;
+          if (Number.isFinite(endNum)) this._scheduledNext.endAt = endNum;
+          if (Number.isFinite(durNum) && durNum > 0) this._scheduledNext.durationSec = durNum;
+          this._scheduledNext.ready = true;
+          return true;
+        }
+        return false;
       }
       start() {
         if (this.isPlaying) this.stop();
@@ -29038,7 +34639,15 @@ var init_sequential_audio_engine = __esm({
         this._currentSrc = null;
         this._currentToken = null;
         this._audioStarted = false;
+        this._audioDuration = 0;
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
+        this._scheduledNext = null;
+        this._nextReadyWatcher = null;
+        this._prestartFailedIndex = -1;
         this._clearMissingAdvanceTimer();
+        this._clearInterSegmentGapTimer();
+        this._clearSegmentWait();
         this._bindVisibilityListener();
         if (Number.isFinite(this._initialStartGlobalIndex)) {
           let targetIdx = this.segments.findIndex((s) => {
@@ -29101,6 +34710,8 @@ var init_sequential_audio_engine = __esm({
         this._isAdvancing = true;
         try {
           this._clearMissingAdvanceTimer();
+          this._clearInterSegmentGapTimer();
+          this._clearSegmentWait();
           const finishedSeg = this.segments[this.currentSegmentIndex];
           if (finishedSeg) {
             this._lastNaturalEndIndex = finishedSeg.regex_end ?? finishedSeg.regex;
@@ -29110,6 +34721,20 @@ var init_sequential_audio_engine = __esm({
           this._audioStarted = false;
           this._audioDuration = 0;
           this.currentSegmentIndex++;
+          const nextIdx = this.currentSegmentIndex;
+          const nextSeg = this.segments[nextIdx];
+          const hasLiveScheduledNext = Boolean(nextSeg && this._scheduledNext && this._scheduledNext.index === nextIdx && this._scheduledNext.src === nextSeg.src);
+          if (!hasLiveScheduledNext && nextSeg && !(nextSeg._streamPending === true && !nextSeg.url)) {
+            const gapSec = this._getInterSegmentGapSec(finishedSeg, nextSeg);
+            if (gapSec > 0) {
+              this._interSegmentGapTimer = setTimeout(() => {
+                this._interSegmentGapTimer = null;
+                if (!this.isPlaying || this.currentSegmentIndex !== nextIdx) return;
+                this._playCurrentSegment();
+              }, Math.round(gapSec * 1e3));
+              return true;
+            }
+          }
           this._playCurrentSegment();
           return true;
         } finally {
@@ -29137,12 +34762,25 @@ var init_sequential_audio_engine = __esm({
         if (reason === "failed") {
           console.warn(`[SequentialAudioEngine] \u5F53\u524D\u6BB5\u52A0\u8F7D/\u8D77\u64AD\u5931\u8D25\uFF0C\u81EA\u52A8\u8DF3\u8FC7: ${src}`);
         }
+        const failedSeg = this.segments[this.currentSegmentIndex];
+        const isFailedTrack = reason !== void 0 && reason !== "ended";
+        if (isFailedTrack && failedSeg && failedSeg._streamReadyPromise) {
+          this._clearSegmentWait();
+          this._fallbackToEstimatedDuration(failedSeg, this.currentSegmentIndex, { error: new Error(reason || "failed") });
+          return true;
+        }
         return this._advanceToNextSegment();
       }
       _playCurrentSegment() {
         if (!this.isPlaying) return;
         this._clearMissingAdvanceTimer();
+        this._clearFallbackTimer();
+        this._waitingSegmentIndex = -1;
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
+        this._prestartFailedIndex = -1;
         if (this.currentSegmentIndex >= this.segments.length) {
+          this._cancelScheduledNext("out-of-range");
           this._currentSrc = null;
           this._currentToken = null;
           this._audioStarted = false;
@@ -29151,6 +34789,19 @@ var init_sequential_audio_engine = __esm({
           return;
         }
         const seg = this.segments[this.currentSegmentIndex];
+        const scheduledCandidate = this._scheduledNext;
+        if (scheduledCandidate) {
+          const matchesSeg = scheduledCandidate.index === this.currentSegmentIndex && scheduledCandidate.src === seg.src;
+          if (!matchesSeg) {
+            this._cancelScheduledNext("stale");
+          } else {
+            const scheduledItem = scheduledCandidate.src ? playingList[scheduledCandidate.src] : null;
+            const scheduledAlive = !!(scheduledItem && !scheduledItem.cancelled && (scheduledCandidate.token === void 0 || scheduledItem.token === scheduledCandidate.token));
+            if (!scheduledAlive) {
+              this._scheduledNext = null;
+            }
+          }
+        }
         const globalIndex = seg.regex_start ?? seg.regex;
         if (this.currentGlobalCharIndex !== void 0 && this.currentGlobalCharIndex !== -1 && this.currentGlobalCharIndex < globalIndex) {
           const gapPoints = this._collectTriggerPointsInRange(this.currentGlobalCharIndex, globalIndex - 1, { sfxOnly: true });
@@ -29164,6 +34815,24 @@ var init_sequential_audio_engine = __esm({
         this._segmentCharLength = Math.max(0, this._segmentEndGlobalIndex - this._segmentStartGlobalIndex);
         if (this.lyricsPlayer) {
           this.lyricsPlayer.updateActiveSegment(this.currentSegmentIndex);
+        }
+        if (seg._streamPending === true && !seg.url) {
+          this._currentSrc = null;
+          this._currentToken = null;
+          this._audioStarted = false;
+          this._audioDuration = 0;
+          playList(globalIndex, this.options.musicList, this, this.options.playbackSessionId);
+          this._beginWaitForSegment(seg, this.currentSegmentIndex);
+          return;
+        }
+        if (seg._streamState === "error" && !seg.url) {
+          this._currentSrc = null;
+          this._currentToken = null;
+          this._audioStarted = false;
+          this._audioDuration = 0;
+          playList(globalIndex, this.options.musicList, this, this.options.playbackSessionId);
+          this._fallbackToEstimatedDuration(seg, this.currentSegmentIndex, { error: seg._streamError || new Error("TTS failed") });
+          return;
         }
         if (!seg.src) {
           console.warn("[SequentialAudioEngine] \u5F53\u524D\u6BB5\u7F3A\u5C11 src\uFF0C\u5C06\u81EA\u52A8\u8DF3\u8FC7:", this.currentSegmentIndex);
@@ -29181,8 +34850,17 @@ var init_sequential_audio_engine = __esm({
         if (enqueuedItem && !enqueuedItem.cancelled) {
           this._currentToken = enqueuedItem.token ?? null;
           this._audioStarted = true;
+          if (this._scheduledNext && this._scheduledNext.src === seg.src && (enqueuedItem.token === void 0 || this._scheduledNext.token === enqueuedItem.token)) {
+            this._scheduledNext = null;
+          }
+          if (!enqueuedItem.isPending) {
+            this._applyCurrentTimingFromPlayingItem(enqueuedItem);
+          }
         } else {
           console.warn("[SequentialAudioEngine] \u5F53\u524D\u6BB5\u672A\u80FD\u5165\u961F\u64AD\u653E\uFF0C\u5C06\u81EA\u52A8\u8DF3\u8FC7:", seg.src, globalIndex);
+          if (this._scheduledNext && this._scheduledNext.src === seg.src) {
+            this._scheduledNext = null;
+          }
           this._currentSrc = null;
           this._currentToken = null;
           this._audioStarted = false;
@@ -29234,7 +34912,13 @@ var init_sequential_audio_engine = __esm({
           clearTimeout(this._preheatNextTimer);
           this._preheatNextTimer = null;
         }
+        this._cancelScheduledNext("stop");
+        this._nextReadyWatcher = null;
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
         this._clearMissingAdvanceTimer();
+        this._clearInterSegmentGapTimer();
+        this._clearSegmentWait();
         this._unbindVisibilityListener();
         if (this.lyricsPlayer) this.lyricsPlayer.setPlayingState(false);
       }
@@ -29248,7 +34932,11 @@ var init_sequential_audio_engine = __esm({
           clearTimeout(this._preheatNextTimer);
           this._preheatNextTimer = null;
         }
+        this._cancelScheduledNext("pause");
+        this._nextReadyWatcher = null;
         this._clearMissingAdvanceTimer();
+        this._clearInterSegmentGapTimer();
+        this._clearSegmentWait();
         this._unbindVisibilityListener();
         if (this.lyricsPlayer) this.lyricsPlayer.setPlayingState(false);
       }
@@ -29256,12 +34944,16 @@ var init_sequential_audio_engine = __esm({
         if (!this.isPlaying) {
           this.isPlaying = true;
           this._startTime = performance.now();
+          this._prestartFailedIndex = -1;
           this._bindVisibilityListener();
           if (this.lyricsPlayer) this.lyricsPlayer.setPlayingState(true);
           if (this._currentSrc && !this._isCurrentTrackStillActive()) {
             this._playCurrentSegment();
           } else if (!this._currentSrc && this.currentSegmentIndex >= 0 && this.currentSegmentIndex < this.segments.length) {
             this._playCurrentSegment();
+          }
+          if (this.isPlaying && this._currentSrc) {
+            this._scheduleNextSegmentPreheat();
           }
           if (this.isPlaying && !this._animationFrameId) {
             this._animationLoop();
@@ -29346,12 +35038,24 @@ var init_sequential_audio_engine = __esm({
         const targetSeg = this.segments[this.currentSegmentIndex];
         const effectiveGlobalIndex = targetSeg ? targetSeg.regex_start ?? targetSeg.regex : globalIndex;
         const willPlay = this.isPlaying || autoPlay;
+        if (this.onStreamSeek) {
+          try {
+            this.onStreamSeek(effectiveGlobalIndex);
+          } catch (_) {}
+        }
         if (willPlay) {
           stopAudioForSeek(effectiveGlobalIndex, this.options.musicList);
         } else {
           stopAllAudio(null);
         }
+        this._cancelScheduledNext("seek");
+        this._nextReadyWatcher = null;
+        this._prestartFailedIndex = -1;
+        this._currentScheduledAt = null;
+        this._currentEndAt = null;
         this._clearMissingAdvanceTimer();
+        this._clearInterSegmentGapTimer();
+        this._clearSegmentWait();
         this._currentSrc = null;
         this._currentToken = null;
         this._audioStarted = false;
@@ -37293,10 +42997,27 @@ function bindBreezeEvents() {
     root.gatewayKey = $(this).val();
     saveSettingsDebounced20();
   });
-  $("#breeze_token_max_concurrency").on("change", function() {
-    root.tokenMaxConcurrency = Math.max(1, parseInt($(this).val(), 10) || 1);
+  const applyBreezeTokenMaxConcurrency = (raw, el, normalize = false) => {
+    const parsed = parseInt(String(raw ?? "").trim(), 10);
+    if (!Number.isFinite(parsed)) {
+      if (normalize && el) el.value = root.tokenMaxConcurrency;
+      return;
+    }
+    const next = Math.max(1, parsed);
+    if (normalize && el) el.value = next;
+    if (root.tokenMaxConcurrency === next) return;
+    root.tokenMaxConcurrency = next;
     saveSettingsDebounced20();
     renderSessionDashboard();
+  };
+  $("#breeze_token_max_concurrency").on("input", function() {
+    applyBreezeTokenMaxConcurrency($(this).val(), this);
+  }).on("change blur", function() {
+    applyBreezeTokenMaxConcurrency($(this).val(), this, true);
+  }).on("keydown", function(e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    applyBreezeTokenMaxConcurrency($(this).val(), this, true);
   });
   $("#breeze_endpoint").on("change input", function() {
     root.endpoint = $(this).val().trim();
@@ -38083,51 +43804,168 @@ function setVoiceAsNarration(voiceId, label) {
   updateCurrentVoiceDisplays2();
   toastr.success(`\u5DF2\u8BBE\u7F6E\u65C1\u767D\u97F3\u8272\uFF1A${label}`);
 }
+var fishSelectedMyVoiceIds = /* @__PURE__ */ new Set();
+function applyFishVoiceRowSelectionStyle(row, isSelected, isCurrent) {
+  if (!row) return;
+  row.style.background = isSelected ? "rgba(37,99,235,0.10)" : "rgba(128,128,128,0.06)";
+  if (isCurrent) {
+    row.style.border = "1px solid var(--SmartThemeQuoteColor, #2563eb)";
+  } else if (isSelected) {
+    row.style.border = "1px solid rgba(37,99,235,0.40)";
+  } else {
+    row.style.border = "1px solid transparent";
+  }
+}
+function syncFishGroupCheckboxState(headerCb, groupVoiceIds) {
+  if (!headerCb) return;
+  if (!groupVoiceIds.length) {
+    headerCb.checked = false;
+    headerCb.indeterminate = false;
+    headerCb.disabled = true;
+    return;
+  }
+  headerCb.disabled = false;
+  let selectedCount = 0;
+  for (const id of groupVoiceIds) {
+    if (fishSelectedMyVoiceIds.has(id)) selectedCount += 1;
+  }
+  headerCb.checked = selectedCount === groupVoiceIds.length;
+  headerCb.indeterminate = selectedCount > 0 && selectedCount < groupVoiceIds.length;
+}
+function updateFishBulkActionBar() {
+  const validIds = new Set(listMyVoices4().map((v) => v.voice_id));
+  for (const id of Array.from(fishSelectedMyVoiceIds)) {
+    if (!validIds.has(id)) fishSelectedMyVoiceIds.delete(id);
+  }
+  const bar = document.getElementById("fish_my_voices_bulk_bar");
+  const countEl = document.getElementById("fish_bulk_selected_count");
+  const targetSel = document.getElementById("fish_bulk_move_target");
+  const count = fishSelectedMyVoiceIds.size;
+  if (countEl) countEl.textContent = `已选 ${count} 项`;
+  if (bar) bar.style.display = count > 0 ? "flex" : "none";
+  if (targetSel) {
+    const prevValue = targetSel.value;
+    const groups = listFishVoiceGroups();
+    targetSel.innerHTML = [
+      `<option value="">未分组</option>`,
+      ...groups.map((g) => `<option value="${escapeHtml7(g)}">${escapeHtml7(g)}</option>`),
+      `<option value="__new_group__">＋ 新建分组...</option>`
+    ].join("");
+    if (prevValue === "" || prevValue === "__new_group__" || groups.includes(prevValue)) {
+      targetSel.value = prevValue;
+    } else {
+      targetSel.value = "";
+    }
+  }
+}
 function renderFishMyVoices() {
   const container3 = document.getElementById("fish_my_voices_list");
   if (!container3) return;
   container3.innerHTML = "";
   const voices = listMyVoices4();
   if (!voices.length) {
+    updateFishBulkActionBar();
     container3.innerHTML = '<div style="font-size:12px; opacity:.65; padding:8px 0;">\u6682\u65E0\u672C\u5730\u4FDD\u5B58\u97F3\u8272\u3002\u53EF\u4ECE\u4E91\u7AEF\u540C\u6B65\u3001\u53BB\u300C\u516C\u5171\u97F3\u8272\u5E93\u300D\u641C\u7D22\u6536\u85CF\u3001\u58F0\u97F3\u514B\u9686\u6216\u624B\u52A8\u767B\u8BB0\u3002</div>';
     return;
   }
   const curId = getCurrentVoiceId4();
-  voices.forEach((v) => {
+  const searchEl = document.getElementById("fish_my_voices_search");
+  const query = String(searchEl?.value || "").trim().toLowerCase();
+  const allGroups = listFishVoiceGroups();
+  const filteredVoices = query
+    ? voices.filter((v) => {
+      const hay = `${v.name || ""} ${v.voice_id || ""} ${v.lang || ""} ${v.group || "未分组"}`.toLowerCase();
+      return hay.includes(query);
+    })
+    : voices;
+  if (!filteredVoices.length) {
+    updateFishBulkActionBar();
+    container3.innerHTML = '<div style="font-size:12px; opacity:.65; padding:8px 0;">没有匹配当前搜索关键词的音色。</div>';
+    return;
+  }
+  const renderVoiceRow = (v, groupHeaderCb, groupVoiceIds) => {
     const item = document.createElement("div");
+    item.dataset.voiceId = v.voice_id;
     item.style.display = "flex";
     item.style.justifyContent = "space-between";
     item.style.alignItems = "center";
     item.style.gap = "8px";
-    item.style.background = "rgba(128,128,128,0.06)";
     item.style.padding = "8px 10px";
     item.style.borderRadius = "6px";
     item.style.flexWrap = "wrap";
-    if (v.voice_id === curId) {
-      item.style.border = "1px solid var(--SmartThemeQuoteColor, #2563eb)";
-    }
+    const isSelected = fishSelectedMyVoiceIds.has(v.voice_id);
+    applyFishVoiceRowSelectionStyle(item, isSelected, v.voice_id === curId);
     const kindText = v.kind === "clone" ? "\u{1F9EC} \u514B\u9686" : v.kind === "cloud" ? "\u2601 \u4E91\u7AEF" : v.kind === "library" ? "\u{1F310} \u6536\u85CF" : v.kind === "design" ? "\u2728 \u8BBE\u8BA1" : "\u270F \u624B\u52A8";
     const stateText = v.state && v.state !== "trained" ? ` [${escapeHtml7(v.state)}]` : "";
     const isPrivate = v.visibility === "private";
     const visBadge = v.kind === "cloud" || v.kind === "clone" || v.kind === "design" ? isPrivate ? '<span style="font-size:10px; padding:1px 4px; border-radius:3px; background:rgba(245,158,11,0.16); color:#d97706;">\u{1F512} \u79C1\u5BC6</span>' : '<span style="font-size:10px; padding:1px 4px; border-radius:3px; background:rgba(16,185,129,0.16); color:#059669;">\u{1F310} ID\u5171\u4EAB</span>' : "";
     const ownerLabel = getOwnerKeyLabel(v.ownerKeyHashes);
     const ownerBadge = ownerLabel ? `<span style="font-size:10px; padding:1px 4px; border-radius:3px; background:rgba(37,99,235,0.12); color:var(--SmartThemeQuoteColor, #2563eb);">\u{1F511} ${escapeHtml7(ownerLabel)}</span>` : "";
+    const currentGroup = String(v.group || "").trim();
+    const groupOptionsHtml = [
+      `<option value=""${!currentGroup ? " selected" : ""}>未分组</option>`,
+      ...allGroups.map((g) => `<option value="${escapeHtml7(g)}"${g === currentGroup ? " selected" : ""}>${escapeHtml7(g)}</option>`),
+      `<option value="__new_group__">＋ 新建分组...</option>`
+    ].join("");
     item.innerHTML = `
-            <div style="flex:1; min-width:180px;">
-                <strong>${escapeHtml7(v.name)}</strong>
-                <span style="font-size:10px; padding:1px 4px; border-radius:3px; background:rgba(128,128,128,0.16);">${kindText}${stateText}</span>
-                ${visBadge}
-                ${ownerBadge}
-                <div style="font-size:11px; opacity:.75; font-family:monospace;">${escapeHtml7(v.voice_id)} \xB7 ${escapeHtml7(v.lang || "\u591A\u8BED\u79CD")}</div>
+            <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:190px;">
+                <input type="checkbox" class="fish-voice-select-cb" title="选择此音色以批量操作"${isSelected ? " checked" : ""} style="cursor:pointer; flex-shrink:0; margin:0;">
+                <div style="flex:1; min-width:0;">
+                    <strong>${escapeHtml7(v.name)}</strong>
+                    <span style="font-size:10px; padding:1px 4px; border-radius:3px; background:rgba(128,128,128,0.16);">${kindText}${stateText}</span>
+                    ${visBadge}
+                    ${ownerBadge}
+                    <div style="font-size:11px; opacity:.75; font-family:monospace;">${escapeHtml7(v.voice_id)} \xB7 ${escapeHtml7(v.lang || "\u591A\u8BED\u79CD")}</div>
+                </div>
             </div>
             <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 ${v.sampleUrl ? '<button type="button" class="st-is-btn play-sample-btn" style="padding:2px 8px; font-size:11px;" title="\u8BD5\u542C\u6837\u672C"><i class="fa-solid fa-play"></i></button>' : ""}
+                <select class="st-is-select fish-voice-group-select" title="移动到分组（仅用于列表整理，不影响音色名称和调用）" style="width:auto; min-width:92px; max-width:140px; padding:2px 6px; font-size:11px;">${groupOptionsHtml}</select>
                 <button type="button" class="st-is-btn set-cur-btn" style="padding:2px 8px; font-size:11px;">\u8BBE\u4E3A\u5F53\u524D</button>
                 <button type="button" class="st-is-btn set-nar-btn" style="padding:2px 8px; font-size:11px;">\u8BBE\u4E3A\u65C1\u767D</button>
                 ${v.kind === "cloud" || v.kind === "clone" || v.kind === "design" ? '<button type="button" class="st-is-icon-btn danger del-cloud-btn" title="\u540C\u65F6\u4ECE Fish \u4E91\u7AEF\u5220\u9664\u6B64\u6A21\u578B"><i class="fa-solid fa-ban"></i></button>' : ""}
                 <button type="button" class="st-is-icon-btn danger del-local-btn" title="\u4ECE\u672C\u5730\u5217\u8868\u79FB\u9664"><i class="fa-solid fa-trash"></i></button>
             </div>
         `;
+    const rowCb = item.querySelector(".fish-voice-select-cb");
+    if (rowCb) {
+      rowCb.onchange = () => {
+        if (rowCb.checked) {
+          fishSelectedMyVoiceIds.add(v.voice_id);
+        } else {
+          fishSelectedMyVoiceIds.delete(v.voice_id);
+        }
+        applyFishVoiceRowSelectionStyle(item, rowCb.checked, v.voice_id === curId);
+        syncFishGroupCheckboxState(groupHeaderCb, groupVoiceIds);
+        updateFishBulkActionBar();
+      };
+    }
+    const groupSel = item.querySelector(".fish-voice-group-select");
+    if (groupSel) {
+      groupSel.onchange = () => {
+        const picked = groupSel.value;
+        if (picked === "__new_group__") {
+          const inputName = prompt("请输入新分组名称：");
+          const clean = String(inputName || "").trim();
+          if (!clean) {
+            groupSel.value = currentGroup;
+            return;
+          }
+          try {
+            const created = addFishVoiceGroup(clean);
+            setFishVoiceGroup(v.voice_id, created);
+            renderFishMyVoices();
+            toastr.success(`已创建分组「${created}」并移入「${v.name}」`);
+          } catch (err) {
+            toastr.warning(err?.message || String(err));
+            groupSel.value = currentGroup;
+          }
+          return;
+        }
+        setFishVoiceGroup(v.voice_id, picked);
+        renderFishMyVoices();
+      };
+    }
     bindSamplePlayButton(item.querySelector(".play-sample-btn"), v.sampleUrl, v.voice_id);
     item.querySelector(".set-cur-btn").onclick = () => setVoiceAsCurrent(v.voice_id, v.name);
     item.querySelector(".set-nar-btn").onclick = () => setVoiceAsNarration(v.voice_id, v.name);
@@ -38145,6 +43983,7 @@ function renderFishMyVoices() {
             useProxyPool: root.useProxyPool !== false
           });
           if (isSampleActive(v.sampleUrl || "", v.voice_id)) stopFishSamplePreview();
+          fishSelectedMyVoiceIds.delete(v.voice_id);
           removeMyVoice2(v.voice_id);
           renderFishMyVoices();
           updateCurrentVoiceDisplays2();
@@ -38157,14 +43996,128 @@ function renderFishMyVoices() {
     item.querySelector(".del-local-btn").onclick = () => {
       if (confirm(`\u786E\u5B9A\u4ECE\u672C\u5730\u300C\u6211\u7684\u97F3\u8272\u300D\u79FB\u9664\u300C${v.name}\u300D\u5417\uFF1F\uFF08\u4E0D\u4F1A\u5220\u9664\u4E91\u7AEF\u6A21\u578B\uFF09`)) {
         if (isSampleActive(v.sampleUrl || "", v.voice_id)) stopFishSamplePreview();
+        fishSelectedMyVoiceIds.delete(v.voice_id);
         removeMyVoice2(v.voice_id);
         renderFishMyVoices();
         updateCurrentVoiceDisplays2();
         toastr.info(`\u5DF2\u79FB\u9664\u300C${v.name}\u300D`);
       }
     };
-    container3.appendChild(item);
+    return item;
+  };
+  const customGroups = allGroups.filter((g) => g !== FISH_DEFAULT_VOICE_GROUP);
+  const buckets = [];
+  const ungroupedVoices = filteredVoices.filter((v) => !String(v.group || "").trim());
+  if (ungroupedVoices.length > 0) {
+    buckets.push({ key: FISH_UNGROUPED_VOICE_KEY, label: "未分组", isNamed: false, voices: ungroupedVoices });
+  }
+  for (const g of customGroups) {
+    const members = filteredVoices.filter((v) => v.group === g);
+    if (!query || members.length > 0) {
+      buckets.push({ key: g, label: g, isNamed: true, voices: members });
+    }
+  }
+  if (allGroups.includes(FISH_DEFAULT_VOICE_GROUP)) {
+    const defaultMembers = filteredVoices.filter((v) => v.group === FISH_DEFAULT_VOICE_GROUP);
+    if (!query || defaultMembers.length > 0) {
+      buckets.push({ key: FISH_DEFAULT_VOICE_GROUP, label: FISH_DEFAULT_VOICE_GROUP, isNamed: true, voices: defaultMembers });
+    }
+  }
+  buckets.forEach((bucket) => {
+    const collapsed = query ? false : isFishVoiceGroupCollapsed(bucket.key);
+    const groupVoiceIds = bucket.voices.map((v) => v.voice_id);
+    const section = document.createElement("div");
+    section.style.border = "1px solid rgba(128,128,128,0.22)";
+    section.style.borderRadius = "8px";
+    section.style.overflow = "hidden";
+    section.style.background = "rgba(128,128,128,0.03)";
+    const header = document.createElement("div");
+    header.style.display = "flex";
+    header.style.alignItems = "center";
+    header.style.justifyContent = "space-between";
+    header.style.gap = "8px";
+    header.style.padding = "7px 10px";
+    header.style.cursor = "pointer";
+    header.style.userSelect = "none";
+    header.style.background = "rgba(128,128,128,0.08)";
+    header.innerHTML = `
+      <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">
+        <input type="checkbox" class="fish-group-select-all-cb" title="全选/取消本组音色" style="cursor:pointer; flex-shrink:0; margin:0;">
+        <i class="fa-solid ${collapsed ? "fa-chevron-right" : "fa-chevron-down"}" style="font-size:11px; opacity:.75; width:12px;"></i>
+        <strong style="font-size:12.5px;">${escapeHtml7(bucket.label)}</strong>
+        <span style="font-size:11px; opacity:.68;">(${bucket.voices.length})</span>
+      </div>
+      <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
+        ${bucket.isNamed ? '<button type="button" class="st-is-icon-btn rename-group-btn" title="重命名分组" style="padding:2px 6px; font-size:11px;"><i class="fa-solid fa-pen"></i></button><button type="button" class="st-is-icon-btn danger delete-group-btn" title="删除分组（组内音色移回未分组，不会删除音色）" style="padding:2px 6px; font-size:11px;"><i class="fa-solid fa-folder-minus"></i></button>' : ""}
+      </div>
+    `;
+    const groupCb = header.querySelector(".fish-group-select-all-cb");
+    syncFishGroupCheckboxState(groupCb, groupVoiceIds);
+    if (groupCb) {
+      groupCb.onclick = (e) => e.stopPropagation();
+      groupCb.onchange = () => {
+        const checkAll = groupCb.checked;
+        for (const id of groupVoiceIds) {
+          if (checkAll) fishSelectedMyVoiceIds.add(id);
+          else fishSelectedMyVoiceIds.delete(id);
+        }
+        groupCb.indeterminate = false;
+        section.querySelectorAll(".fish-voice-select-cb").forEach((cb) => {
+          cb.checked = checkAll;
+          const row = cb.closest("[data-voice-id]");
+          if (row) applyFishVoiceRowSelectionStyle(row, checkAll, row.dataset.voiceId === curId);
+        });
+        updateFishBulkActionBar();
+      };
+    }
+    header.onclick = (e) => {
+      if (e.target.closest?.("button, input")) return;
+      toggleFishVoiceGroupCollapsed(bucket.key);
+      renderFishMyVoices();
+    };
+    const renameBtn = header.querySelector(".rename-group-btn");
+    if (renameBtn) {
+      renameBtn.onclick = (e) => {
+        e.stopPropagation();
+        const inputName = prompt(`重命名分组「${bucket.label}」为：`, bucket.label);
+        const clean = String(inputName || "").trim();
+        if (!clean || clean === bucket.label) return;
+        try {
+          renameFishVoiceGroup(bucket.label, clean);
+          renderFishMyVoices();
+          toastr.success(`已重命名为「${clean}」`);
+        } catch (err) {
+          toastr.warning(err?.message || String(err));
+        }
+      };
+    }
+    const delBtn = header.querySelector(".delete-group-btn");
+    if (delBtn) {
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (!confirm(`确定删除分组「${bucket.label}」吗？\n组内 ${bucket.voices.length} 个音色会移回「未分组」，不会被删除。`)) return;
+        deleteFishVoiceGroup(bucket.label);
+        renderFishMyVoices();
+        toastr.info(`已删除分组「${bucket.label}」，音色已移回未分组`);
+      };
+    }
+    section.appendChild(header);
+    if (!collapsed) {
+      const body = document.createElement("div");
+      body.style.display = "flex";
+      body.style.flexDirection = "column";
+      body.style.gap = "6px";
+      body.style.padding = "8px";
+      if (!bucket.voices.length) {
+        body.innerHTML = '<div style="font-size:11.5px; opacity:.6; padding:4px 2px;">该分组暂无音色，可在其他音色右侧下拉框移入。</div>';
+      } else {
+        bucket.voices.forEach((v) => body.appendChild(renderVoiceRow(v, groupCb, groupVoiceIds)));
+      }
+      section.appendChild(body);
+    }
+    container3.appendChild(section);
   });
+  updateFishBulkActionBar();
 }
 function renderFishPresetVoices() {
   const container3 = document.getElementById("fish_preset_list");
@@ -38381,11 +44334,27 @@ function bindFishEvents() {
     root.useBatch = $(this).is(":checked");
     save6();
   });
-  $("#fish_token_max_concurrency").on("change", function() {
-    root.tokenMaxConcurrency = Math.min(50, Math.max(1, parseInt($(this).val(), 10) || 5));
-    $(this).val(root.tokenMaxConcurrency);
+  const applyFishTokenMaxConcurrency = (raw, el, normalize = false) => {
+    const parsed = parseInt(String(raw ?? "").trim(), 10);
+    if (!Number.isFinite(parsed)) {
+      if (normalize && el) el.value = root.tokenMaxConcurrency;
+      return;
+    }
+    const next = Math.min(50, Math.max(1, parsed));
+    if (normalize && el) el.value = next;
+    if (root.tokenMaxConcurrency === next) return;
+    root.tokenMaxConcurrency = next;
     save6();
     renderWalletCards([]);
+  };
+  $("#fish_token_max_concurrency").on("input", function() {
+    applyFishTokenMaxConcurrency($(this).val(), this);
+  }).on("change blur", function() {
+    applyFishTokenMaxConcurrency($(this).val(), this, true);
+  }).on("keydown", function(e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    applyFishTokenMaxConcurrency($(this).val(), this, true);
   });
   $("#fish_btn_check_wallet").on("click", async function() {
     const keys = parseApiKeys(root.apiKey);
@@ -38527,6 +44496,77 @@ function bindFishEvents() {
     $(this).addClass("active");
     $(".fish-cat-panel").hide();
     $(`.fish-cat-panel[data-cat="${cat}"]`).show();
+  });
+  $("#fish_my_voices_search").off("input.fishGroups").on("input.fishGroups", () => {
+    renderFishMyVoices();
+  });
+  $("#fish_btn_add_group").off("click.fishGroups").on("click.fishGroups", () => {
+    const inputName = prompt("请输入新分组名称：");
+    const clean = String(inputName || "").trim();
+    if (!clean) return;
+    try {
+      const created = addFishVoiceGroup(clean);
+      renderFishMyVoices();
+      toastr.success(`已新建分组「${created}」`);
+    } catch (err) {
+      toastr.warning(err?.message || String(err));
+    }
+  });
+  $("#fish_btn_expand_all_groups").off("click.fishGroups").on("click.fishGroups", () => {
+    setAllFishVoiceGroupsCollapsed(false);
+    renderFishMyVoices();
+  });
+  $("#fish_btn_collapse_all_groups").off("click.fishGroups").on("click.fishGroups", () => {
+    setAllFishVoiceGroupsCollapsed(true);
+    renderFishMyVoices();
+  });
+  $("#fish_btn_bulk_move").off("click.fishBulk").on("click.fishBulk", () => {
+    const selectedIds = Array.from(fishSelectedMyVoiceIds);
+    if (!selectedIds.length) {
+      toastr.info("请先勾选要移动的音色");
+      return;
+    }
+    const targetSel = document.getElementById("fish_bulk_move_target");
+    let targetGroup = targetSel ? targetSel.value : "";
+    if (targetGroup === "__new_group__") {
+      const inputName = prompt("请输入新分组名称：");
+      const clean = String(inputName || "").trim();
+      if (!clean) return;
+      try {
+        targetGroup = addFishVoiceGroup(clean);
+      } catch (err) {
+        toastr.warning(err?.message || String(err));
+        return;
+      }
+    }
+    const moved = setFishVoicesGroupBatch(selectedIds, targetGroup);
+    fishSelectedMyVoiceIds.clear();
+    renderFishMyVoices();
+    toastr.success(`已将 ${moved} 个音色移入「${targetGroup || "未分组"}」`);
+  });
+  $("#fish_btn_bulk_delete").off("click.fishBulk").on("click.fishBulk", () => {
+    const selectedIds = Array.from(fishSelectedMyVoiceIds);
+    if (!selectedIds.length) {
+      toastr.info("请先勾选要移除的音色");
+      return;
+    }
+    if (!confirm(`确定从本地「我的音色」移除选中的 ${selectedIds.length} 个音色吗？（不会删除云端模型）`)) return;
+    const selectedSet = new Set(selectedIds);
+    for (const v of listMyVoices4()) {
+      if (v && selectedSet.has(v.voice_id) && isSampleActive(v.sampleUrl || "", v.voice_id)) {
+        stopFishSamplePreview();
+        break;
+      }
+    }
+    const removed = removeMyVoicesBatch(selectedIds);
+    fishSelectedMyVoiceIds.clear();
+    renderFishMyVoices();
+    updateCurrentVoiceDisplays2();
+    toastr.info(`已从本地移除 ${removed} 个音色`);
+  });
+  $("#fish_btn_bulk_clear").off("click.fishBulk").on("click.fishBulk", () => {
+    fishSelectedMyVoiceIds.clear();
+    renderFishMyVoices();
   });
   $("#fish_btn_sync_self").on("click", async function() {
     const keys = parseApiKeys(root.apiKey);
@@ -39012,6 +45052,2516 @@ function bindFishEvents() {
   $("#fish_test_audio_player").on("play", () => {
     stopFishSamplePreview();
   });
+}
+
+// utils/ui-local-tts.js
+init_config();
+import { extension_settings as extensionSettingsLocalTtsUi } from "../../../extensions.js";
+import { saveSettingsDebounced as saveSettingsLocalTtsUi } from "../../../../script.js";
+
+var localTtsUiInitializedProviders = {};
+var localTtsUiTestAudioUrls = {};
+var LOCAL_TTS_KNOWN_REF_TEXTS = {
+  "zero_shot_prompt.wav": "希望你以后能够做的比我还好呦。"
+};
+var AUDIOCPP_REF_AUDIO_EXT_RE = /\.(wav|mp3|flac|m4a|ogg|opus|webm|aac|wma|aiff?|pcm)$/i;
+var AUDIOCPP_REF_MAX_FILES = 600;
+var AUDIOCPP_REF_MAX_SUBDIRS = 120;
+var audioCppPendingLocalPickIndex = null;
+
+function saveLocalTtsUiSettings() {
+  try {
+    if (typeof saveSettingsLocalTtsUi === "function") saveSettingsLocalTtsUi();
+  } catch (_) {
+  }
+}
+
+function escapeLocalTtsHtml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function getLocalTtsUiContainer(providerId) {
+  return document.querySelector(`[data-lt-provider="${providerId}"]`);
+}
+
+function ensureLocalTtsMatchingProfiles(providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  const root = extensionSettingsLocalTtsUi[extensionName] = extensionSettingsLocalTtsUi[extensionName] || {};
+  if (!def) return root;
+  if (!root[def.matchingProfilesKey] || typeof root[def.matchingProfilesKey] !== "object" || Array.isArray(root[def.matchingProfilesKey])) {
+    root[def.matchingProfilesKey] = { "默认": "" };
+  }
+  if (!root[def.currentMatchingProfileKey] || root[def.matchingProfilesKey][root[def.currentMatchingProfileKey]] === undefined) {
+    const first = Object.keys(root[def.matchingProfilesKey])[0] || "默认";
+    if (root[def.matchingProfilesKey][first] === undefined) root[def.matchingProfilesKey][first] = "";
+    root[def.currentMatchingProfileKey] = first;
+  }
+  return root;
+}
+
+function renderLocalTtsMatchingUI(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const def = getLocalTtsProviderDef(providerId);
+  const root = ensureLocalTtsMatchingProfiles(providerId);
+  const profiles = root[def.matchingProfilesKey];
+  const current = root[def.currentMatchingProfileKey];
+  const select = container.querySelector("[data-lt-match-select]");
+  const editor = container.querySelector("[data-lt-match-editor]");
+  if (select) {
+    select.innerHTML = Object.keys(profiles).map((name) => `<option value="${escapeLocalTtsHtml(name)}">${escapeLocalTtsHtml(name)}</option>`).join("");
+    select.value = current;
+  }
+  if (editor) editor.value = profiles[current] || "";
+}
+
+function localTtsUiDownloadJson(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function renderLocalTtsVoiceSelects(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const settings = getLocalTtsSettings(providerId);
+  const currentSelect = container.querySelector("[data-lt-current-voice]");
+  const narrationSelect = container.querySelector("[data-lt-narration-voice]");
+  const isAudioCpp = providerId === "audiocpp";
+  const currentVoices = isAudioCpp
+    ? settings.voices.filter((v) => isAudioCppVoiceCompatibleWithModel(v, resolveAudioCppEffectiveModel(settings, v, { isNarration: false }), settings.discoveredModels))
+    : settings.voices;
+  const narrationVoices = isAudioCpp
+    ? settings.voices.filter((v) => isAudioCppVoiceCompatibleWithModel(v, resolveAudioCppEffectiveModel(settings, v, { isNarration: true }), settings.discoveredModels))
+    : settings.voices;
+  const formatVoiceOpt = (voice) => {
+    const langSuffix = isAudioCpp && voice.lang ? ` [${voice.lang}]` : "";
+    return `<option value="${escapeLocalTtsHtml(voice.name)}">${escapeLocalTtsHtml(voice.name)}${escapeLocalTtsHtml(langSuffix)}</option>`;
+  };
+  if (currentSelect) {
+    if (isAudioCpp) {
+      const currentSupportsNoRef = doesAudioCppModelSupportNoRef(settings.model, settings.discoveredModels, settings);
+      const noRefOpt = `<option value="${AUDIOCPP_NOREF_VOICE_ID}"${currentSupportsNoRef ? "" : " disabled"}>${AUDIOCPP_NOREF_VOICE_LABEL}${currentSupportsNoRef ? "" : " [当前模型不支持]"}</option>`;
+      currentSelect.innerHTML = noRefOpt + currentVoices.map(formatVoiceOpt).join("");
+      if (settings.currentVoice === AUDIOCPP_NOREF_VOICE_ID) {
+        currentSelect.value = AUDIOCPP_NOREF_VOICE_ID;
+      } else if (settings.currentVoice && currentVoices.some((v) => v.name === settings.currentVoice)) {
+        currentSelect.value = settings.currentVoice;
+      } else if (currentVoices.length) {
+        currentSelect.value = currentVoices[0].name;
+      } else if (currentSupportsNoRef) {
+        currentSelect.value = AUDIOCPP_NOREF_VOICE_ID;
+      } else {
+        currentSelect.value = "";
+      }
+    } else {
+      currentSelect.innerHTML = currentVoices.length
+        ? currentVoices.map(formatVoiceOpt).join("")
+        : `<option value="">（未配置音色）</option>`;
+      if (settings.currentVoice && currentVoices.some((v) => v.name === settings.currentVoice)) {
+        currentSelect.value = settings.currentVoice;
+      } else if (currentVoices.length) {
+        currentSelect.value = currentVoices[0].name;
+      } else {
+        currentSelect.value = "";
+      }
+    }
+  }
+  if (narrationSelect) {
+    if (isAudioCpp) {
+      const narrationSupportsNoRef = doesAudioCppModelSupportNoRef(settings.narrationModel || settings.model, settings.discoveredModels, settings);
+      const noRefOpt = `<option value="${AUDIOCPP_NOREF_VOICE_ID}"${narrationSupportsNoRef ? "" : " disabled"}>${AUDIOCPP_NOREF_VOICE_LABEL}${narrationSupportsNoRef ? "" : " [当前模型不支持]"}</option>`;
+      narrationSelect.innerHTML = `<option value="">沿用当前音色</option>${noRefOpt}${narrationVoices.map(formatVoiceOpt).join("")}`;
+      if (settings.narrationVoice === AUDIOCPP_NOREF_VOICE_ID) {
+        narrationSelect.value = AUDIOCPP_NOREF_VOICE_ID;
+      } else if (settings.narrationVoice && narrationVoices.some((v) => v.name === settings.narrationVoice)) {
+        narrationSelect.value = settings.narrationVoice;
+      } else {
+        narrationSelect.value = "";
+      }
+    } else {
+      narrationSelect.innerHTML = `<option value="">沿用当前音色</option>${narrationVoices.map(formatVoiceOpt).join("")}`;
+      if (settings.narrationVoice && narrationVoices.some((v) => v.name === settings.narrationVoice)) {
+        narrationSelect.value = settings.narrationVoice;
+      } else {
+        narrationSelect.value = "";
+      }
+    }
+  }
+  const datalist = container.querySelector("[data-lt-emo-audio-list]");
+  if (datalist) {
+    const seen = new Set();
+    const options = [];
+    for (const voice of settings.voices) {
+      const value = String(voice.refAudio || "").trim();
+      if (!value) continue;
+      const key = value.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push(`<option value="${escapeLocalTtsHtml(value)}"></option>`);
+    }
+    datalist.innerHTML = options.join("");
+  }
+}
+
+var audioCppExpandedVoiceIds = /* @__PURE__ */ new Set();
+var audioCppRefDirStatuses = /* @__PURE__ */ new Map();
+var audioCppMissingVoiceIds = /* @__PURE__ */ new Set();
+var audioCppVoiceFilter = "";
+var audioCppVoiceLangFilter = "all";
+var audioCppActiveParamTab = "common";
+
+function getAudioCppMergedModels(settings) {
+  const seen = new Set();
+  const merged = [];
+  const discovered = Array.isArray(settings?.discoveredModels) ? settings.discoveredModels : [];
+  const hasDiscovered = discovered.length > 0;
+  const push = (item, missingOnServer = false) => {
+    const id = String(item?.id || "").trim();
+    if (!id) return;
+    const key = id.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    merged.push({
+      id,
+      family: String(item?.family || inferAudioCppModelFamily(id, discovered)).trim().toLowerCase(),
+      mode: String(item?.mode || "offline").trim().toLowerCase(),
+      loaded: item?.loaded === true,
+      missingOnServer: Boolean(missingOnServer)
+    });
+  };
+  if (hasDiscovered) {
+    for (const m of discovered) push(m, false);
+  } else {
+    for (const m of AUDIOCPP_DEFAULT_MODELS) push(m, false);
+  }
+  if (settings?.model) push({ id: settings.model }, hasDiscovered);
+  if (settings?.narrationModel) push({ id: settings.narrationModel }, hasDiscovered);
+  if (settings?.allowPerVoiceModel === true) {
+    for (const v of Array.isArray(settings?.voices) ? settings.voices : []) {
+      if (v?.model) push({ id: v.model }, hasDiscovered);
+    }
+  }
+  return merged;
+}
+
+function getAudioCppFamilyTabKey(family) {
+  if (family === "index_tts2") return "index_tts2";
+  if (family === "cosyvoice3") return "cosyvoice3";
+  if (family === "irodori_tts_v5") return "irodori";
+  if (family === "omnivoice") return "omnivoice";
+  if (family === "qwen3_tts") return "qwen3_tts";
+  return "common";
+}
+
+function renderAudioCppParamTabs(container, providerId) {
+  if (!container) return;
+  const settings = getLocalTtsSettings(providerId);
+  const models = getAudioCppMergedModels(settings);
+  const defaultTab = getAudioCppFamilyTabKey(inferAudioCppModelFamily(settings.model, models));
+  const narrationTab = settings.narrationModel ? getAudioCppFamilyTabKey(inferAudioCppModelFamily(settings.narrationModel, models)) : "";
+  container.querySelectorAll("[data-acpp-param-tab]").forEach((btn) => {
+    const tab = btn.dataset.acppParamTab;
+    btn.classList.toggle("is-active", tab === audioCppActiveParamTab);
+    btn.classList.toggle("has-default-dot", (tab === defaultTab || tab === narrationTab) && tab !== "common");
+  });
+  container.querySelectorAll("[data-acpp-param-panel]").forEach((panel) => {
+    panel.classList.toggle("is-active", panel.dataset.acppParamPanel === audioCppActiveParamTab);
+  });
+}
+
+function renderAudioCppModelChips(container, models) {
+  const chipsEl = container?.querySelector("[data-acpp-model-chips]");
+  if (!chipsEl) return;
+  chipsEl.innerHTML = models.map((m) => `<span class="acpp-model-chip${m.loaded ? " is-loaded" : ""}" title="family: ${escapeLocalTtsHtml(m.family)} · ${m.loaded ? "已加载" : "未加载"}">${escapeLocalTtsHtml(m.id)}${m.loaded ? " ●" : ""}</span>`).join("");
+}
+
+function renderAudioCppModelSelects(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const settings = getLocalTtsSettings(providerId);
+  const models = getAudioCppMergedModels(settings);
+  const modelOptionsHtml = models.map((m) => `<option value="${escapeLocalTtsHtml(m.id)}">${escapeLocalTtsHtml(m.id)}（${escapeLocalTtsHtml(m.family)}）${m.missingOnServer ? "（服务端未配置）" : ""}</option>`).join("");
+  const defaultSelect = container.querySelector("[data-acpp-model-select]");
+  if (defaultSelect) {
+    defaultSelect.innerHTML = modelOptionsHtml;
+    defaultSelect.value = settings.model || (models[0]?.id || "indextts25");
+  }
+  const narrationSelect = container.querySelector("[data-acpp-narration-model-select]");
+  if (narrationSelect) {
+    narrationSelect.innerHTML = `<option value="">沿用默认模型</option>${modelOptionsHtml}`;
+    narrationSelect.value = settings.narrationModel || "";
+  }
+  const testModelSelect = container.querySelector("[data-acpp-test-model]");
+  if (testModelSelect) {
+    const prev = testModelSelect.value;
+    testModelSelect.innerHTML = `<option value="">跟随音色/默认模型</option>${modelOptionsHtml}`;
+    if (prev && (prev === "" || models.some((m) => m.id === prev))) testModelSelect.value = prev;
+  }
+  const familyBadge = container.querySelector("[data-acpp-active-family]");
+  if (familyBadge) {
+    const activeFamily = inferAudioCppModelFamily(settings.model, models);
+    familyBadge.textContent = `当前默认模型 family：${activeFamily}`;
+  }
+  renderAudioCppModelChips(container, models);
+  renderAudioCppParamTabs(container, providerId);
+}
+
+function renderAudioCppRefDirs(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const listEl = container.querySelector("[data-acpp-refdirs]");
+  if (!listEl) return;
+  const settings = getLocalTtsSettings(providerId);
+  const dirs = Array.isArray(settings.refDirs) ? settings.refDirs : [];
+  if (!dirs.length) {
+    listEl.innerHTML = `<p class="acpp-muted" style="margin:4px 0;">尚未添加扫描目录。点击「添加目录」填入酒馆可访问的 SMB/本地路径。</p>`;
+    return;
+  }
+  listEl.innerHTML = dirs.map((dir, index) => {
+    const st = audioCppRefDirStatuses.get(dir.id);
+    const badgeClass = st ? (st.ok ? " is-ok" : " is-err") : "";
+    const badgeText = st ? (st.ok ? `${st.count}${st.truncated ? "+" : ""} 个` : (st.code || "失败")) : (dir.enabled === false ? "已禁用" : "待扫描");
+    const depthNote = st && st.ok && Number(st.scannedDirs) > 0 ? `（含 ${st.scannedDirs} 个子目录）` : "";
+    const truncNote = st && st.truncated ? " · 已触发文件/子目录数量上限" : "";
+    const badgeTitle = st && !st.ok ? (st.error || "无法读取") : (st && st.ok ? `共发现 ${st.count} 个音频${depthNote}${truncNote}` : "");
+    const maxDepth = Number.isFinite(Number(dir.maxDepth)) ? Math.max(0, Math.min(3, Math.round(Number(dir.maxDepth)))) : 0;
+    const depthOpts = [
+      { value: 0, label: "仅当前目录" },
+      { value: 1, label: "含 1 级子目录" },
+      { value: 2, label: "含 2 级子目录" },
+      { value: 3, label: "含 3 级子目录" }
+    ].map((opt) => `<option value="${opt.value}"${opt.value === maxDepth ? " selected" : ""}>${opt.label}</option>`).join("");
+    return `
+      <div class="acpp-refdir-row${dir.enabled === false ? " is-disabled" : ""}" data-refdir-index="${index}">
+        <input type="checkbox" data-refdir-field="enabled"${dir.enabled === false ? "" : " checked"} title="启用/禁用该目录" />
+        <input type="text" class="st-is-text-input" data-refdir-field="scanPath" value="${escapeLocalTtsHtml(dir.scanPath)}" placeholder="HTTP 目录或中转地址（如 http://127.0.0.1:8001/refs）" title="浏览器可访问的 HTTP(S) 目录列表页或 JSON 中转接口地址" />
+        <input type="text" class="st-is-text-input acpp-refdir-remote" data-refdir-field="remotePath" value="${escapeLocalTtsHtml(dir.remotePath)}" placeholder="远端映射路径（如 E:\\...\\refs）" title="传给 TTS 服务的本机绝对路径前缀" />
+        <select class="st-is-select acpp-refdir-depth" data-refdir-field="maxDepth" title="子目录扫描深度（默认仅当前目录，最多 3 级）">${depthOpts}</select>
+        <button type="button" class="acpp-mini-btn" data-refdir-action="pick-local" title="浏览器直接选择本地/共享文件夹扫描（使用此行映射路径与深度）"><i class="fa-solid fa-folder-open"></i></button>
+        <span class="acpp-refdir-badge${badgeClass}" title="${escapeLocalTtsHtml(badgeTitle)}">${escapeLocalTtsHtml(badgeText)}</span>
+        <button type="button" class="acpp-mini-btn is-danger" data-refdir-action="remove" title="移除此目录"><i class="fa-solid fa-trash"></i></button>
+      </div>`;
+  }).join("");
+}
+
+function renderAudioCppLangFilterBar(container, settings) {
+  const bar = container?.querySelector("[data-acpp-lang-filter-bar]");
+  if (!bar) return;
+  const voices = Array.isArray(settings?.voices) ? settings.voices : [];
+  const counts = { all: voices.length, ja: 0, zh: 0, en: 0, multi: 0, unknown: 0, missing: 0 };
+  for (const v of voices) {
+    const lang = String(v?.lang || "").trim().toLowerCase();
+    if (!lang) counts.unknown += 1;
+    else if (counts[lang] !== undefined) counts[lang] += 1;
+    if (audioCppMissingVoiceIds.has(v.id)) counts.missing += 1;
+  }
+  const pruneBtn = container?.querySelector('[data-acpp-action="prune-missing-voices"]');
+  if (pruneBtn) {
+    pruneBtn.style.display = counts.missing > 0 ? "" : "none";
+    pruneBtn.innerHTML = `<i class="fa-solid fa-broom"></i> 清理失效音色 (${counts.missing})`;
+  }
+  if (counts.missing === 0 && audioCppVoiceLangFilter === "missing") {
+    audioCppVoiceLangFilter = "all";
+  }
+  const pills = [
+    { key: "all", label: "全部", count: counts.all, warn: false, danger: false },
+    { key: "ja", label: "日文 ja", count: counts.ja, warn: false, danger: false },
+    { key: "zh", label: "中文 zh", count: counts.zh, warn: false, danger: false },
+    { key: "en", label: "英文 en", count: counts.en, warn: false, danger: false },
+    { key: "multi", label: "多语种", count: counts.multi, warn: false, danger: false },
+    { key: "unknown", label: "未知·已拦截", count: counts.unknown, warn: counts.unknown > 0, danger: false }
+  ];
+  if (counts.missing > 0) {
+    pills.push({ key: "missing", label: "远端缺失", count: counts.missing, warn: false, danger: true });
+  }
+  bar.innerHTML = pills.map((p) => {
+    const active = audioCppVoiceLangFilter === p.key;
+    return `<button type="button" class="acpp-lang-pill${active ? " is-active" : ""}${p.warn ? " is-warn" : ""}${p.danger ? " is-danger" : ""}" data-acpp-lang-filter="${p.key}">${escapeLocalTtsHtml(p.label)} (${p.count})</button>`;
+  }).join("");
+}
+
+function populateDerivedBasePresetSelect(selectEl, rootSettings, kind = "auto_switch") {
+  if (!selectEl) return "";
+  const { compatible, other } = listCandidateBasePresets(rootSettings);
+  const selectedBase = resolveSelectedBasePresetName(rootSettings, kind);
+  selectEl.innerHTML = "";
+  const appendOptions = (parent, names) => {
+    for (const name of names) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      parent.appendChild(opt);
+    }
+  };
+  if (compatible.length === 0 && other.length === 0) {
+    const emptyOpt = document.createElement("option");
+    emptyOpt.value = "";
+    emptyOpt.textContent = "暂无可用预设";
+    emptyOpt.disabled = true;
+    selectEl.appendChild(emptyOpt);
+    selectEl.disabled = true;
+    return "";
+  }
+  selectEl.disabled = false;
+  if (compatible.length > 0) {
+    const grp = document.createElement("optgroup");
+    grp.label = "正文音效预设";
+    appendOptions(grp, compatible);
+    selectEl.appendChild(grp);
+  }
+  if (other.length > 0) {
+    const grp = document.createElement("optgroup");
+    grp.label = "其他预设（可能不含正文配音标记）";
+    appendOptions(grp, other);
+    selectEl.appendChild(grp);
+  }
+  if (selectedBase) {
+    selectEl.value = selectedBase;
+  }
+  return selectEl.value || selectedBase || "";
+}
+
+function setButtonLabelKeepIcon(btn, label) {
+  if (!btn) return;
+  const icon = btn.querySelector("i");
+  if (icon) {
+    btn.innerHTML = "";
+    btn.appendChild(icon);
+    btn.appendChild(document.createTextNode(` ${label}`));
+  } else {
+    btn.textContent = label;
+  }
+}
+
+function refreshAudioCppIrodoriPresetStatus(container) {
+  const root = extension_settingsLocalTts[extensionName] || {};
+  const profiles = root.test_context_profiles || {};
+  const selectEl = container?.querySelector("[data-acpp-irodori-base-select]");
+  const baseName = selectEl
+    ? populateDerivedBasePresetSelect(selectEl, root, "irodori_v5")
+    : resolveSelectedBasePresetName(root, "irodori_v5");
+  const targetName = baseName ? getDerivedPresetName(baseName, "irodori_v5") : "";
+  const hasDerived = Boolean(targetName && profiles[targetName]);
+  const hasBase = Boolean(baseName && profiles[baseName]);
+  const current = root.llm_request_type_configs?.main_sfx?.context_profile || "";
+  const badge = container?.querySelector("[data-acpp-irodori-preset-status]");
+  if (badge) {
+    if (current === targetName && hasDerived) {
+      badge.textContent = "已启用";
+      badge.classList.add("is-accent");
+      badge.classList.remove("is-warn");
+    } else if (hasDerived) {
+      badge.textContent = "已生成（未切换）";
+      badge.classList.remove("is-accent");
+      badge.classList.add("is-warn");
+    } else {
+      badge.textContent = "未生成";
+      badge.classList.remove("is-accent", "is-warn");
+    }
+  }
+  const genBtn = container?.querySelector('[data-acpp-action="gen-irodori-preset"]');
+  const useBtn = container?.querySelector('[data-acpp-action="use-irodori-preset"]');
+  const restoreBtn = container?.querySelector('[data-acpp-action="restore-irodori-base-preset"]');
+  const exportBtn = container?.querySelector('[data-acpp-action="export-irodori-preset"]');
+  if (genBtn) {
+    genBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(genBtn, targetName ? `生成/同步「${targetName}」` : "生成/同步 Irodori v5 专用");
+  }
+  if (useBtn) {
+    useBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(useBtn, targetName ? `切换为「${targetName}」` : "一键切换为该预设");
+  }
+  if (restoreBtn) {
+    restoreBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(restoreBtn, baseName ? `切回源预设「${baseName}」` : "切回源预设");
+  }
+  if (exportBtn) {
+    exportBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(exportBtn, targetName ? `导出「${targetName}」JSON` : "导出预设 JSON");
+  }
+}
+
+function renderLocalTtsVoices(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const def = getLocalTtsProviderDef(providerId);
+  const settings = getLocalTtsSettings(providerId);
+  const listEl = container.querySelector("[data-lt-voices]");
+  const showRefText = Boolean(def.supportsRefText);
+  const refTextHeader = container.querySelector("[data-lt-reftext-col]");
+  if (refTextHeader) refTextHeader.style.display = showRefText ? "" : "none";
+  if (listEl) {
+    if (def.supportsPerVoiceModel) {
+      const models = getAudioCppMergedModels(settings);
+      const allowPerVoice = settings.allowPerVoiceModel === true;
+      renderAudioCppLangFilterBar(container, settings);
+      const q = String(audioCppVoiceFilter || "").trim().toLowerCase();
+      const entries = settings.voices
+        .map((voice, index) => ({ voice, index }))
+        .filter(({ voice }) => {
+          const vLang = String(voice.lang || "").trim().toLowerCase();
+          if (audioCppVoiceLangFilter === "missing" && !audioCppMissingVoiceIds.has(voice.id)) return false;
+          if (audioCppVoiceLangFilter === "unknown" && vLang) return false;
+          if (audioCppVoiceLangFilter !== "all" && audioCppVoiceLangFilter !== "unknown" && audioCppVoiceLangFilter !== "missing" && vLang !== audioCppVoiceLangFilter) return false;
+          if (!q) return true;
+          return String(voice.name || "").toLowerCase().includes(q)
+            || String(voice.refAudio || "").toLowerCase().includes(q)
+            || String(voice.model || "").toLowerCase().includes(q)
+            || vLang.includes(q);
+        });
+      const placeholderPath = "D:\\audio-service\\refs\\xxx.wav（Irodori 可留空）";
+      listEl.innerHTML = entries.length ? entries.map(({ voice, index }) => {
+        const isCurrent = voice.name === settings.currentVoice;
+        const isExpanded = audioCppExpandedVoiceIds.has(voice.id);
+        const isMissingRef = audioCppMissingVoiceIds.has(voice.id);
+        const refBase = String(voice.refAudio || "").split(/[\\/]/).pop() || "";
+        const vLang = String(voice.lang || "").trim().toLowerCase();
+        const isUnknownLang = !vLang;
+        const effModel = resolveAudioCppEffectiveModel(settings, voice, { isNarration: false });
+        const isCompatible = isAudioCppVoiceCompatibleWithModel(voice, effModel, settings.discoveredModels);
+        const langLabel = AUDIOCPP_VOICE_LANG_LABELS[vLang] || vLang;
+        const langBadgeClass = isUnknownLang ? "is-warn" : "is-lang";
+        const modelLabel = allowPerVoice && voice.model ? voice.model : "沿用默认模型";
+        const modelOpts = allowPerVoice
+          ? `<option value="">沿用默认模型</option>` + models.map((m) => `<option value="${escapeLocalTtsHtml(m.id)}"${m.id === (voice.model || "") ? " selected" : ""}>${escapeLocalTtsHtml(m.id)}（${escapeLocalTtsHtml(m.family)}）</option>`).join("")
+          : `<option value="">未开启单音色覆盖（沿用默认模型）</option>`;
+        const langOpts = AUDIOCPP_VOICE_LANG_OPTIONS.map((opt) => `<option value="${escapeLocalTtsHtml(opt.code)}"${opt.code === vLang ? " selected" : ""}>${escapeLocalTtsHtml(opt.label)}</option>`).join("");
+        return `
+      <div class="lt-voice-row acpp-voice-card${isCurrent ? " is-current" : ""}${isUnknownLang ? " is-unknown-lang" : ""}${isMissingRef ? " is-missing-ref" : ""}${isExpanded ? " is-expanded" : ""}" data-voice-index="${index}" data-voice-id="${escapeLocalTtsHtml(voice.id)}" data-original-name="${escapeLocalTtsHtml(voice.name)}">
+        <div class="acpp-voice-summary" data-voice-action="toggle">
+          <div class="acpp-voice-meta">
+            <span class="acpp-voice-name">${escapeLocalTtsHtml(voice.name)}</span>
+            <span class="acpp-badge ${langBadgeClass}" title="${isUnknownLang ? "未指定语种，已在所有模型下严格拦截，请展开卡片手动指定" : `音色语种：${langLabel}`}">${escapeLocalTtsHtml(langLabel)}</span>
+            ${isMissingRef ? `<span class="acpp-badge is-muted" title="上次扫描未在远端目录找到该文件，可能已删除">远端文件缺失</span>` : ""}
+            ${!isUnknownLang && !isCompatible ? `<span class="acpp-badge is-muted" title="${escapeLocalTtsHtml(describeAudioCppVoiceCompatibilityError(voice, effModel, settings.discoveredModels))}">当前模型不兼容</span>` : ""}
+            ${allowPerVoice && voice.model ? `<span class="acpp-badge is-accent">${escapeLocalTtsHtml(modelLabel)}</span>` : ""}
+            <span class="acpp-badge" title="${escapeLocalTtsHtml(voice.refAudio || "无参考音频")}">${escapeLocalTtsHtml(refBase || "无参考")}</span>
+            ${isCurrent ? `<span class="acpp-badge is-accent">当前</span>` : ""}
+          </div>
+          <div class="acpp-voice-actions">
+            ${!isCurrent && isCompatible ? `<button type="button" class="acpp-mini-btn" data-voice-action="set-current" title="设为当前人物音色">设为当前</button>` : ""}
+            <button type="button" class="acpp-mini-btn" data-voice-action="goto-test" title="在测试工具中试听此音色"><i class="fa-solid fa-flask"></i> 测试</button>
+            <button type="button" class="acpp-mini-btn" data-voice-action="toggle" title="展开/收起编辑"><i class="fa-solid fa-chevron-${isExpanded ? "up" : "down"}"></i></button>
+            <button type="button" class="acpp-mini-btn is-danger" data-voice-action="remove" title="删除该音色"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+        <div class="acpp-voice-drawer">
+          <div class="acpp-grid-3">
+            <div class="st-is-field-col">
+              <label>音色名称</label>
+              <input type="text" class="st-is-text-input" data-voice-field="name" value="${escapeLocalTtsHtml(voice.name)}" placeholder="音色名称（角色匹配时使用）" />
+            </div>
+            <div class="st-is-field-col">
+              <label>语种（必填，未知将被严格拦截）</label>
+              <select class="st-is-select" data-voice-field="lang">${langOpts}</select>
+            </div>
+            <div class="st-is-field-col">
+              <label>单音色覆盖模型${allowPerVoice ? "（可选）" : "（未开启）"}</label>
+              <select class="st-is-select" data-voice-field="model"${allowPerVoice ? "" : " disabled"}>${modelOpts}</select>
+            </div>
+          </div>
+          <div class="acpp-grid-2" style="margin-top:10px;">
+            <div class="st-is-field-col acpp-span-2">
+              <label>远端参考音频路径（voice_ref，Irodori 可留空走无参考模式）</label>
+              <input type="text" class="st-is-text-input acpp-mono" data-voice-field="refAudio" value="${escapeLocalTtsHtml(voice.refAudio)}" placeholder="${placeholderPath}" />
+            </div>
+            <div class="st-is-field-col acpp-span-2">
+              <label>参考文本（reference_text，CosyVoice 零样本推荐逐字一致）</label>
+              <input type="text" class="st-is-text-input" data-voice-field="refText" value="${escapeLocalTtsHtml(voice.refText)}" placeholder="与参考音频逐字一致的文本" />
+            </div>
+            <div class="st-is-field-col">
+              <label>instruct（无参考 Irodori 音色描述 / CosyVoice 指令）</label>
+              <input type="text" class="st-is-text-input" data-voice-field="instruct" value="${escapeLocalTtsHtml(voice.instruct || "")}" placeholder="Irodori 有参考音频时不会发送 instruct" />
+            </div>
+            <div class="st-is-field-col">
+              <label>style_instruct（仅 Irodori v5 风格/情绪，可叠加参考音频）</label>
+              <input type="text" class="st-is-text-input" data-voice-field="styleInstruct" value="${escapeLocalTtsHtml(voice.styleInstruct || "")}" placeholder="例如：やさしく、落ち着いた口調で。" />
+            </div>
+          </div>
+        </div>
+      </div>`;
+      }).join("") : `<p class="acpp-muted" style="margin:6px 0;">${q || audioCppVoiceLangFilter !== "all" ? `当前筛选条件下没有音色。` : "尚未添加音色。可上方一键扫描远端 refs 目录，或点击「添加音色」。"}</p>`;
+    } else {
+      const gridCols = showRefText ? "minmax(120px, 1.1fr) minmax(220px, 2.2fr) minmax(200px, 2fr) auto" : "minmax(140px, 1.4fr) minmax(280px, 3fr) auto";
+      const placeholderPath = "D:\\audio-service\\refs\\xxx.wav（TTS 服务器绝对路径）";
+      listEl.innerHTML = settings.voices.length ? settings.voices.map((voice, index) => `
+      <div class="lt-voice-row" data-voice-index="${index}" data-original-name="${escapeLocalTtsHtml(voice.name)}" style="display:grid; grid-template-columns:${gridCols}; gap:8px; align-items:center; margin-bottom:8px;">
+        <input type="text" class="st-is-text-input" data-voice-field="name" value="${escapeLocalTtsHtml(voice.name)}" placeholder="音色名称" title="音色名称（角色匹配时使用）" />
+        <input type="text" class="st-is-text-input" data-voice-field="refAudio" value="${escapeLocalTtsHtml(voice.refAudio)}" placeholder="${placeholderPath}" title="TTS 服务器上的参考音频绝对路径" style="font-family:monospace;" />
+        ${showRefText ? `<input type="text" class="st-is-text-input" data-voice-field="refText" value="${escapeLocalTtsHtml(voice.refText)}" placeholder="与参考音频逐字一致的参考文本" title="ref_text：须与参考音频内容逐字一致" />` : ""}
+        <button type="button" class="st-is-btn" data-voice-action="remove" title="删除该音色"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    `).join("") : `<p style="opacity:.72; font-size:12.5px; margin:4px 0;">尚未添加音色。请点击下方“添加音色”，并填写 TTS 服务器上的参考音频绝对路径。</p>`;
+    }
+  }
+  const status = container.querySelector("[data-lt-voice-status]");
+  if (status) status.textContent = `共 ${settings.voices.length} 个音色`;
+  renderLocalTtsVoiceSelects(providerId);
+  if (def.supportsPerVoiceModel) syncAudioCppTestUI(container, providerId);
+}
+
+function parseLocalTtsUiNumber(input, raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  const min = input.getAttribute("min") !== null ? Number(input.getAttribute("min")) : -Infinity;
+  const max = input.getAttribute("max") !== null ? Number(input.getAttribute("max")) : Infinity;
+  const step = Number(input.getAttribute("step"));
+  let value = Math.min(max, Math.max(min, n));
+  if (Number.isFinite(step) && step > 0 && Number.isInteger(step)) value = Math.round(value);
+  return value;
+}
+
+function renderLocalTtsEmotionModeUI(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const modeSelect = container.querySelector('select[data-lt-field="emotionMode"]');
+  if (!modeSelect) return;
+  const mode = ["speaker_ref", "vector", "text", "audio_ref"].includes(modeSelect.value) ? modeSelect.value : "text";
+  container.querySelectorAll("[data-lt-emotion-block]").forEach((el) => {
+    el.style.display = el.dataset.ltEmotionBlock === mode ? "" : "none";
+  });
+  const alphaBlock = container.querySelector("[data-lt-alpha-block]");
+  if (alphaBlock) alphaBlock.style.display = (mode === "text" || mode === "audio_ref") ? "" : "none";
+  const randomBlock = container.querySelector("[data-lt-random-block]");
+  if (randomBlock) randomBlock.style.display = (mode === "vector" || mode === "text") ? "" : "none";
+  const testEmoBlock = container.querySelector("[data-lt-test-emo-block]");
+  if (testEmoBlock) testEmoBlock.style.display = mode === "text" ? "" : "none";
+}
+
+function renderLocalTtsEmotionVectorInputs(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container || !container.querySelector("[data-lt-vec-index]")) return;
+  const settings = getLocalTtsSettings(providerId);
+  const vec = Array.isArray(settings.emoVec) ? settings.emoVec : [];
+  for (let i = 0; i < 8; i += 1) {
+    const value = clampLocalTtsNumber(vec[i], 0, 1, 0);
+    const slider = container.querySelector(`[data-lt-vec-index="${i}"]`);
+    const number = container.querySelector(`[data-lt-vec-number="${i}"]`);
+    if (slider) slider.value = value;
+    if (number) number.value = value;
+  }
+}
+
+function bindLocalTtsEmotionVectorEvents(container, providerId) {
+  const sliders = container.querySelectorAll("[data-lt-vec-index]");
+  const numbers = container.querySelectorAll("[data-lt-vec-number]");
+  if (!sliders.length && !numbers.length) return;
+  const apply = (index, raw) => {
+    if (!Number.isInteger(index) || index < 0 || index > 7) return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    const value = Math.min(1, Math.max(0, parsed));
+    const settings = getLocalTtsSettings(providerId);
+    if (!Array.isArray(settings.emoVec) || settings.emoVec.length !== 8) settings.emoVec = [0, 0, 0, 0, 0, 0, 0, 0];
+    settings.emoVec[index] = value;
+    const slider = container.querySelector(`[data-lt-vec-index="${index}"]`);
+    const number = container.querySelector(`[data-lt-vec-number="${index}"]`);
+    if (slider) slider.value = value;
+    if (number) number.value = value;
+    saveLocalTtsUiSettings();
+  };
+  sliders.forEach((el) => {
+    const index = Number(el.dataset.ltVecIndex);
+    el.addEventListener("input", () => apply(index, el.value));
+    el.addEventListener("change", () => apply(index, el.value));
+  });
+  numbers.forEach((el) => {
+    const index = Number(el.dataset.ltVecNumber);
+    el.addEventListener("input", () => apply(index, el.value));
+    el.addEventListener("change", () => apply(index, el.value));
+  });
+  const modeSelect = container.querySelector('select[data-lt-field="emotionMode"]');
+  if (modeSelect) {
+    modeSelect.addEventListener("change", () => renderLocalTtsEmotionModeUI(providerId));
+  }
+}
+
+function bindLocalTtsFieldEvents(container, providerId) {
+  container.querySelectorAll("[data-lt-field]").forEach((el) => {
+    const field = el.dataset.ltField;
+    const apply = () => {
+      const settings = getLocalTtsSettings(providerId);
+      if (el.type === "checkbox") {
+        settings[field] = el.checked;
+      } else if (el.type === "number" || el.type === "range") {
+        const value = parseLocalTtsUiNumber(el, el.value);
+        if (value === null) return;
+        settings[field] = value;
+        const mirror = container.querySelector(`[data-lt-field-number="${field}"]`);
+        if (mirror && mirror !== el) mirror.value = value;
+        const slider = container.querySelector(`input[type="range"][data-lt-field="${field}"]`);
+        if (slider && slider !== el) slider.value = value;
+      } else {
+        settings[field] = el.value;
+      }
+      saveLocalTtsUiSettings();
+    };
+    el.addEventListener("input", apply);
+    el.addEventListener("change", apply);
+  });
+  container.querySelectorAll("[data-lt-field-number]").forEach((el) => {
+    const field = el.dataset.ltFieldNumber;
+    const apply = () => {
+      const value = parseLocalTtsUiNumber(el, el.value);
+      if (value === null) return;
+      const settings = getLocalTtsSettings(providerId);
+      settings[field] = value;
+      const slider = container.querySelector(`input[type="range"][data-lt-field="${field}"]`);
+      if (slider) slider.value = value;
+      saveLocalTtsUiSettings();
+    };
+    el.addEventListener("input", apply);
+    el.addEventListener("change", apply);
+  });
+}
+
+function bindLocalTtsVoiceEvents(container, providerId) {
+  const voicesRoot = container.querySelector("[data-lt-voices]");
+  if (voicesRoot) {
+    voicesRoot.addEventListener("input", (event) => {
+      const fieldEl = event.target.closest?.("[data-voice-field]");
+      if (!fieldEl) return;
+      const field = fieldEl.dataset.voiceField;
+      if (field === "name") return;
+      const row = fieldEl.closest("[data-voice-index]");
+      const index = Number(row?.dataset?.voiceIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      if (!settings.voices[index]) return;
+      settings.voices[index][field] = fieldEl.value;
+      saveLocalTtsUiSettings();
+    });
+    voicesRoot.addEventListener("change", (event) => {
+      const fieldEl = event.target.closest?.("[data-voice-field]");
+      if (!fieldEl) return;
+      const field = fieldEl.dataset.voiceField;
+      const row = fieldEl.closest("[data-voice-index]");
+      const index = Number(row?.dataset?.voiceIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      const voice = settings.voices[index];
+      if (!voice) return;
+      if (field === "name") {
+        const oldName = row.dataset.originalName || voice.name;
+        const newName = String(fieldEl.value || "").trim();
+        const duplicate = settings.voices.some((v, i) => i !== index && v.name.toLowerCase() === newName.toLowerCase());
+        if (!newName || duplicate) {
+          toastr.warning(duplicate ? `音色名称「${newName}」已存在` : "音色名称不能为空");
+          fieldEl.value = oldName;
+          return;
+        }
+        if (newName !== oldName) {
+          voice.name = newName;
+          if (settings.currentVoice === oldName) settings.currentVoice = newName;
+          if (settings.narrationVoice === oldName) settings.narrationVoice = newName;
+          row.dataset.originalName = newName;
+          saveLocalTtsUiSettings();
+          renderLocalTtsVoiceSelects(providerId);
+        }
+        return;
+      }
+      if (field === "refAudio" || field === "refText" || field === "model" || field === "instruct" || field === "styleInstruct" || field === "lang") {
+        voice[field] = String(fieldEl.value || "");
+        let refMissingCleared = false;
+        if (field === "refAudio" && audioCppMissingVoiceIds.delete(voice.id)) {
+          refMissingCleared = true;
+        }
+        saveLocalTtsUiSettings();
+        if (field === "lang" || field === "model" || refMissingCleared) {
+          renderLocalTtsVoices(providerId);
+        }
+      }
+    });
+    voicesRoot.addEventListener("click", (event) => {
+      const actionBtn = event.target.closest?.("[data-voice-action]");
+      if (!actionBtn) return;
+      const action = actionBtn.dataset.voiceAction;
+      const row = actionBtn.closest("[data-voice-index]");
+      const index = Number(row?.dataset?.voiceIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      const voice = settings.voices[index];
+      if (!voice) return;
+      if (action === "toggle") {
+        if (event.target.closest?.("input,select,textarea")) return;
+        if (audioCppExpandedVoiceIds.has(voice.id)) audioCppExpandedVoiceIds.delete(voice.id);
+        else audioCppExpandedVoiceIds.add(voice.id);
+        renderLocalTtsVoices(providerId);
+        return;
+      }
+      if (action === "set-current") {
+        event.stopPropagation();
+        settings.currentVoice = voice.name;
+        saveLocalTtsUiSettings();
+        renderLocalTtsVoices(providerId);
+        toastr.success(`已设为当前人物音色：「${voice.name}」`);
+        return;
+      }
+      if (action === "goto-test") {
+        event.stopPropagation();
+        const testSection = container.querySelector('[data-section-id="audiocpp_test"]');
+        if (testSection) {
+          testSection.classList.remove("is-collapsed");
+          testSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        const testVoiceSel = container.querySelector("[data-acpp-test-voice]");
+        if (testVoiceSel) testVoiceSel.value = voice.name;
+        const testModelSel = container.querySelector("[data-acpp-test-model]");
+        if (testModelSel) testModelSel.value = (settings.allowPerVoiceModel === true && voice.model) ? voice.model : "";
+        syncAudioCppTestUI(container, providerId);
+        return;
+      }
+      if (action === "remove") {
+        event.stopPropagation();
+        settings.voices.splice(index, 1);
+        audioCppExpandedVoiceIds.delete(voice.id);
+        audioCppMissingVoiceIds.delete(voice.id);
+        if (settings.currentVoice === voice.name) settings.currentVoice = settings.voices[0]?.name || "";
+        if (settings.narrationVoice === voice.name) settings.narrationVoice = "";
+        saveLocalTtsUiSettings();
+        renderLocalTtsVoices(providerId);
+        renderLocalTtsVoiceSelects(providerId);
+        toastr.info(`已删除音色「${voice.name}」`);
+      }
+    });
+  }
+  const addBtn = container.querySelector('[data-lt-action="add-voice"]');
+  if (addBtn) {
+    addBtn.addEventListener("click", () => {
+      const settings = getLocalTtsSettings(providerId);
+      let n = settings.voices.length + 1;
+      let name = `音色 ${n}`;
+      while (settings.voices.some((v) => v.name.toLowerCase() === name.toLowerCase())) {
+        n += 1;
+        name = `音色 ${n}`;
+      }
+      const def = getLocalTtsProviderDef(providerId);
+      const newVoice = { id: `voice_${Date.now()}_${n}`, name, refAudio: "", refText: "" };
+      if (def?.supportsPerVoiceModel) {
+        newVoice.model = "";
+        newVoice.instruct = "";
+        newVoice.styleInstruct = "";
+        newVoice.lang = "";
+        audioCppExpandedVoiceIds.add(newVoice.id);
+      }
+      settings.voices.push(newVoice);
+      if (!settings.currentVoice) settings.currentVoice = name;
+      saveLocalTtsUiSettings();
+      renderLocalTtsVoices(providerId);
+      renderLocalTtsVoiceSelects(providerId);
+    });
+  }
+  const currentSelect = container.querySelector("[data-lt-current-voice]");
+  if (currentSelect) {
+    currentSelect.addEventListener("change", () => {
+      const settings = getLocalTtsSettings(providerId);
+      settings.currentVoice = String(currentSelect.value || "");
+      saveLocalTtsUiSettings();
+    });
+  }
+  const narrationSelect = container.querySelector("[data-lt-narration-voice]");
+  if (narrationSelect) {
+    narrationSelect.addEventListener("change", () => {
+      const settings = getLocalTtsSettings(providerId);
+      settings.narrationVoice = String(narrationSelect.value || "");
+      saveLocalTtsUiSettings();
+    });
+  }
+}
+
+function bindLocalTtsMatchingEvents(container, providerId) {
+  const def = getLocalTtsProviderDef(providerId);
+  const select = container.querySelector("[data-lt-match-select]");
+  const editor = container.querySelector("[data-lt-match-editor]");
+  if (select) {
+    select.addEventListener("change", () => {
+      const root = ensureLocalTtsMatchingProfiles(providerId);
+      const name = String(select.value || "");
+      if (!name) return;
+      root[def.currentMatchingProfileKey] = name;
+      if (editor) editor.value = root[def.matchingProfilesKey][name] || "";
+      saveLocalTtsUiSettings();
+    });
+  }
+  if (editor) {
+    editor.addEventListener("input", () => {
+      const root = ensureLocalTtsMatchingProfiles(providerId);
+      const current = root[def.currentMatchingProfileKey];
+      root[def.matchingProfilesKey][current] = String(editor.value || "");
+      saveLocalTtsUiSettings();
+    });
+  }
+  container.querySelectorAll("[data-lt-match-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.ltMatchAction;
+      const root = ensureLocalTtsMatchingProfiles(providerId);
+      const profiles = root[def.matchingProfilesKey];
+      const current = root[def.currentMatchingProfileKey];
+      if (action === "new") {
+        const name = prompt("请输入新的匹配预设名称：");
+        const clean = String(name || "").trim();
+        if (!clean) return;
+        if (profiles[clean] === undefined) profiles[clean] = "";
+        root[def.currentMatchingProfileKey] = clean;
+        saveLocalTtsUiSettings();
+        renderLocalTtsMatchingUI(providerId);
+        toastr.success(`已新建匹配预设「${clean}」`);
+        return;
+      }
+      if (action === "save") {
+        profiles[current] = String(editor?.value || "");
+        saveLocalTtsUiSettings();
+        toastr.success(`匹配预设「${current}」已保存`);
+        return;
+      }
+      if (action === "delete") {
+        if (current === "默认") {
+          toastr.warning("无法删除默认匹配预设");
+          return;
+        }
+        if (!confirm(`确定删除匹配预设「${current}」吗？`)) return;
+        delete profiles[current];
+        const names = Object.keys(profiles);
+        if (!names.length) profiles["默认"] = "";
+        root[def.currentMatchingProfileKey] = names.length ? names[0] : "默认";
+        saveLocalTtsUiSettings();
+        renderLocalTtsMatchingUI(providerId);
+        toastr.success(`已删除匹配预设「${current}」`);
+        return;
+      }
+      if (action === "export") {
+        localTtsUiDownloadJson(`${providerId}_char_match_${current}.json`, { [current]: profiles[current] || "" });
+        return;
+      }
+      if (action === "export-all") {
+        localTtsUiDownloadJson(`${providerId}_char_match_all.json`, profiles);
+        return;
+      }
+      if (action === "import") {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json";
+        input.onchange = () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || "{}"));
+              let imported = 0;
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                for (const [name, value] of Object.entries(parsed)) {
+                  const clean = String(name || "").trim();
+                  if (!clean || typeof value !== "string") continue;
+                  profiles[clean] = value;
+                  imported += 1;
+                }
+              }
+              if (!imported) throw new Error("文件中没有可导入的匹配预设");
+              saveLocalTtsUiSettings();
+              renderLocalTtsMatchingUI(providerId);
+              toastr.success(`已导入 ${imported} 个匹配预设`);
+            } catch (error) {
+              toastr.error(`导入失败：${error?.message || error}`);
+            }
+          };
+          reader.readAsText(file);
+        };
+        input.click();
+      }
+    });
+  });
+}
+
+async function localTtsUiRefreshHealthStatus(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const status = container.querySelector("[data-lt-ping-status]");
+  const settings = getLocalTtsSettings(providerId);
+  if (status) {
+    status.textContent = "检测中...";
+    status.style.color = "";
+  }
+  try {
+    const data = await localTtsHealthCheck(providerId, settings);
+    if (data?.healthy) {
+      const def = getLocalTtsProviderDef(providerId);
+      let text;
+      const dot = container.querySelector("[data-acpp-status-dot]");
+      if (dot) {
+        dot.classList.remove("is-err");
+        dot.classList.add("is-ok");
+      }
+      if (def?.protocol === "audiocpp") {
+        if (Array.isArray(data.modelsList) && data.modelsList.length > 0) {
+          settings.discoveredModels = data.modelsList;
+          const liveIds = new Set(data.modelsList.map((m) => String(m?.id || "").trim().toLowerCase()));
+          const healMissingModel = (oldId) => {
+            const raw = String(oldId || "").trim();
+            if (!raw || liveIds.has(raw.toLowerCase())) return raw;
+            const oldFamily = inferAudioCppModelFamily(raw, []);
+            const replacement = data.modelsList.find((m) => String(m?.family || "").trim().toLowerCase() === oldFamily);
+            if (replacement?.id) {
+              try {
+                if (typeof toastr !== "undefined" && toastr?.info) {
+                  toastr.info(`audio.cpp 模型「${raw}」已不在服务端，已自动切换为同系列「${replacement.id}」`);
+                }
+              } catch (_) {}
+              return replacement.id;
+            }
+            return raw;
+          };
+          settings.model = healMissingModel(settings.model);
+          if (settings.narrationModel) {
+            settings.narrationModel = healMissingModel(settings.narrationModel);
+          }
+          saveLocalTtsUiSettings();
+          renderAudioCppModelSelects(providerId);
+          renderLocalTtsVoices(providerId);
+        }
+        const loadedList = Array.isArray(data.loadedModels) ? data.loadedModels : [];
+        const loadedText = loadedList.length ? `已加载：${loadedList.join(", ")}` : "暂无常驻模型（首次调用将懒加载）";
+        const verText = data.version ? ` v${data.version}` : "";
+        const backendText = data.backend ? ` · ${data.backend}` : "";
+        const modelCount = data.modelsList?.length ?? data.models ?? "?";
+        text = `已连接 · audio.cpp${verText}${backendText} · ${modelCount} 个模型 · ${loadedText}`;
+        if (data.narrationHealth) {
+          if (data.narrationHealth.healthy) {
+            const nLoaded = Array.isArray(data.narrationHealth.loadedModels) && data.narrationHealth.loadedModels.length
+              ? `已加载：${data.narrationHealth.loadedModels.join(", ")}`
+              : "未加载";
+            text += ` ｜ 旁白服务 ${data.narrationHealth.apiUrl}：正常（${nLoaded}）`;
+          } else {
+            text += ` ｜ 旁白服务 ${data.narrationHealth.apiUrl}：连接失败（${data.narrationHealth.error || "异常"}）`;
+          }
+        }
+      } else {
+        const loadedText = data.loaded === true ? "模型已加载" : "模型未加载（首次调用将懒加载）";
+        const vram = data.vram_allocated_gb != null ? ` · VRAM ${data.vram_allocated_gb} GB` : "";
+        text = `服务正常 · ${data.model || def.label} · ${loadedText}${vram}`;
+      }
+      if (status) {
+        status.textContent = text;
+        status.style.color = def?.protocol === "audiocpp" ? "" : "#22c55e";
+      }
+      return true;
+    }
+    const dot = container.querySelector("[data-acpp-status-dot]");
+    if (dot) {
+      dot.classList.remove("is-ok");
+      dot.classList.add("is-err");
+    }
+    if (status) {
+      status.textContent = "服务响应异常";
+      status.style.color = "#ef4444";
+    }
+    return false;
+  } catch (error) {
+    const dot = container.querySelector("[data-acpp-status-dot]");
+    if (dot) {
+      dot.classList.remove("is-ok");
+      dot.classList.add("is-err");
+    }
+    if (status) {
+      status.textContent = `连接失败：${error?.message || error}`;
+      status.style.color = "#ef4444";
+    }
+    return false;
+  }
+}
+
+function collectAudioCppTestConfig(container, settings) {
+  const testModelSel = container?.querySelector("[data-acpp-test-model]");
+  const testVoiceSel = container?.querySelector("[data-acpp-test-voice]");
+  const selectedModel = String(testModelSel?.value || "").trim();
+  const selectedVoiceVal = String(testVoiceSel?.value || "").trim();
+  const isNoRef = selectedVoiceVal === AUDIOCPP_NOREF_VOICE_ID || (!selectedVoiceVal && settings.currentVoice === AUDIOCPP_NOREF_VOICE_ID);
+  let voice = null;
+  if (isNoRef) {
+    voice = createAudioCppNoRefVoice();
+  } else if (selectedVoiceVal) {
+    voice = findLocalTtsVoiceInSettings("audiocpp", settings, selectedVoiceVal) || resolveLocalTtsVoiceInSettings("audiocpp", settings, settings.currentVoice, false);
+  } else {
+    voice = resolveLocalTtsVoiceInSettings("audiocpp", settings, settings.currentVoice, false);
+  }
+  const effectiveModel = resolveAudioCppEffectiveModel(settings, voice, { isNarration: false, overrideModel: selectedModel });
+  const effectiveFamily = inferAudioCppModelFamily(effectiveModel, getAudioCppMergedModels(settings));
+  const readTestField = (name) => {
+    const el = container?.querySelector(`[data-acpp-test-field="${name}"]`);
+    if (!el) return undefined;
+    if (el.type === "checkbox") return el.checked;
+    return String(el.value ?? "").trim();
+  };
+  const overrides = {};
+  if (selectedModel) overrides.model = selectedModel;
+  const commonLang = readTestField("language");
+  if (commonLang && commonLang !== "") overrides.language = commonLang;
+  const commonSeed = readTestField("seed");
+  if (commonSeed) overrides.seed = commonSeed;
+  const testEmoText = String(settings.testEmoText || "").trim();
+
+  if (effectiveFamily === "index_tts2") {
+    const emoMode = readTestField("emotionMode");
+    if (emoMode) overrides.emotionMode = emoMode;
+    if (testEmoText) overrides.emoText = testEmoText;
+  } else if (effectiveFamily === "cosyvoice3") {
+    const cvTpl = readTestField("cosyvoiceTemplate");
+    if (cvTpl) overrides.cosyvoiceTemplate = cvTpl;
+    const cvChunk = readTestField("cosyvoiceTextChunkSize");
+    if (cvChunk) overrides.cosyvoiceTextChunkSize = cvChunk;
+    const cvInst = readTestField("cosyvoiceInstruct");
+    if (cvInst) overrides.instruct = cvInst;
+    else if (testEmoText) overrides.emoText = testEmoText;
+  } else if (effectiveFamily === "irodori_tts_v5") {
+    const srcMode = readTestField("irodoriSourceMode");
+    if (isNoRef && (!srcMode || srcMode === "auto")) overrides.irodoriSourceMode = "no_ref";
+    else if (srcMode && srcMode !== "auto") overrides.irodoriSourceMode = srcMode;
+    const voiceCap = readTestField("instruct");
+    if (voiceCap) overrides.instruct = voiceCap;
+    const styleCap = readTestField("styleInstruct");
+    if (styleCap) overrides.styleInstruct = styleCap;
+    else if (testEmoText) overrides.styleInstruct = testEmoText;
+    const contAudio = readTestField("continuationAudio");
+    const contText = readTestField("continuationText");
+    if (contAudio && contText) {
+      overrides.continuationAudio = contAudio;
+      overrides.continuationText = contText;
+    }
+    const styleCfg = readTestField("styleGuidanceScale");
+    if (styleCfg) overrides.styleGuidanceScale = styleCfg;
+    const tagCfg = readTestField("tagGuidanceScale");
+    if (tagCfg) overrides.tagGuidanceScale = tagCfg;
+    const steps = readTestField("irodoriSteps");
+    if (steps) overrides.irodoriSteps = steps;
+    const sched = readTestField("tScheduleMode");
+    if (sched) overrides.tScheduleMode = sched;
+    const sway = readTestField("swayCoeff");
+    if (sway) overrides.swayCoeff = sway;
+    const durSec = readTestField("durationSec");
+    if (durSec) overrides.durationSec = durSec;
+    const durScale = readTestField("durationScale");
+    if (durScale) overrides.durationScale = durScale;
+    const refDur = readTestField("referenceDurationSec");
+    if (refDur) overrides.referenceDurationSec = refDur;
+    const minDur = readTestField("minDurationSec");
+    if (minDur) overrides.minDurationSec = minDur;
+    const maxDur = readTestField("maxDurationSec");
+    if (maxDur) overrides.maxDurationSec = maxDur;
+    const chunkMode = readTestField("textChunkMode");
+    if (chunkMode) overrides.textChunkMode = chunkMode;
+    const chunkSize = readTestField("textChunkSize");
+    if (chunkSize) overrides.textChunkSize = chunkSize;
+    const spkEmb = readTestField("speakerEmbeddingFile");
+    if (spkEmb) overrides.speakerEmbeddingFile = spkEmb;
+    const gMode = readTestField("guidanceMode");
+    if (gMode) overrides.guidanceMode = gMode;
+    const gAll = readTestField("guidanceScale");
+    if (gAll) overrides.guidanceScale = gAll;
+    const gText = readTestField("textGuidanceScale");
+    if (gText) overrides.textGuidanceScale = gText;
+    const gSpk = readTestField("speakerGuidanceScale");
+    if (gSpk) overrides.speakerGuidanceScale = gSpk;
+    const gCap = readTestField("captionGuidanceScale");
+    if (gCap) overrides.captionGuidanceScale = gCap;
+    const gMinT = readTestField("guidanceMinT");
+    if (gMinT) overrides.guidanceMinT = gMinT;
+    const gMaxT = readTestField("guidanceMaxT");
+    if (gMaxT) overrides.guidanceMaxT = gMaxT;
+    const trimEl = container?.querySelector('[data-acpp-test-field="trimTail"]');
+    if (trimEl) overrides.trimTail = trimEl.checked;
+  } else if (effectiveFamily === "omnivoice") {
+    const oSrcMode = readTestField("omnivoiceSourceMode");
+    if (isNoRef && (!oSrcMode || oSrcMode === "auto")) overrides.omnivoiceSourceMode = "voice_design";
+    else if (oSrcMode && oSrcMode !== "auto") overrides.omnivoiceSourceMode = oSrcMode;
+    const oSteps = readTestField("omnivoiceSteps");
+    if (oSteps) overrides.omnivoiceSteps = oSteps;
+    const oGs = readTestField("omnivoiceGuidanceScale");
+    if (oGs) overrides.omnivoiceGuidanceScale = oGs;
+    const oShift = readTestField("omnivoiceShift");
+    if (oShift) overrides.omnivoiceShift = oShift;
+    const oLang = readTestField("omnivoiceLanguage");
+    if (oLang) overrides.language = oLang;
+    const oSeed = readTestField("omnivoiceSeed");
+    if (oSeed) overrides.seed = oSeed;
+    const oInst = readTestField("omnivoiceInstruct");
+    if (oInst) overrides.instruct = oInst;
+    else if (testEmoText) overrides.emoText = testEmoText;
+  } else if (effectiveFamily === "qwen3_tts") {
+    const qMode = readTestField("qwen3Mode");
+    if (qMode) overrides.qwen3Mode = qMode;
+    const qVoice = readTestField("qwen3VoiceId");
+    if (qVoice) overrides.voiceId = qVoice;
+    const qLang = readTestField("qwen3Language");
+    if (qLang) overrides.language = qLang;
+    const qTemp = readTestField("qwen3Temperature");
+    if (qTemp) overrides.qwen3Temperature = qTemp;
+    const qSeed = readTestField("qwen3Seed");
+    if (qSeed) overrides.seed = qSeed;
+    const qInst = readTestField("qwen3Instruct");
+    if (qInst) overrides.instruct = qInst;
+    else if (testEmoText) overrides.emoText = testEmoText;
+  }
+  return { voice, overrides, effectiveModel, effectiveFamily, isNoRef };
+}
+
+function updateAudioCppTestJsonPreview(container, providerId) {
+  const pre = container?.querySelector("[data-acpp-test-json-preview]");
+  if (!pre) return;
+  const settings = getLocalTtsSettings(providerId);
+  const text = String(settings.testText || "").trim() || "（请输入测试文本）";
+  try {
+    const cfg = collectAudioCppTestConfig(container, settings);
+    const body = buildLocalTtsRequestBody(providerId, { text, contextTexts: "", voice: cfg.voice, isNarration: false, settings, overrides: cfg.overrides });
+    pre.textContent = JSON.stringify(body, null, 2);
+  } catch (error) {
+    pre.textContent = `// 配置提示：${error?.message || error}`;
+  }
+}
+
+function syncAudioCppTestUI(container, providerId) {
+  if (!container || providerId !== "audiocpp") return;
+  const settings = getLocalTtsSettings(providerId);
+  const testModelSel = container.querySelector("[data-acpp-test-model]");
+  const selectedModel = String(testModelSel?.value || "").trim();
+  const baseTestModel = selectedModel || settings.model || "indextts25";
+  const voiceSel = container.querySelector("[data-acpp-test-voice]");
+  if (voiceSel) {
+    const prev = voiceSel.value;
+    const compatibleVoices = settings.voices.filter((v) => {
+      const effModel = resolveAudioCppEffectiveModel(settings, v, { isNarration: false, overrideModel: selectedModel });
+      return isAudioCppVoiceCompatibleWithModel(v, effModel, settings.discoveredModels);
+    });
+    const currentDisplay = settings.currentVoice === AUDIOCPP_NOREF_VOICE_ID ? "不使用参考" : (settings.currentVoice || "未选择");
+    const testSupportsNoRef = doesAudioCppModelSupportNoRef(baseTestModel, settings.discoveredModels, settings);
+    const opts = [
+      `<option value="">跟随当前人物音色（${escapeLocalTtsHtml(currentDisplay)}）</option>`,
+      `<option value="${AUDIOCPP_NOREF_VOICE_ID}"${testSupportsNoRef ? "" : " disabled"}>${AUDIOCPP_NOREF_VOICE_LABEL}${testSupportsNoRef ? "" : " [当前模型不支持]"}</option>`,
+      ...compatibleVoices.map((v) => `<option value="${escapeLocalTtsHtml(v.name)}">${escapeLocalTtsHtml(v.name)}${v.lang ? ` [${escapeLocalTtsHtml(v.lang)}]` : ""}${settings.allowPerVoiceModel === true && v.model ? ` [${escapeLocalTtsHtml(v.model)}]` : ""}</option>`)
+    ];
+    voiceSel.innerHTML = opts.join("");
+    if (prev && (prev === "__noref__" || compatibleVoices.some((v) => v.name === prev))) voiceSel.value = prev;
+  }
+  let effectiveFamily = inferAudioCppModelFamily(baseTestModel, getAudioCppMergedModels(settings));
+  try {
+    const cfg = collectAudioCppTestConfig(container, settings);
+    effectiveFamily = cfg.effectiveFamily;
+  } catch (_) {
+  }
+  const familyHint = container.querySelector("[data-acpp-test-family-hint]");
+  if (familyHint) familyHint.textContent = `当前测试模型 family：${effectiveFamily}`;
+  container.querySelectorAll("[data-acpp-test-family]").forEach((el) => {
+    const allowed = String(el.dataset.acppTestFamily || "").split(",").map((s) => s.trim()).filter(Boolean);
+    el.style.display = allowed.includes(effectiveFamily) ? "" : "none";
+  });
+  updateAudioCppTestJsonPreview(container, providerId);
+}
+
+async function handleLocalTtsTestSynthesis(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const def = getLocalTtsProviderDef(providerId);
+  const settings = getLocalTtsSettings(providerId);
+  const text = String(settings.testText || "").trim();
+  if (!text) {
+    toastr.warning("请输入测试文本");
+    return;
+  }
+  const status = container.querySelector("[data-lt-test-status]");
+  const button = container.querySelector('[data-lt-action="test"]');
+  const player = container.querySelector("[data-lt-test-audio]");
+  const originalHtml = button?.innerHTML;
+  let testVoice = null;
+  if (def?.protocol === "audiocpp" && settings.extraOptionsJson && String(settings.extraOptionsJson).trim()) {
+    const extraCheck = parseAudioCppExtraOptions(settings.extraOptionsJson);
+    if (!extraCheck.ok) {
+      if (status) status.textContent = `配置错误：${extraCheck.error}`;
+      toastr.error(extraCheck.error);
+      return;
+    }
+  }
+  let body;
+  try {
+    let overrides = {};
+    let activeModelId = providerId;
+    if (def?.protocol === "audiocpp") {
+      const cfg = collectAudioCppTestConfig(container, settings);
+      testVoice = cfg.voice;
+      overrides = cfg.overrides;
+      activeModelId = cfg.effectiveModel;
+    } else {
+      testVoice = resolveLocalTtsVoice(providerId, settings.currentVoice, false);
+      const testEmoText = String(settings.testEmoText || "").trim();
+      overrides = def.supportsEmotionText && testEmoText ? { emoText: testEmoText } : {};
+    }
+    const isIndexVecMode = (def?.protocol === "audiocpp" && inferAudioCppModelFamily(activeModelId, settings.discoveredModels) === "index_tts2")
+      && (overrides.emotionMode || settings.emotionMode) === "vector"
+      && Array.isArray(settings.emoVec)
+      && settings.emoVec.every((v) => !Number(v));
+    if (isIndexVecMode) {
+      toastr.warning("测试合成只使用设置页的全局 8 维向量，当前全为 0；「情感向量」预设的逐句向量只在正式对白生成时生效。");
+    }
+    body = buildLocalTtsRequestBody(providerId, { text, contextTexts: "", voice: testVoice, isNarration: false, settings, overrides });
+  } catch (error) {
+    if (status) status.textContent = `配置错误：${error?.message || error}`;
+    toastr.error(`测试合成失败：${error?.message || error}`);
+    return;
+  }
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 合成中...';
+  }
+  const refLabel = String(body.voice_ref || body.ref_audio || "").split(/[\\/]/).pop() || (body.model ? `${body.model}/无参考` : "默认");
+  if (status) status.textContent = `正在请求 ${def.label}${body.model ? ` [${body.model}]` : ""} 合成（音色：${refLabel}）...`;
+  const startedAt = Date.now();
+  try {
+    const { blob, mime, headers } = await localTtsSynthesizeWithQueue(providerId, body, { settings });
+    const previousUrl = localTtsUiTestAudioUrls[providerId];
+    if (previousUrl) {
+      try { URL.revokeObjectURL(previousUrl); } catch (_) {}
+    }
+    const audioUrl = URL.createObjectURL(blob);
+    localTtsUiTestAudioUrls[providerId] = audioUrl;
+    if (player) {
+      player.src = audioUrl;
+      player.style.display = "block";
+      player.play().catch(() => {});
+    }
+    const ms = Date.now() - startedAt;
+    const details = [
+      headers.model ? `模型 ${headers.model}` : "",
+      `${(blob.size / 1024).toFixed(1)} KB`,
+      mime,
+      `${ms} ms`,
+      headers.audioDurationMs ? `时长 ${(Number(headers.audioDurationMs) / 1000).toFixed(2)}s` : "",
+      headers.rtf ? `RTF ${Number(headers.rtf).toFixed(3)}` : "",
+      headers.mode ? `模式 ${headers.mode}` : "",
+      headers.inferenceSeconds ? `推理 ${headers.inferenceSeconds}s` : "",
+      headers.promptCache ? `prompt缓存 ${headers.promptCache}` : "",
+      headers.emotionMode ? `情感 ${headers.emotionMode}` : "",
+      headers.emotionAlpha ? `emo_alpha ${headers.emotionAlpha}` : "",
+      headers.emotionVector ? `最终向量 ${headers.emotionVector}` : "",
+      headers.qaStatus === "retried_ok" ? "质检自动重抽通过" : (headers.qaStatus && headers.qaStatus !== "ok" ? `质检提示：${headers.qaStatus}` : "")
+    ].filter(Boolean).join(" · ");
+    if (status) status.textContent = `合成成功：${details}`;
+    toastr.success(`${def.label} 测试合成完成`);
+  } catch (error) {
+    if (status) status.textContent = `合成失败：${error?.message || error}`;
+    toastr.error(`${def.label} 测试合成失败：${error?.message || error}`);
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = originalHtml || '<i class="fa-solid fa-microphone-lines"></i> 测试合成';
+    }
+  }
+}
+
+function normalizeLocalTtsRefPathForCompare(value) {
+  return String(value || "").trim().replace(/\//g, "\\").replace(/\\+/g, "\\").toLowerCase();
+}
+
+function setLocalTtsScanStatus(providerId, text, color = "") {
+  const container = getLocalTtsUiContainer(providerId);
+  const el = container?.querySelector("[data-lt-scan-status]");
+  if (el) {
+    el.textContent = text;
+    el.style.color = color;
+  }
+}
+
+function joinAudioCppRemoteRefPath(remoteRoot, relativePath) {
+  const relRaw = String(relativePath || "").trim();
+  if (!relRaw) return "";
+  const rootRaw = String(remoteRoot || "").trim().replace(/[\\/]+$/, "");
+  if (!rootRaw) return relRaw.replace(/\//g, "\\");
+  const isWinRoot = /^[A-Za-z]:[\\/]/.test(rootRaw) || rootRaw.startsWith("\\\\");
+  if (isWinRoot) {
+    return `${rootRaw}\\${relRaw.replace(/\//g, "\\").replace(/^\\+/, "")}`;
+  }
+  return `${rootRaw}/${relRaw.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+}
+
+function normalizeAudioCppSidecarRefText(raw) {
+  return String(raw ?? "")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r?\n+/g, " ")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim()
+    .slice(0, 2000);
+}
+
+function parseAudioCppHtmlDirLinks(htmlText, pageUrl) {
+  const baseUrl = new URL(pageUrl);
+  const basePath = baseUrl.pathname.endsWith("/") ? baseUrl.pathname : `${baseUrl.pathname}/`;
+  const files = [];
+  const subdirs = [];
+  const txtFiles = [];
+  const seenUrls = new Set();
+  const hrefRe = /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+  let match;
+  while ((match = hrefRe.exec(String(htmlText || ""))) !== null) {
+    const rawHref = String(match[1] ?? match[2] ?? match[3] ?? "").trim();
+    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("?")) continue;
+    if (/^(javascript|mailto|data|blob):/i.test(rawHref)) continue;
+    if (rawHref === "." || rawHref === ".." || rawHref === "../" || rawHref === "./") continue;
+    let resolved;
+    try {
+      resolved = new URL(rawHref, baseUrl.href);
+    } catch {
+      continue;
+    }
+    if (resolved.origin !== baseUrl.origin) continue;
+    if (!resolved.pathname.startsWith(basePath) || resolved.pathname === basePath) continue;
+    const relEncoded = resolved.pathname.slice(basePath.length);
+    if (!relEncoded || relEncoded.includes("..")) continue;
+    const canonical = `${resolved.origin}${resolved.pathname}`;
+    if (seenUrls.has(canonical)) continue;
+    seenUrls.add(canonical);
+    let decodedSegment = "";
+    try {
+      decodedSegment = decodeURIComponent(relEncoded.replace(/\/+$/, "").split("/").pop() || "");
+    } catch {
+      decodedSegment = relEncoded.replace(/\/+$/, "").split("/").pop() || "";
+    }
+    if (!decodedSegment || decodedSegment.startsWith(".") || decodedSegment.startsWith("~$")) continue;
+    if (resolved.pathname.endsWith("/")) {
+      subdirs.push({ url: canonical, name: decodedSegment });
+    } else if (AUDIOCPP_REF_AUDIO_EXT_RE.test(decodedSegment)) {
+      files.push({ url: canonical, fileName: decodedSegment });
+    } else if (/\.txt$/i.test(decodedSegment)) {
+      txtFiles.push({ url: canonical, fileName: decodedSegment });
+    }
+  }
+  return { files, subdirs, txtFiles };
+}
+
+async function localTtsFetchAbsoluteUrl(providerId, settings, targetUrl, options = {}, timeoutMs = 15000) {
+  const mode = ["auto", "proxy", "direct"].includes(settings?.corsProxyMode) ? settings.corsProxyMode : "auto";
+  const blockedKey = `${providerId}|refs|${targetUrl}`;
+  const proxyUrl = buildLocalTtsProxyUrl(targetUrl);
+  const proxyOnly = mode === "proxy" || (mode === "auto" && localTtsCorsBlockedKeys.has(blockedKey));
+  if (proxyOnly) {
+    if (!proxyUrl) {
+      throw new Error("当前不是 http/https 页面，无法构造酒馆 CORS 代理地址");
+    }
+    const proxyResponse = await localTtsFetchWithTimeout(proxyUrl, options, timeoutMs);
+    await describeLocalTtsProxyFailure(proxyResponse, { targetUrl, base: targetUrl });
+    if (proxyResponse.status !== 404) localTtsCorsBlockedKeys.add(blockedKey);
+    return proxyResponse;
+  }
+  try {
+    return await localTtsFetchWithTimeout(targetUrl, options, timeoutMs);
+  } catch (error) {
+    if (mode !== "auto" || !proxyUrl || !isLocalTtsNetworkOrCorsError(error)) throw error;
+    const proxyResponse = await localTtsFetchWithTimeout(proxyUrl, options, timeoutMs);
+    await describeLocalTtsProxyFailure(proxyResponse, { targetUrl, base: targetUrl, directError: error });
+    if (proxyResponse.status !== 404) localTtsCorsBlockedKeys.add(blockedKey);
+    return proxyResponse;
+  }
+}
+
+function buildAudioCppScannedFilesFromLocalFolder(fileList, { remotePath = "", maxDepth = 0 } = {}) {
+  const depthLimit = Number.isFinite(Number(maxDepth)) ? Math.max(0, Math.min(3, Math.round(Number(maxDepth)))) : 0;
+  const cleanRemote = String(remotePath || "").trim().replace(/[\\/]+$/, "");
+  const items = Array.from(fileList || []);
+  let rootFolderName = "";
+  const seenSubdirs = new Set();
+  const files = [];
+  let truncated = false;
+
+  for (const file of items) {
+    if (!file) continue;
+    const fileName = String(file.name || "").trim();
+    if (!fileName || fileName.startsWith(".") || fileName.startsWith("~$")) continue;
+    if (!AUDIOCPP_REF_AUDIO_EXT_RE.test(fileName)) continue;
+
+    const rawRel = String(file.webkitRelativePath || fileName).replace(/\\/g, "/");
+    const parts = rawRel.split("/").filter(Boolean);
+    if (!rootFolderName && parts.length > 1) rootFolderName = parts[0];
+    const insideParts = parts.length > 1 ? parts.slice(1) : parts;
+    if (insideParts.some((seg) => seg.startsWith(".") || seg.startsWith("~$"))) continue;
+
+    const dirParts = insideParts.slice(0, -1);
+    const depth = dirParts.length;
+    if (depth > depthLimit) continue;
+    if (depth > 0) seenSubdirs.add(dirParts.join("/"));
+    if (files.length >= AUDIOCPP_REF_MAX_FILES) {
+      truncated = true;
+      break;
+    }
+
+    const relativePath = insideParts.join("\\");
+    const resolvedPath = cleanRemote ? joinAudioCppRemoteRefPath(cleanRemote, relativePath) : relativePath;
+    files.push({
+      fileName,
+      name: fileName.replace(/\.[^.]+$/, ""),
+      path: resolvedPath,
+      relativePath,
+      subDir: dirParts.join("/"),
+      depth,
+      size: Number(file.size) || 0,
+      mtimeMs: Number(file.lastModified) || 0
+    });
+  }
+
+  files.sort((a, b) => a.relativePath.localeCompare(b.relativePath, "zh-CN", { numeric: true, sensitivity: "base" }));
+  return {
+    rootFolderName,
+    remotePath: cleanRemote,
+    maxDepth: depthLimit,
+    scannedDirs: seenSubdirs.size,
+    truncated,
+    files
+  };
+}
+
+async function attachLocalFolderSidecarRefTexts(scannedFiles, fileList, { maxDepth = 0 } = {}) {
+  const depthLimit = Number.isFinite(Number(maxDepth)) ? Math.max(0, Math.min(3, Math.round(Number(maxDepth)))) : 0;
+  const txtByRelStem = new Map();
+  for (const file of Array.from(fileList || [])) {
+    if (!file) continue;
+    const fileName = String(file.name || "").trim();
+    if (!fileName || fileName.startsWith(".") || fileName.startsWith("~$")) continue;
+    if (!/\.txt$/i.test(fileName)) continue;
+    if (Number(file.size) > 64 * 1024) continue;
+    const rawRel = String(file.webkitRelativePath || fileName).replace(/\\/g, "/");
+    const parts = rawRel.split("/").filter(Boolean);
+    const insideParts = parts.length > 1 ? parts.slice(1) : parts;
+    if (insideParts.some((seg) => seg.startsWith(".") || seg.startsWith("~$"))) continue;
+    const dirParts = insideParts.slice(0, -1);
+    if (dirParts.length > depthLimit) continue;
+    const stem = fileName.replace(/\.txt$/i, "").toLowerCase();
+    const key = dirParts.length ? `${dirParts.join("/").toLowerCase()}/${stem}` : stem;
+    txtByRelStem.set(key, file);
+  }
+  if (txtByRelStem.size === 0) return scannedFiles;
+  for (const entry of Array.isArray(scannedFiles) ? scannedFiles : []) {
+    if (!entry || entry.refText) continue;
+    const stem = String(entry.fileName || "").replace(/\.[^.]+$/, "").toLowerCase();
+    const subDir = String(entry.subDir || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+    const key = subDir ? `${subDir}/${stem}` : stem;
+    const txtFile = txtByRelStem.get(key);
+    if (!txtFile || typeof txtFile.text !== "function") continue;
+    try {
+      const cleaned = normalizeAudioCppSidecarRefText(await txtFile.text());
+      if (cleaned) entry.refText = cleaned;
+    } catch (_) {
+    }
+  }
+  return scannedFiles;
+}
+
+async function scanAudioCppSingleHttpRefDir(providerId, settings, dir) {
+  const scanPath = String(dir?.scanPath || "").trim();
+  const explicitRemote = String(dir?.remotePath || "").trim();
+  const maxDepth = Number.isFinite(Number(dir?.maxDepth)) ? Math.max(0, Math.min(3, Math.round(Number(dir.maxDepth)))) : 0;
+  if (!/^https?:\/\//i.test(scanPath)) {
+    return {
+      status: {
+        scanPath,
+        remotePath: explicitRemote,
+        maxDepth,
+        scannedDirs: 0,
+        truncated: false,
+        ok: false,
+        count: 0,
+        code: "非HTTP",
+        error: "浏览器无法直接读取磁盘/SMB 路径：请填写 http(s):// 地址（或本地 HTTP 目录/中转服务，如 http://127.0.0.1:8001/refs），或点该行文件夹图标直接选择本地目录"
+      },
+      files: []
+    };
+  }
+
+  let reqUrl;
+  try {
+    const parsed = new URL(scanPath);
+    if (!parsed.searchParams.has("maxDepth")) parsed.searchParams.set("maxDepth", String(maxDepth));
+    if (explicitRemote && !parsed.searchParams.has("remotePath")) parsed.searchParams.set("remotePath", explicitRemote);
+    reqUrl = parsed.href;
+  } catch (error) {
+    return {
+      status: {
+        scanPath,
+        remotePath: explicitRemote,
+        maxDepth,
+        scannedDirs: 0,
+        truncated: false,
+        ok: false,
+        count: 0,
+        code: "URL无效",
+        error: String(error?.message || error)
+      },
+      files: []
+    };
+  }
+
+  try {
+    const response = await localTtsFetchAbsoluteUrl(providerId, settings, reqUrl, {
+      method: "GET",
+      cache: "no-store",
+      headers: { Accept: "application/json, text/html, */*" }
+    }, 15000);
+    const rawText = await response.text();
+    let parsedJson = null;
+    try {
+      parsedJson = JSON.parse(rawText);
+    } catch (_) {
+    }
+
+    if (parsedJson !== null) {
+      if (!response.ok || (parsedJson && typeof parsedJson === "object" && !Array.isArray(parsedJson) && parsedJson.ok === false)) {
+        return {
+          status: {
+            scanPath,
+            remotePath: explicitRemote || String(parsedJson?.remotePath || ""),
+            maxDepth,
+            scannedDirs: 0,
+            truncated: false,
+            ok: false,
+            count: 0,
+            code: String(parsedJson?.code || `HTTP ${response.status}`),
+            error: String(parsedJson?.error || `HTTP ${response.status}`)
+          },
+          files: []
+        };
+      }
+      const list = Array.isArray(parsedJson) ? parsedJson : (Array.isArray(parsedJson?.files) ? parsedJson.files : []);
+      const effectiveRemote = explicitRemote || String(parsedJson?.remotePath || parsedJson?.source?.remoteRoot || "").trim();
+      const effectiveDepth = Number.isFinite(Number(parsedJson?.maxDepth)) ? Math.max(0, Math.round(Number(parsedJson.maxDepth))) : maxDepth;
+      const files = [];
+      for (const entry of list) {
+        if (typeof entry === "string") {
+          const clean = entry.trim();
+          if (!clean || !AUDIOCPP_REF_AUDIO_EXT_RE.test(clean)) continue;
+          const fileName = clean.split(/[\\/]/).pop() || clean;
+          const resolvedPath = effectiveRemote && !/^[A-Za-z]:[\\/]|^\\\\|^https?:\/\//i.test(clean)
+            ? joinAudioCppRemoteRefPath(effectiveRemote, clean)
+            : clean;
+          files.push({
+            fileName,
+            name: fileName.replace(/\.[^.]+$/, ""),
+            path: resolvedPath,
+            relativePath: clean,
+            subDir: "",
+            depth: 0,
+            sourceDir: scanPath
+          });
+        } else if (entry && typeof entry === "object") {
+          const rel = String(entry.relativePath || entry.fileName || "").trim();
+          const rawPath = String(entry.path || "").trim();
+          const fileName = String(entry.fileName || rawPath.split(/[\\/]/).pop() || rel.split(/[\\/]/).pop() || "").trim();
+          if (!fileName || !AUDIOCPP_REF_AUDIO_EXT_RE.test(fileName)) continue;
+          const resolvedPath = explicitRemote && rel
+            ? joinAudioCppRemoteRefPath(explicitRemote, rel)
+            : (rawPath || (effectiveRemote ? joinAudioCppRemoteRefPath(effectiveRemote, fileName) : fileName));
+          const sidecarRefText = normalizeAudioCppSidecarRefText(entry.refText ?? entry.ref_text ?? "");
+          files.push({
+            ...entry,
+            fileName,
+            name: String(entry.name || fileName.replace(/\.[^.]+$/, "")).trim(),
+            path: resolvedPath,
+            ...(sidecarRefText ? { refText: sidecarRefText } : {}),
+            sourceDir: scanPath
+          });
+        }
+      }
+      return {
+        status: {
+          scanPath,
+          remotePath: effectiveRemote,
+          maxDepth: effectiveDepth,
+          scannedDirs: Number(parsedJson?.scannedDirs) || 0,
+          truncated: Boolean(parsedJson?.truncated),
+          ok: true,
+          count: files.length,
+          error: ""
+        },
+        files
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        status: {
+          scanPath,
+          remotePath: explicitRemote,
+          maxDepth,
+          scannedDirs: 0,
+          truncated: false,
+          ok: false,
+          count: 0,
+          code: `HTTP ${response.status}`,
+          error: `目录页面返回 HTTP ${response.status}`
+        },
+        files: []
+      };
+    }
+
+    // 通用 HTML 目录列表页递归扫描（支持 python -m http.server / Nginx autoindex 等）
+    const rootUrlObj = new URL(scanPath);
+    rootUrlObj.search = "";
+    rootUrlObj.hash = "";
+    if (!rootUrlObj.pathname.endsWith("/")) rootUrlObj.pathname += "/";
+    const visitedUrls = new Set();
+    const collectedFiles = [];
+    let scannedDirs = 0;
+    let truncated = false;
+
+    const walkHtml = async (pageUrl, relParts, depth) => {
+      if (visitedUrls.has(pageUrl)) return;
+      visitedUrls.add(pageUrl);
+      if (depth > 0) scannedDirs += 1;
+      const html = depth === 0
+        ? rawText
+        : await (await localTtsFetchAbsoluteUrl(providerId, settings, pageUrl, { method: "GET", cache: "no-store" }, 15000)).text();
+      const { files, subdirs, txtFiles } = parseAudioCppHtmlDirLinks(html, pageUrl);
+      const txtByStem = new Map();
+      for (const t of Array.isArray(txtFiles) ? txtFiles : []) {
+        const stem = String(t.fileName || "").replace(/\.txt$/i, "").toLowerCase();
+        if (stem && t.url) txtByStem.set(stem, t.url);
+      }
+      for (const f of files) {
+        if (collectedFiles.length >= AUDIOCPP_REF_MAX_FILES) {
+          truncated = true;
+          return;
+        }
+        const rel = relParts.length ? `${relParts.join("\\")}\\${f.fileName}` : f.fileName;
+        const resolvedPath = explicitRemote ? joinAudioCppRemoteRefPath(explicitRemote, rel) : f.url;
+        let sidecarRefText = "";
+        const txtUrl = txtByStem.get(String(f.fileName || "").replace(/\.[^.]+$/, "").toLowerCase());
+        if (txtUrl) {
+          try {
+            const txtResp = await localTtsFetchAbsoluteUrl(providerId, settings, txtUrl, { method: "GET", cache: "no-store" }, 8000);
+            if (txtResp.ok) {
+              sidecarRefText = normalizeAudioCppSidecarRefText(await txtResp.text());
+            }
+          } catch (_) {
+          }
+        }
+        collectedFiles.push({
+          fileName: f.fileName,
+          name: f.fileName.replace(/\.[^.]+$/, ""),
+          path: resolvedPath,
+          relativePath: rel,
+          subDir: relParts.join("/"),
+          depth: relParts.length,
+          ...(sidecarRefText ? { refText: sidecarRefText } : {}),
+          sourceDir: scanPath
+        });
+      }
+      if (depth < maxDepth) {
+        for (const sub of subdirs) {
+          if (scannedDirs >= AUDIOCPP_REF_MAX_SUBDIRS) {
+            truncated = true;
+            break;
+          }
+          try {
+            await walkHtml(sub.url, [...relParts, sub.name], depth + 1);
+          } catch (_) {
+          }
+          if (collectedFiles.length >= AUDIOCPP_REF_MAX_FILES) {
+            truncated = true;
+            break;
+          }
+        }
+      }
+    };
+
+    await walkHtml(rootUrlObj.href, [], 0);
+    collectedFiles.sort((a, b) => a.relativePath.localeCompare(b.relativePath, "zh-CN", { numeric: true, sensitivity: "base" }));
+    return {
+      status: {
+        scanPath,
+        remotePath: explicitRemote,
+        maxDepth,
+        scannedDirs,
+        truncated,
+        ok: true,
+        count: collectedFiles.length,
+        error: ""
+      },
+      files: collectedFiles
+    };
+  } catch (error) {
+    return {
+      status: {
+        scanPath,
+        remotePath: explicitRemote,
+        maxDepth,
+        scannedDirs: 0,
+        truncated: false,
+        ok: false,
+        count: 0,
+        code: "连接失败",
+        error: String(error?.message || error).slice(0, 300)
+      },
+      files: []
+    };
+  }
+}
+
+function getLocalTtsPathDepthUnderRoot(refPath, rootPath) {
+  const normPath = normalizeLocalTtsRefPathForCompare(refPath).replace(/\\+$/, "");
+  const normRoot = normalizeLocalTtsRefPathForCompare(rootPath).replace(/\\+$/, "");
+  if (!normPath || !normRoot) return -1;
+  if (!normPath.startsWith(`${normRoot}\\`)) return -1;
+  const rel = normPath.slice(normRoot.length + 1);
+  const parts = rel.split("\\").filter(Boolean);
+  return parts.length >= 1 ? parts.length - 1 : -1;
+}
+
+function applyLocalTtsScannedRefs(providerId, files, { scannedDirs = null, autoRemoveMissing = false } = {}) {
+  const def = getLocalTtsProviderDef(providerId);
+  const settings = getLocalTtsSettings(providerId);
+  const fileList = Array.isArray(files) ? files : [];
+  const scannedPathSet = new Set();
+  const scannedByFileName = new Map();
+  for (const file of fileList) {
+    const refAudio = String(file?.path || "").trim();
+    if (!refAudio) continue;
+    const key = normalizeLocalTtsRefPathForCompare(refAudio);
+    if (!key) continue;
+    scannedPathSet.add(key);
+    const fn = String(file?.fileName || refAudio.split(/[\\/]/).pop() || "").toLowerCase();
+    if (fn) {
+      if (!scannedByFileName.has(fn)) scannedByFileName.set(fn, []);
+      scannedByFileName.get(fn).push(file);
+    }
+  }
+
+  let migrated = 0;
+  let missingAdded = 0;
+  let refTextFilled = 0;
+  const removedIds = [];
+  const authoritativeDirs = (Array.isArray(scannedDirs) ? scannedDirs : [])
+    .filter((d) => d && d.ok && !d.truncated && String(d.remotePath || "").trim());
+  const isInScannedScope = (refAudio) => {
+    for (const d of authoritativeDirs) {
+      const depth = getLocalTtsPathDepthUnderRoot(refAudio, d.remotePath);
+      const maxDepth = Number.isFinite(Number(d.maxDepth)) ? Math.max(0, Math.round(Number(d.maxDepth))) : 0;
+      if (depth >= 0 && depth <= maxDepth) return true;
+    }
+    return false;
+  };
+
+  if (def?.protocol === "audiocpp" && authoritativeDirs.length > 0) {
+    const existingPathSet = new Set();
+    for (const voice of settings.voices) {
+      const key = normalizeLocalTtsRefPathForCompare(voice.refAudio);
+      if (key) existingPathSet.add(key);
+    }
+    for (const voice of settings.voices) {
+      const refAudio = String(voice?.refAudio || "").trim();
+      if (!refAudio) continue;
+      if (!isInScannedScope(refAudio)) continue;
+      const normPath = normalizeLocalTtsRefPathForCompare(refAudio);
+      if (scannedPathSet.has(normPath)) {
+        audioCppMissingVoiceIds.delete(voice.id);
+        continue;
+      }
+      const fileName = refAudio.split(/[\\/]/).pop()?.toLowerCase() || "";
+      const candidates = (fileName ? (scannedByFileName.get(fileName) || []) : []).filter((f) => {
+        const candKey = normalizeLocalTtsRefPathForCompare(f?.path);
+        return candKey && !existingPathSet.has(candKey);
+      });
+      if (candidates.length === 1) {
+        const nextPath = String(candidates[0].path || "").trim();
+        const nextKey = normalizeLocalTtsRefPathForCompare(nextPath);
+        existingPathSet.delete(normPath);
+        voice.refAudio = nextPath;
+        if (nextKey) existingPathSet.add(nextKey);
+        audioCppMissingVoiceIds.delete(voice.id);
+        migrated += 1;
+      } else if (autoRemoveMissing) {
+        removedIds.push(voice.id);
+      } else {
+        if (!audioCppMissingVoiceIds.has(voice.id)) missingAdded += 1;
+        audioCppMissingVoiceIds.add(voice.id);
+      }
+    }
+    if (removedIds.length > 0) {
+      const removeSet = new Set(removedIds);
+      const removedNames = new Set(settings.voices.filter((v) => removeSet.has(v.id)).map((v) => v.name));
+      settings.voices = settings.voices.filter((v) => !removeSet.has(v.id));
+      for (const id of removedIds) {
+        audioCppMissingVoiceIds.delete(id);
+        audioCppExpandedVoiceIds.delete(id);
+      }
+      if (settings.currentVoice && settings.currentVoice !== AUDIOCPP_NOREF_VOICE_ID && removedNames.has(settings.currentVoice)) {
+        settings.currentVoice = settings.voices[0]?.name || "";
+      }
+      if (settings.narrationVoice && settings.narrationVoice !== AUDIOCPP_NOREF_VOICE_ID && removedNames.has(settings.narrationVoice)) {
+        settings.narrationVoice = "";
+      }
+    }
+  }
+
+  const existingByPath = new Map();
+  for (const voice of settings.voices) {
+    const key = normalizeLocalTtsRefPathForCompare(voice.refAudio);
+    if (key && !existingByPath.has(key)) existingByPath.set(key, voice);
+  }
+  let added = 0;
+  let unknownAdded = 0;
+  for (const file of fileList) {
+    const refAudio = String(file?.path || "").trim();
+    if (!refAudio) continue;
+    const key = normalizeLocalTtsRefPathForCompare(refAudio);
+    if (!key) continue;
+    const sidecarRefText = def.supportsRefText ? normalizeAudioCppSidecarRefText(file?.refText ?? file?.ref_text ?? "") : "";
+    const existingVoice = existingByPath.get(key);
+    if (existingVoice) {
+      if (sidecarRefText && !String(existingVoice.refText || "").trim()) {
+        existingVoice.refText = sidecarRefText;
+        refTextFilled += 1;
+      }
+      continue;
+    }
+    const fileName = String(file?.fileName || refAudio.split(/[\\/]/).pop() || "ref.wav");
+    const baseName = String(file?.name || fileName.replace(/\.[^.]+$/, "")).trim() || "ref";
+    let name = baseName;
+    if (settings.voices.some((v) => v.name.toLowerCase() === name.toLowerCase())) {
+      const subDirTail = String(file?.subDir || "").split(/[\\/]/).filter(Boolean).pop() || "";
+      if (subDirTail) {
+        const candidateName = `${baseName} (${subDirTail})`;
+        if (!settings.voices.some((v) => v.name.toLowerCase() === candidateName.toLowerCase())) {
+          name = candidateName;
+        }
+      }
+    }
+    let suffix = 2;
+    while (settings.voices.some((v) => v.name.toLowerCase() === name.toLowerCase())) {
+      name = `${baseName} (${suffix++})`;
+    }
+    const refText = def.supportsRefText ? (sidecarRefText || LOCAL_TTS_KNOWN_REF_TEXTS[fileName.toLowerCase()] || "") : "";
+    if (sidecarRefText) refTextFilled += 1;
+    const newVoice = {
+      id: `scan_${Date.now().toString(36)}_${added}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      refAudio,
+      refText
+    };
+    if (def?.supportsPerVoiceModel) {
+      newVoice.model = "";
+      newVoice.instruct = "";
+      newVoice.styleInstruct = "";
+      newVoice.lang = inferAudioCppVoiceLang(name, refAudio);
+      if (!newVoice.lang) unknownAdded += 1;
+    }
+    settings.voices.push(newVoice);
+    existingByPath.set(key, settings.voices[settings.voices.length - 1]);
+    added += 1;
+  }
+  const currentIdSet = new Set(settings.voices.map((v) => v.id));
+  for (const id of Array.from(audioCppMissingVoiceIds)) {
+    if (!currentIdSet.has(id)) audioCppMissingVoiceIds.delete(id);
+  }
+  if (!settings.currentVoice && settings.voices.length) settings.currentVoice = settings.voices[0].name;
+  if (added > 0 || migrated > 0 || removedIds.length > 0 || refTextFilled > 0) saveLocalTtsUiSettings();
+  return {
+    added,
+    unknownAdded,
+    migrated,
+    missingAdded,
+    refTextFilled,
+    removedCount: removedIds.length,
+    missingCount: def?.protocol === "audiocpp" ? audioCppMissingVoiceIds.size : 0,
+    total: settings.voices.length
+  };
+}
+
+async function scanAudioCppAllRefDirs(providerId, { silent = false } = {}) {
+  const settings = getLocalTtsSettings(providerId);
+  const dirs = (Array.isArray(settings.refDirs) ? settings.refDirs : []).filter((d) => d && d.enabled !== false && String(d.scanPath || "").trim());
+  if (!dirs.length) {
+    const msg = "未配置任何启用的扫描地址（也可直接点击「选择本地文件夹」）";
+    setLocalTtsScanStatus(providerId, msg, "#f59e0b");
+    if (!silent) toastr.warning(msg);
+    return { added: 0, total: settings.voices.length, count: 0 };
+  }
+  setLocalTtsScanStatus(providerId, `正在扫描 ${dirs.length} 个目录...`);
+  try {
+    const allFiles = [];
+    const seenPaths = new Set();
+    const dirStatuses = [];
+    let okCount = 0;
+
+    audioCppRefDirStatuses.clear();
+    for (const dir of dirs) {
+      const { status, files } = await scanAudioCppSingleHttpRefDir(providerId, settings, dir);
+      audioCppRefDirStatuses.set(dir.id, status);
+      dirStatuses.push(status);
+      if (status.ok) okCount += 1;
+      for (const f of files) {
+        const key = normalizeLocalTtsRefPathForCompare(f?.path);
+        if (!key || seenPaths.has(key)) continue;
+        seenPaths.add(key);
+        allFiles.push(f);
+      }
+    }
+    renderAudioCppRefDirs(providerId);
+
+    const recon = applyLocalTtsScannedRefs(providerId, allFiles, {
+      scannedDirs: dirStatuses,
+      autoRemoveMissing: settings.autoRemoveMissingScannedVoices === true
+    });
+    const { added, unknownAdded, migrated, refTextFilled, removedCount, missingCount, total } = recon;
+    renderLocalTtsVoices(providerId);
+    renderLocalTtsVoiceSelects(providerId);
+
+    const totalDirs = dirs.length;
+    const count = allFiles.length;
+    const notes = [];
+    if (added) notes.push(`新增 ${added} 个音色`);
+    if (migrated) notes.push(`路径迁移 ${migrated} 个`);
+    if (refTextFilled) notes.push(`载入同名参考文本 ${refTextFilled} 个`);
+    if (removedCount) notes.push(`自动移除失效 ${removedCount} 个`);
+    if (missingCount) notes.push(`远端已删除 ${missingCount} 个（待清理）`);
+    if (unknownAdded) notes.push(`语种未知 ${unknownAdded} 个已拦截`);
+    const detail = notes.length ? ` · ${notes.join("，")}` : "，无变化";
+    const failErr = okCount === 0 && dirStatuses[0]?.error ? `（${dirStatuses[0].error}）` : "";
+    const summary = `已扫描 ${okCount}/${totalDirs} 个目录 · 发现 ${count} 个音频${detail}${failErr}（共 ${total} 个音色）`;
+    const hasWarn = okCount < totalDirs || unknownAdded > 0 || missingCount > 0;
+    const color = okCount === 0 ? "#ef4444" : (hasWarn ? "#f59e0b" : "#22c55e");
+    setLocalTtsScanStatus(providerId, summary, color);
+    if (!silent) {
+      if (okCount === 0) toastr.error(summary);
+      else if (hasWarn) toastr.warning(summary);
+      else toastr.success(summary);
+    }
+    return { added, unknownAdded, migrated, refTextFilled, removedCount, missingCount, total, count };
+  } catch (error) {
+    const message = String(error?.message || error);
+    setLocalTtsScanStatus(providerId, `扫描失败：${message}`, "#ef4444");
+    if (!silent) toastr.error(`扫描远端 refs 失败：${message}`);
+    return { added: 0, total: settings.voices.length, error: message };
+  }
+}
+
+function bindAudioCppRefDirEvents(container, providerId) {
+  const root = container.querySelector("[data-acpp-refdirs]");
+  if (root) {
+    root.addEventListener("input", (event) => {
+      const el = event.target.closest?.("[data-refdir-field]");
+      if (!el) return;
+      const field = el.dataset.refdirField;
+      if (field === "enabled") return;
+      const row = el.closest("[data-refdir-index]");
+      const index = Number(row?.dataset?.refdirIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      if (!settings.refDirs[index]) return;
+      settings.refDirs[index][field] = el.value;
+      saveLocalTtsUiSettings();
+    });
+    root.addEventListener("change", (event) => {
+      const el = event.target.closest?.("[data-refdir-field]");
+      if (!el) return;
+      const field = el.dataset.refdirField;
+      const row = el.closest("[data-refdir-index]");
+      const index = Number(row?.dataset?.refdirIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      const dir = settings.refDirs[index];
+      if (!dir) return;
+      if (field === "enabled") {
+        dir.enabled = el.checked;
+      } else if (field === "maxDepth") {
+        const parsed = Number(el.value);
+        dir.maxDepth = Number.isFinite(parsed) ? Math.max(0, Math.min(3, Math.round(parsed))) : 0;
+      } else {
+        dir[field] = String(el.value || "").trim();
+      }
+      saveLocalTtsUiSettings();
+      if (field === "enabled") renderAudioCppRefDirs(providerId);
+    });
+    root.addEventListener("click", (event) => {
+      const pickBtn = event.target.closest?.('[data-refdir-action="pick-local"]');
+      if (pickBtn) {
+        const row = pickBtn.closest("[data-refdir-index]");
+        const index = Number(row?.dataset?.refdirIndex);
+        audioCppPendingLocalPickIndex = Number.isInteger(index) ? index : null;
+        const inputEl = container.querySelector("[data-acpp-local-folder-input]");
+        if (inputEl) {
+          inputEl.value = "";
+          inputEl.click();
+        }
+        return;
+      }
+      const rmBtn = event.target.closest?.('[data-refdir-action="remove"]');
+      if (!rmBtn) return;
+      const row = rmBtn.closest("[data-refdir-index]");
+      const index = Number(row?.dataset?.refdirIndex);
+      if (!Number.isInteger(index)) return;
+      const settings = getLocalTtsSettings(providerId);
+      const removed = settings.refDirs[index];
+      if (!removed) return;
+      settings.refDirs.splice(index, 1);
+      audioCppRefDirStatuses.delete(removed.id);
+      saveLocalTtsUiSettings();
+      renderAudioCppRefDirs(providerId);
+    });
+  }
+  const folderInput = container.querySelector("[data-acpp-local-folder-input]");
+  if (folderInput) {
+    folderInput.addEventListener("change", async () => {
+      const fileList = folderInput.files;
+      if (!fileList || !fileList.length) return;
+      const settings = getLocalTtsSettings(providerId);
+      const targetDir = Number.isInteger(audioCppPendingLocalPickIndex)
+        ? settings.refDirs[audioCppPendingLocalPickIndex]
+        : (settings.refDirs.find((d) => d && d.enabled !== false) || null);
+      audioCppPendingLocalPickIndex = null;
+      let remotePath = String(targetDir?.remotePath || "").trim();
+      if (!remotePath) {
+        const inputRemote = prompt("请输入该文件夹在 TTS 服务器上的绝对路径前缀（例如 D:\\audio-service\\refs）：", "");
+        if (inputRemote === null) {
+          folderInput.value = "";
+          return;
+        }
+        remotePath = String(inputRemote || "").trim();
+        if (targetDir && remotePath) {
+          targetDir.remotePath = remotePath;
+          saveLocalTtsUiSettings();
+        }
+      }
+      const maxDepth = Number.isFinite(Number(targetDir?.maxDepth)) ? Math.max(0, Math.min(3, Math.round(Number(targetDir.maxDepth)))) : 0;
+      const scanRes = buildAudioCppScannedFilesFromLocalFolder(fileList, { remotePath, maxDepth });
+      await attachLocalFolderSidecarRefTexts(scanRes.files, fileList, { maxDepth });
+      if (targetDir) {
+        audioCppRefDirStatuses.set(targetDir.id, {
+          scanPath: targetDir.scanPath || scanRes.rootFolderName,
+          remotePath: scanRes.remotePath,
+          maxDepth: scanRes.maxDepth,
+          scannedDirs: scanRes.scannedDirs,
+          truncated: scanRes.truncated,
+          ok: true,
+          count: scanRes.files.length,
+          error: ""
+        });
+        renderAudioCppRefDirs(providerId);
+      }
+      const recon = applyLocalTtsScannedRefs(providerId, scanRes.files, {
+        scannedDirs: scanRes.remotePath ? [{ ok: true, truncated: scanRes.truncated, remotePath: scanRes.remotePath, maxDepth: scanRes.maxDepth }] : null,
+        autoRemoveMissing: settings.autoRemoveMissingScannedVoices === true
+      });
+      renderLocalTtsVoices(providerId);
+      renderLocalTtsVoiceSelects(providerId);
+      const notes = [];
+      if (recon.added) notes.push(`新增 ${recon.added} 个音色`);
+      if (recon.migrated) notes.push(`路径迁移 ${recon.migrated} 个`);
+      if (recon.refTextFilled) notes.push(`载入同名参考文本 ${recon.refTextFilled} 个`);
+      if (recon.removedCount) notes.push(`自动移除失效 ${recon.removedCount} 个`);
+      if (recon.missingCount) notes.push(`远端已删除 ${recon.missingCount} 个（待清理）`);
+      if (recon.unknownAdded) notes.push(`语种未知 ${recon.unknownAdded} 个已拦截`);
+      const detail = notes.length ? ` · ${notes.join("，")}` : "，无变化";
+      const summary = `本地文件夹「${scanRes.rootFolderName || "所选目录"}」：发现 ${scanRes.files.length} 个音频${detail}（共 ${recon.total} 个音色）`;
+      const hasWarn = recon.unknownAdded > 0 || recon.missingCount > 0 || scanRes.truncated;
+      setLocalTtsScanStatus(providerId, summary, hasWarn ? "#f59e0b" : "#22c55e");
+      if (hasWarn) toastr.warning(summary);
+      else toastr.success(summary);
+      folderInput.value = "";
+    });
+  }
+  container.querySelector('[data-acpp-action="pick-local-folder"]')?.addEventListener("click", () => {
+    audioCppPendingLocalPickIndex = null;
+    const inputEl = container.querySelector("[data-acpp-local-folder-input]");
+    if (inputEl) {
+      inputEl.value = "";
+      inputEl.click();
+    }
+  });
+  container.querySelector('[data-acpp-action="add-refdir"]')?.addEventListener("click", () => {
+    const settings = getLocalTtsSettings(providerId);
+    settings.refDirs.push({
+      id: `refdir_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      scanPath: "",
+      remotePath: "",
+      maxDepth: 0,
+      enabled: true
+    });
+    saveLocalTtsUiSettings();
+    renderAudioCppRefDirs(providerId);
+  });
+  container.querySelector('[data-acpp-action="scan-all-refs"]')?.addEventListener("click", () => {
+    void scanAudioCppAllRefDirs(providerId, { silent: false });
+  });
+}
+
+function bindAudioCppExtraUiEvents(container, providerId) {
+  bindAudioCppRefDirEvents(container, providerId);
+  container.querySelectorAll("[data-acpp-param-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audioCppActiveParamTab = btn.dataset.acppParamTab || "common";
+      renderAudioCppParamTabs(container, providerId);
+    });
+  });
+  container.querySelector("[data-acpp-voice-search]")?.addEventListener("input", (event) => {
+    audioCppVoiceFilter = String(event.target.value || "");
+    renderLocalTtsVoices(providerId);
+  });
+  container.querySelector("[data-acpp-lang-filter-bar]")?.addEventListener("click", (event) => {
+    const pill = event.target.closest?.("[data-acpp-lang-filter]");
+    if (!pill) return;
+    audioCppVoiceLangFilter = pill.dataset.acppLangFilter || "all";
+    renderLocalTtsVoices(providerId);
+  });
+  container.querySelector('[data-acpp-action="prune-missing-voices"]')?.addEventListener("click", () => {
+    const settings = getLocalTtsSettings(providerId);
+    const missingVoices = settings.voices.filter((v) => audioCppMissingVoiceIds.has(v.id));
+    if (!missingVoices.length) {
+      toastr.info("当前没有待清理的失效音色");
+      return;
+    }
+    const previewNames = missingVoices.slice(0, 5).map((v) => v.name).join("、");
+    const suffix = missingVoices.length > 5 ? ` 等 ${missingVoices.length} 个` : `（共 ${missingVoices.length} 个）`;
+    if (!confirm(`确定移除远端已缺失的音色吗？\n${previewNames}${suffix}`)) return;
+    const removeSet = new Set(missingVoices.map((v) => v.id));
+    const removedNames = new Set(missingVoices.map((v) => v.name));
+    settings.voices = settings.voices.filter((v) => !removeSet.has(v.id));
+    for (const id of removeSet) {
+      audioCppMissingVoiceIds.delete(id);
+      audioCppExpandedVoiceIds.delete(id);
+    }
+    if (settings.currentVoice && settings.currentVoice !== AUDIOCPP_NOREF_VOICE_ID && removedNames.has(settings.currentVoice)) {
+      settings.currentVoice = settings.voices[0]?.name || "";
+    }
+    if (settings.narrationVoice && settings.narrationVoice !== AUDIOCPP_NOREF_VOICE_ID && removedNames.has(settings.narrationVoice)) {
+      settings.narrationVoice = "";
+    }
+    if (audioCppVoiceLangFilter === "missing") audioCppVoiceLangFilter = "all";
+    saveLocalTtsUiSettings();
+    renderLocalTtsVoices(providerId);
+    renderLocalTtsVoiceSelects(providerId);
+    toastr.success(`已清理 ${missingVoices.length} 个失效音色`);
+  });
+  container.querySelector("#audiocpp_allow_per_voice_model")?.addEventListener("change", () => {
+    renderLocalTtsVoices(providerId);
+    syncAudioCppTestUI(container, providerId);
+  });
+  container.querySelector("[data-acpp-narration-model-select]")?.addEventListener("change", () => {
+    renderLocalTtsVoiceSelects(providerId);
+  });
+  container.querySelector("#audiocpp_qwen3_mode")?.addEventListener("change", () => {
+    renderLocalTtsVoiceSelects(providerId);
+    syncAudioCppTestUI(container, providerId);
+  });
+  container.querySelector('[data-acpp-action="apply-irodori-asmr-cfg"]')?.addEventListener("click", () => {
+    const settings = getLocalTtsSettings(providerId);
+    settings.irodoriTextGuidanceScale = 3;
+    settings.irodoriSpeakerGuidanceScale = 3.6;
+    settings.irodoriStyleGuidanceScale = 5.3;
+    settings.irodoriTagGuidanceScale = 5.5;
+    settings.irodoriGuidanceScale = "";
+    saveLocalTtsUiSettings();
+    reloadLocalTtsProviderUI(providerId);
+    toastr.success("已填入 Irodori v5 表现力 / ASMR 推荐 CFG（3.0 / 3.6 / 5.3 / 5.5）");
+  });
+  container.querySelector('[data-acpp-action="reset-irodori-default-cfg"]')?.addEventListener("click", () => {
+    const settings = getLocalTtsSettings(providerId);
+    settings.irodoriTextGuidanceScale = 3;
+    settings.irodoriSpeakerGuidanceScale = 5;
+    settings.irodoriStyleGuidanceScale = 5;
+    settings.irodoriTagGuidanceScale = 5;
+    settings.irodoriGuidanceScale = "";
+    saveLocalTtsUiSettings();
+    reloadLocalTtsProviderUI(providerId);
+    toastr.info("已恢复 Irodori v5 默认 CFG（3.0 / 5.0 / 5.0 / 5.0）");
+  });
+  container.querySelector('[data-acpp-action="apply-test-irodori-asmr-cfg"]')?.addEventListener("click", () => {
+    const setTestVal = (name, val) => {
+      const el = container.querySelector(`[data-acpp-test-field="${name}"]`);
+      if (el) el.value = val;
+    };
+    setTestVal("guidanceScale", "");
+    setTestVal("textGuidanceScale", "3");
+    setTestVal("speakerGuidanceScale", "3.6");
+    setTestVal("styleGuidanceScale", "5.3");
+    setTestVal("tagGuidanceScale", "5.5");
+    updateAudioCppTestJsonPreview(container, providerId);
+    toastr.success("本次测试已填入表现力 CFG（3.0 / 3.6 / 5.3 / 5.5）");
+  });
+  container.querySelector("[data-acpp-irodori-base-select]")?.addEventListener("change", (ev) => {
+    const root = extension_settingsLocalTts[extensionName];
+    const selected = String(ev.target?.value || "").trim();
+    if (!selected) return;
+    root.irodori_v5_base_preset = selected;
+    saveLocalTtsUiSettings();
+    refreshAudioCppIrodoriPresetStatus(container);
+    const info = classifyPresetForDerivation(selected, root.test_context_profiles?.[selected]);
+    if (!info.compatible) {
+      toastr.info(`所选预设「${selected}」未检测到 <VOICE>/<BGM> 标记，派生时将采用通用兜底位置注入规则。`);
+    }
+  });
+  container.querySelector('[data-acpp-action="gen-irodori-preset"]')?.addEventListener("click", () => {
+    const root = extension_settingsLocalTts[extensionName];
+    const baseName = resolveSelectedBasePresetName(root, "irodori_v5");
+    const res = ensureIrodoriV5DerivedPreset(root, { baseName, force: true });
+    if (!res.created) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」`);
+      return;
+    }
+    saveLocalTtsUiSettings();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshLongSplitPresetStatus(root);
+    refreshMultilangPresetStatus(root);
+    refreshAudioCppIrodoriPresetStatus(container);
+    toastr.success(`已基于「${res.baseName}」生成/同步「${res.name}」（原预设未改动）`);
+  });
+  container.querySelector('[data-acpp-action="use-irodori-preset"]')?.addEventListener("click", () => {
+    const root = extension_settingsLocalTts[extensionName];
+    const baseName = resolveSelectedBasePresetName(root, "irodori_v5");
+    const res = ensureIrodoriV5DerivedPreset(root, { baseName, force: false });
+    if (!res.name || !root?.test_context_profiles?.[res.name]) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」，无法创建 Irodori v5 专用预设`);
+      return;
+    }
+    root.llm_request_type_configs = root.llm_request_type_configs || {};
+    root.llm_request_type_configs.main_sfx = {
+      ...(root.llm_request_type_configs.main_sfx || {}),
+      context_profile: res.name
+    };
+    saveLocalTtsUiSettings();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshLongSplitPresetStatus(root);
+    refreshMultilangPresetStatus(root);
+    refreshAudioCppIrodoriPresetStatus(container);
+    toastr.success(`已将正文音效预设切换为「${res.name}」${res.created ? "（已自动创建）" : ""}`);
+  });
+  container.querySelector('[data-acpp-action="restore-irodori-base-preset"]')?.addEventListener("click", () => {
+    const root = extension_settingsLocalTts[extensionName];
+    const baseName = resolveSelectedBasePresetName(root, "irodori_v5");
+    if (!baseName || !root?.test_context_profiles?.[baseName]) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」`);
+      return;
+    }
+    root.llm_request_type_configs = root.llm_request_type_configs || {};
+    root.llm_request_type_configs.main_sfx = {
+      ...(root.llm_request_type_configs.main_sfx || {}),
+      context_profile: baseName
+    };
+    saveLocalTtsUiSettings();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshLongSplitPresetStatus(root);
+    refreshMultilangPresetStatus(root);
+    refreshAudioCppIrodoriPresetStatus(container);
+    toastr.success(`已将正文音效预设切回源预设「${baseName}」`);
+  });
+  container.querySelector('[data-acpp-action="export-irodori-preset"]')?.addEventListener("click", () => {
+    const root = extension_settingsLocalTts[extensionName];
+    const baseName = resolveSelectedBasePresetName(root, "irodori_v5");
+    const targetName = baseName ? getDerivedPresetName(baseName, "irodori_v5") : "";
+    if (!targetName || !root?.test_context_profiles?.[targetName]) {
+      const res = ensureIrodoriV5DerivedPreset(root, { baseName, force: false });
+      if (!res.created) {
+        toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」，无法导出`);
+        return;
+      }
+      saveLocalTtsUiSettings();
+      refreshAudioCppIrodoriPresetStatus(container);
+    }
+    localTtsUiDownloadJson(`${targetName}.json`, {
+      [targetName]: root.test_context_profiles[targetName]
+    });
+  });
+  container.querySelector("[data-acpp-test-model]")?.addEventListener("change", () => syncAudioCppTestUI(container, providerId));
+  container.querySelector("[data-acpp-test-voice]")?.addEventListener("change", () => syncAudioCppTestUI(container, providerId));
+  container.querySelectorAll("[data-acpp-test-field]").forEach((el) => {
+    el.addEventListener("input", () => updateAudioCppTestJsonPreview(container, providerId));
+    el.addEventListener("change", () => updateAudioCppTestJsonPreview(container, providerId));
+  });
+  container.querySelectorAll('[data-lt-field="testText"], [data-lt-field="testEmoText"], [data-lt-field="extraOptionsJson"], [data-lt-field="defaultRefText"], [data-lt-field="cosyvoiceTextChunkSize"]').forEach((el) => {
+    el.addEventListener("input", () => updateAudioCppTestJsonPreview(container, providerId));
+  });
+  container.querySelectorAll("[data-acpp-insert-tag]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const textarea = container.querySelector("#audiocpp_test_text");
+      if (!textarea) return;
+      const tag = String(btn.dataset.acppInsertTag || "");
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? textarea.value.length;
+      const selected = textarea.value.slice(start, end);
+      let insertText = tag;
+      if (btn.dataset.acppTagType === "scope") {
+        insertText = `<${tag}>${selected || "ここにテキスト"}</${tag}>`;
+      }
+      textarea.value = textarea.value.slice(0, start) + insertText + textarea.value.slice(end);
+      textarea.focus();
+      const settings = getLocalTtsSettings(providerId);
+      settings.testText = textarea.value;
+      saveLocalTtsUiSettings();
+      updateAudioCppTestJsonPreview(container, providerId);
+    });
+  });
+  container.querySelectorAll("[data-acpp-fill-sample]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sample = String(btn.dataset.acppFillSample || "");
+      const textarea = container.querySelector("#audiocpp_test_text");
+      if (!textarea) return;
+      textarea.value = sample;
+      const settings = getLocalTtsSettings(providerId);
+      settings.testText = sample;
+      saveLocalTtsUiSettings();
+      updateAudioCppTestJsonPreview(container, providerId);
+    });
+  });
+  container.querySelectorAll("[data-acpp-fill-instruct]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = container.querySelector('[data-acpp-test-field="instruct"]');
+      if (!input) return;
+      input.value = String(btn.dataset.acppFillInstruct || "");
+      updateAudioCppTestJsonPreview(container, providerId);
+    });
+  });
+  container.querySelectorAll("[data-acpp-fill-style]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = container.querySelector('[data-acpp-test-field="styleInstruct"]');
+      if (!input) return;
+      input.value = String(btn.dataset.acppFillStyle || "");
+      updateAudioCppTestJsonPreview(container, providerId);
+    });
+  });
+  container.querySelector('[data-acpp-action="random-seed"]')?.addEventListener("click", () => {
+    const input = container.querySelector('[data-acpp-test-field="seed"]');
+    if (!input) return;
+    input.value = String(Math.floor(Math.random() * 4294967295));
+    updateAudioCppTestJsonPreview(container, providerId);
+  });
+  container.querySelector('[data-acpp-action="clear-seed"]')?.addEventListener("click", () => {
+    const input = container.querySelector('[data-acpp-test-field="seed"]');
+    if (!input) return;
+    input.value = "";
+    updateAudioCppTestJsonPreview(container, providerId);
+  });
+  container.querySelector('[data-acpp-action="copy-json"]')?.addEventListener("click", async () => {
+    const pre = container.querySelector("[data-acpp-test-json-preview]");
+    if (!pre) return;
+    try {
+      await navigator.clipboard.writeText(pre.textContent || "");
+      toastr.success("已复制请求 JSON");
+    } catch (_) {
+      toastr.warning("复制失败，请手动选中复制");
+    }
+  });
+}
+
+function bindLocalTtsActionEvents(container, providerId) {
+  container.querySelector('[data-lt-action="ping"]')?.addEventListener("click", () => {
+    void localTtsUiRefreshHealthStatus(providerId);
+  });
+  container.querySelector('[data-lt-action="unload"]')?.addEventListener("click", async function() {
+    const status = container.querySelector("[data-lt-ping-status]");
+    const originalHtml = this.innerHTML;
+    this.disabled = true;
+    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 释放中...';
+    try {
+      const result = await localTtsUnload(providerId, { timeoutMs: 120000 });
+      localTtsLoadedHints.delete(providerId);
+      const unloadedList = Array.isArray(result?.unloadedIds) && result.unloadedIds.length ? `（${result.unloadedIds.join(", ")}）` : "";
+      const message = result?.unloaded === false ? "模型本来未加载，已确认释放" : `已释放模型显存${unloadedList}`;
+      if (status) {
+        status.textContent = message;
+        status.style.color = "#22c55e";
+      }
+      toastr.success(message);
+    } catch (error) {
+      if (status) {
+        status.textContent = `释放失败：${error?.message || error}`;
+        status.style.color = "#ef4444";
+      }
+      toastr.error(`释放显存失败：${error?.message || error}`);
+    } finally {
+      this.disabled = false;
+      this.innerHTML = originalHtml;
+    }
+  });
+  container.querySelector('[data-lt-action="test"]')?.addEventListener("click", () => {
+    void handleLocalTtsTestSynthesis(providerId);
+  });
+  container.querySelector("[data-acpp-model-select]")?.addEventListener("change", () => {
+    const settings = getLocalTtsSettings(providerId);
+    const models = getAudioCppMergedModels(settings);
+    const familyBadge = container.querySelector("[data-acpp-active-family]");
+    if (familyBadge) {
+      familyBadge.textContent = `当前默认模型 family：${inferAudioCppModelFamily(settings.model, models)}`;
+    }
+    renderAudioCppParamTabs(container, providerId);
+    renderLocalTtsVoices(providerId);
+    syncAudioCppTestUI(container, providerId);
+  });
+  if (getLocalTtsProviderDef(providerId)?.protocol === "audiocpp") {
+    bindAudioCppExtraUiEvents(container, providerId);
+  }
+}
+
+function reloadLocalTtsProviderUI(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  const def = getLocalTtsProviderDef(providerId);
+  ensureLocalTtsMatchingProfiles(providerId);
+  const settings = getLocalTtsSettings(providerId);
+  if (def?.supportsPerVoiceModel) {
+    renderAudioCppModelSelects(providerId);
+    renderAudioCppRefDirs(providerId);
+    refreshAudioCppIrodoriPresetStatus(container);
+  }
+  container.querySelectorAll("[data-lt-field]").forEach((el) => {
+    const field = el.dataset.ltField;
+    const value = settings[field];
+    if (el.type === "checkbox") el.checked = Boolean(value);
+    else el.value = value ?? "";
+  });
+  container.querySelectorAll("[data-lt-field-number]").forEach((el) => {
+    const field = el.dataset.ltFieldNumber;
+    el.value = settings[field] ?? "";
+  });
+  renderLocalTtsEmotionVectorInputs(providerId);
+  renderLocalTtsEmotionModeUI(providerId);
+  renderLocalTtsVoices(providerId);
+  renderLocalTtsVoiceSelects(providerId);
+  renderLocalTtsMatchingUI(providerId);
+}
+
+function reloadLocalTtsSettingsUI() {
+  for (const providerId of Object.keys(LOCAL_TTS_PROVIDER_DEFS)) {
+    if (getLocalTtsUiContainer(providerId)) reloadLocalTtsProviderUI(providerId);
+  }
+}
+
+function initLocalTtsProviderUI(providerId) {
+  const container = getLocalTtsUiContainer(providerId);
+  if (!container) return;
+  ensureLocalTtsMatchingProfiles(providerId);
+  if (!localTtsUiInitializedProviders[providerId]) {
+    localTtsUiInitializedProviders[providerId] = true;
+    bindLocalTtsFieldEvents(container, providerId);
+    bindLocalTtsEmotionVectorEvents(container, providerId);
+    bindLocalTtsVoiceEvents(container, providerId);
+    bindLocalTtsMatchingEvents(container, providerId);
+    bindLocalTtsActionEvents(container, providerId);
+  }
+  reloadLocalTtsProviderUI(providerId);
+}
+
+function initLocalTtsSettings() {
+  for (const providerId of Object.keys(LOCAL_TTS_PROVIDER_DEFS)) {
+    initLocalTtsProviderUI(providerId);
+    if (getLocalTtsUiContainer(providerId)) {
+      setTimeout(() => { void localTtsUiRefreshHealthStatus(providerId); }, 200);
+    }
+  }
 }
 
 // utils/ui-minimax-music.js
@@ -42195,6 +50745,540 @@ function adjustPresetBoxPosition(wrapper, dropdown) {
 }
 
 // utils/ui.js
+function refreshAutoSwitchPresetStatus(settings4) {
+  const statusEl = document.getElementById("auto_switch_preset_status");
+  const selectEl = document.getElementById("auto_switch_base_preset_select");
+  if (!statusEl && !selectEl) return;
+  const profiles = settings4?.test_context_profiles || {};
+  const baseName = selectEl
+    ? populateDerivedBasePresetSelect(selectEl, settings4, "auto_switch")
+    : resolveSelectedBasePresetName(settings4, "auto_switch");
+  const targetName = baseName ? getDerivedPresetName(baseName, "auto_switch") : "";
+  const hasBase = Boolean(baseName && profiles[baseName]);
+  const hasTarget = Boolean(targetName && profiles[targetName]);
+  const activeCtx = settings4?.llm_request_type_configs?.main_sfx?.context_profile || "未设置";
+  const targetState = hasTarget ? (activeCtx === targetName ? "已启用" : "已生成（未切换）") : "未生成";
+  if (statusEl) {
+    statusEl.textContent = `当前正文音效预设：${activeCtx} | 所选源预设：${baseName || "无"} | 「${targetName || "未选择"}」：${targetState}`;
+  }
+  const syncBtn = document.getElementById("long_split_sync_preset_btn");
+  const useBtn = document.getElementById("long_split_use_preset_btn");
+  const restoreBtn = document.getElementById("long_split_restore_orig_btn");
+  const exportBtn = document.getElementById("long_split_export_preset_btn");
+  if (syncBtn) {
+    syncBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(syncBtn, targetName ? `生成/同步「${targetName}」` : "生成/同步自动开关版");
+  }
+  if (useBtn) {
+    useBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(useBtn, targetName ? `切换为「${targetName}」` : "切换为自动开关版");
+  }
+  if (restoreBtn) {
+    restoreBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(restoreBtn, baseName ? `切回源预设「${baseName}」` : "切回源预设");
+  }
+  if (exportBtn) {
+    exportBtn.disabled = !hasBase;
+    setButtonLabelKeepIcon(exportBtn, targetName ? `导出「${targetName}」JSON` : "导出 JSON");
+  }
+}
+function refreshLongSplitPresetStatus(settings4) {
+  refreshAutoSwitchPresetStatus(settings4);
+}
+function syncLongDialogueSplitSettingsUI(settings4) {
+  const cfg = getLongDialogueSplitSettings(settings4);
+  settings4.long_dialogue_split = cfg;
+  $("#long_split_enabled").prop("checked", cfg.enabled);
+  $("#long_split_threshold").val(cfg.threshold).prop("disabled", !cfg.enabled);
+  refreshAutoSwitchPresetStatus(settings4);
+}
+function refreshMultilangPresetStatus(settings4) {
+  refreshAutoSwitchPresetStatus(settings4);
+}
+function renderMultilangCharRulesUI(settings4) {
+  const listEl = document.getElementById("multilang_char_rules_list");
+  if (!listEl) return;
+  const ml = getMultilangSettings(settings4);
+  listEl.innerHTML = "";
+  if (ml.characterRules.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size:12px; opacity:.65;";
+    empty.textContent = "\u6682\u65E0\u89D2\u8272\u89C4\u5219\uFF08\u6240\u6709\u5BF9\u767D\u5C06\u6309\u4E0A\u65B9\u300C\u9ED8\u8BA4\u5BF9\u767D\u914D\u97F3\u8BED\u79CD\u300D\u5904\u7406\uFF09\u3002";
+    listEl.appendChild(empty);
+    return;
+  }
+  ml.characterRules.forEach((rule, index) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:grid; grid-template-columns:minmax(110px,1fr) 115px minmax(130px,1fr) auto; gap:8px; align-items:center;";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "st-is-text-input ml-rule-pattern";
+    input.placeholder = "\u89D2\u8272\u540D\u6216\u97F3\u8272\u540D\uFF08\u9017\u53F7\u5206\u9694\u522B\u540D\uFF09";
+    input.value = rule.pattern || "";
+    input.addEventListener("input", () => {
+      const s = extension_settings42[extensionName];
+      const cur = getMultilangSettings(s);
+      if (cur.characterRules[index]) {
+        cur.characterRules[index].pattern = input.value.trim();
+        s.multilang_dialogue = cur;
+        saveSettingsDebounced24();
+      }
+    });
+    const select = document.createElement("select");
+    select.className = "st-is-select ml-rule-lang";
+    [
+      { value: "orig", label: "\u4FDD\u7559\u539F\u6587" },
+      { value: "zh", label: "\u4E2D\u6587 (zh)" },
+      { value: "en", label: "\u82F1\u6587 (en)" },
+      { value: "ja", label: "\u65E5\u6587 (ja)" }
+    ].forEach((optData) => {
+      const opt = document.createElement("option");
+      opt.value = optData.value;
+      opt.textContent = optData.label;
+      if (rule.language === optData.value) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener("change", () => {
+      const s = extension_settings42[extensionName];
+      const cur = getMultilangSettings(s);
+      if (cur.characterRules[index]) {
+        cur.characterRules[index].language = select.value;
+        s.multilang_dialogue = cur;
+        saveSettingsDebounced24();
+      }
+    });
+    const speakerInput = document.createElement("input");
+    speakerInput.type = "text";
+    speakerInput.className = "st-is-text-input ml-rule-speaker";
+    speakerInput.placeholder = "\u6307\u5B9A\u97F3\u8272\uFF08\u53EF\u9009\uFF0C\u7559\u7A7A\u81EA\u52A8\uFF09";
+    speakerInput.value = rule.speaker || "";
+    speakerInput.addEventListener("input", () => {
+      const s = extension_settings42[extensionName];
+      const cur = getMultilangSettings(s);
+      if (cur.characterRules[index]) {
+        cur.characterRules[index].speaker = speakerInput.value.trim();
+        s.multilang_dialogue = cur;
+        saveSettingsDebounced24();
+      }
+    });
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "st-is-icon-btn danger ml-rule-delete";
+    delBtn.title = "\u5220\u9664\u89C4\u5219";
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.addEventListener("click", () => {
+      const s = extension_settings42[extensionName];
+      const cur = getMultilangSettings(s);
+      cur.characterRules.splice(index, 1);
+      s.multilang_dialogue = cur;
+      renderMultilangCharRulesUI(s);
+      saveSettingsDebounced24();
+    });
+    row.appendChild(input);
+    row.appendChild(select);
+    row.appendChild(speakerInput);
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+}
+function syncMultilangSettingsUI(settings4) {
+  const ml = getMultilangSettings(settings4);
+  settings4.multilang_dialogue = ml;
+  $("#multilang_enabled").prop("checked", ml.enabled);
+  $("#multilang_config_body").toggle(ml.enabled);
+  MULTILANG_LANG_CODES.forEach((code) => {
+    $(`#multilang_out_${code}`).prop("checked", ml.outputLanguages.includes(code));
+  });
+  $("#multilang_default_voice_lang").val(ml.defaultVoiceLanguage);
+  $("#multilang_cosyvoice_crosslingual").prop("checked", ml.cosyvoiceAutoCrossLingual);
+  renderMultilangCharRulesUI(settings4);
+  refreshMultilangPresetStatus(settings4);
+  try { syncGlossarySettingsUI(settings4); } catch (_) {}
+  try { syncPronunciationSettingsUI(settings4); } catch (_) {}
+}
+var _selectedGlossaryPackId = "";
+var _selectedPronPackId = "";
+function getDictScopeLabel(scope) {
+  if (scope === "character") return "角色卡";
+  if (scope === "chat") return "消息";
+  return "全局";
+}
+function formatDictContextStatus(cfg, ctxInfo, activePacks, itemCount, itemLabel) {
+  const ch = ctxInfo.characterName || "未选中";
+  const chat = ctxInfo.chatName || "未选中";
+  const matchedNames = activePacks.map((p) => `${p.name}(${getDictScopeLabel(p.scope)})`).join("、") || "无";
+  const state = cfg.enabled ? `已启用，生效 ${itemCount} ${itemLabel}` : "总开关已关闭";
+  return `当前角色卡：${ch} | 当前消息：${chat} | ${state} | 命中词库：${matchedNames}`;
+}
+function renderGlossaryEntriesList(pack, settings4) {
+  const listEl = document.getElementById("glossary_entries_list");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+  if (!pack || !Array.isArray(pack.entries) || pack.entries.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size:12px; opacity:.65; padding:4px 0;";
+    empty.textContent = "暂无词条，点击下方「添加词条」新增专有名词对照。";
+    listEl.appendChild(empty);
+    return;
+  }
+  pack.entries.forEach((entry, index) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:grid; grid-template-columns:minmax(80px,1fr) minmax(85px,1fr) minmax(85px,1fr) minmax(70px,0.9fr) auto; gap:6px; align-items:center;";
+    const makeInput = (field, placeholder) => {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "st-is-text-input";
+      inp.placeholder = placeholder;
+      inp.value = entry[field] || "";
+      inp.addEventListener("input", () => {
+        entry[field] = inp.value.trim();
+        saveSettingsDebounced24();
+        refreshGlossaryContextStatus(settings4);
+      });
+      return inp;
+    };
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "st-is-icon-btn danger";
+    delBtn.title = "删除词条";
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.addEventListener("click", () => {
+      pack.entries.splice(index, 1);
+      saveSettingsDebounced24();
+      renderGlossaryEntriesList(pack, settings4);
+      refreshGlossaryContextStatus(settings4);
+    });
+    row.appendChild(makeInput("source", "原词（如：源石）"));
+    row.appendChild(makeInput("ja", "日文（オリジニウム）"));
+    row.appendChild(makeInput("en", "英文（Originium）"));
+    row.appendChild(makeInput("note", "备注/可选中文"));
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+}
+function refreshGlossaryContextStatus(settings4) {
+  const el = document.getElementById("glossary_context_status");
+  if (!el) return;
+  const cfg = getTranslationGlossarySettings(settings4);
+  const ctxInfo = getCurrentSillyTavernScopeInfo();
+  const active = collectActiveGlossaryEntries(settings4, ctxInfo);
+  el.textContent = formatDictContextStatus(cfg, ctxInfo, active.activePacks, active.entries.length, "条词条");
+}
+function syncGlossarySettingsUI(settings4) {
+  if (!settings4) return;
+  const cfg = getTranslationGlossarySettings(settings4);
+  settings4.translation_glossaries = cfg;
+  $("#glossary_enabled").prop("checked", cfg.enabled);
+  const sel = document.getElementById("glossary_pack_select");
+  if (sel) {
+    sel.innerHTML = "";
+    cfg.packs.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      const scopeTag = getDictScopeLabel(p.scope);
+      const targetTag = p.scope !== "global" && p.target ? `:${p.target}` : "";
+      opt.textContent = `${p.enabled ? "" : "[停用] "}${p.name} [${scopeTag}${targetTag}] (${p.entries.length})`;
+      sel.appendChild(opt);
+    });
+    if (!_selectedGlossaryPackId || !cfg.packs.some((p) => p.id === _selectedGlossaryPackId)) {
+      _selectedGlossaryPackId = cfg.packs[0]?.id || "";
+    }
+    sel.value = _selectedGlossaryPackId;
+  }
+  const activePack = cfg.packs.find((p) => p.id === _selectedGlossaryPackId) || cfg.packs[0] || null;
+  const editor = document.getElementById("glossary_pack_editor");
+  if (editor) editor.style.display = activePack ? "flex" : "none";
+  if (activePack) {
+    $("#glossary_pack_name").val(activePack.name);
+    $("#glossary_pack_scope").val(activePack.scope);
+    $("#glossary_pack_enabled").prop("checked", activePack.enabled);
+    $("#glossary_pack_target").val(activePack.target || "");
+    const targetRow = document.getElementById("glossary_pack_target_row");
+    if (targetRow) targetRow.style.display = activePack.scope === "global" ? "none" : "flex";
+    const fillBtn = document.getElementById("glossary_pack_fill_current_btn");
+    if (fillBtn) fillBtn.title = activePack.scope === "chat" ? "填入当前消息名称" : "填入当前角色卡名称";
+    renderGlossaryEntriesList(activePack, settings4);
+  }
+  refreshGlossaryContextStatus(settings4);
+}
+function renderPronPreview(settings4) {
+  const outEl = document.getElementById("pron_preview_output");
+  if (!outEl) return;
+  const sample = String($("#pron_preview_input").val() || "").trim();
+  if (!sample) {
+    outEl.textContent = "在上方输入一句话，即可实时查看各 TTS 引擎编译后的发送文本（播放器字幕始终保持原文）。";
+    return;
+  }
+  const channel = String($("#pron_preview_channel").val() || "voice");
+  const isNarration = channel === "narration";
+  const rawLang = String($("#pron_preview_lang").val() || "auto");
+  const language = rawLang === "auto" ? "" : rawLang;
+  const targets = [
+    { label: "Fish Audio      ", provider: "fish", modelFamily: "" },
+    { label: "IndexTTS 2.5    ", provider: "audiocpp", modelFamily: "index_tts2" },
+    { label: "CosyVoice 3     ", provider: "audiocpp", modelFamily: "cosyvoice3" },
+    { label: "OmniVoice       ", provider: "audiocpp", modelFamily: "omnivoice" },
+    { label: "Irodori v5      ", provider: "audiocpp", modelFamily: "irodori_tts_v5" },
+    { label: "MiniMax         ", provider: "minimax", modelFamily: "" },
+    { label: "Edge TTS        ", provider: "edge", modelFamily: "" }
+  ];
+  const lines = targets.map((t) => {
+    const res = compileTtsPronunciationText(sample, {
+      provider: t.provider,
+      modelFamily: t.modelFamily,
+      language,
+      isNarration,
+      rootSettings: settings4
+    });
+    const extra = t.provider === "minimax" && res.minimaxToneEntries.length > 0
+      ? `  [pronunciation_dict: ${res.minimaxToneEntries.join(", ")}]`
+      : "";
+    return `${t.label}→ ${res.text}${extra}`;
+  });
+  outEl.textContent = lines.join("\n");
+}
+function renderPronEntriesList(pack, settings4) {
+  const listEl = document.getElementById("pron_entries_list");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+  if (!pack || !Array.isArray(pack.entries) || pack.entries.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size:12px; opacity:.65; padding:4px 0;";
+    empty.textContent = "暂无规则，点击下方「添加矫正规则」新增多音字、假名注音或断句停顿。";
+    listEl.appendChild(empty);
+    return;
+  }
+  pack.entries.forEach((entry, index) => {
+    const card = document.createElement("div");
+    card.style.cssText = "border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:7px; background:rgba(255,255,255,0.02); display:flex; flex-direction:column; gap:6px;";
+    const topRow = document.createElement("div");
+    topRow.style.cssText = "display:grid; grid-template-columns:115px 78px 72px minmax(100px,1fr) auto auto; gap:6px; align-items:center;";
+    const typeSel = document.createElement("select");
+    typeSel.className = "st-is-select";
+    [
+      ["zh_pinyin", "中文多音拼音"],
+      ["ja_kana", "日文假名注音"],
+      ["pause", "断句 / 停顿"],
+      ["replace", "直接/正则替换"]
+    ].forEach(([val, label]) => {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      typeSel.appendChild(o);
+    });
+    typeSel.value = entry.type;
+    typeSel.addEventListener("change", () => {
+      entry.type = typeSel.value;
+      saveSettingsDebounced24();
+      renderPronEntriesList(pack, settings4);
+      renderPronPreview(settings4);
+    });
+    const chSel = document.createElement("select");
+    chSel.className = "st-is-select";
+    [["all", "全部"], ["voice", "仅对白"], ["narration", "仅旁白"]].forEach(([val, label]) => {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      chSel.appendChild(o);
+    });
+    chSel.value = entry.channel;
+    chSel.addEventListener("change", () => {
+      entry.channel = chSel.value;
+      saveSettingsDebounced24();
+      renderPronPreview(settings4);
+    });
+    const langSel = document.createElement("select");
+    langSel.className = "st-is-select";
+    [["all", "全语"], ["zh", "zh"], ["ja", "ja"], ["en", "en"]].forEach(([val, label]) => {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      langSel.appendChild(o);
+    });
+    langSel.value = entry.lang;
+    langSel.addEventListener("change", () => {
+      entry.lang = langSel.value;
+      saveSettingsDebounced24();
+      renderPronPreview(settings4);
+    });
+    const srcInp = document.createElement("input");
+    srcInp.type = "text";
+    srcInp.className = "st-is-text-input";
+    srcInp.placeholder = entry.isRegex ? "正则匹配表达式" : "匹配原词（如：重来 / 源石）";
+    srcInp.value = entry.source || "";
+    srcInp.addEventListener("input", () => {
+      entry.source = srcInp.value;
+      saveSettingsDebounced24();
+      refreshPronContextStatus(settings4);
+      renderPronPreview(settings4);
+    });
+    const enLabel = document.createElement("label");
+    enLabel.style.cssText = "display:inline-flex; align-items:center; gap:3px; font-size:11px; cursor:pointer; white-space:nowrap;";
+    const enChk = document.createElement("input");
+    enChk.type = "checkbox";
+    enChk.style.width = "auto";
+    enChk.checked = entry.enabled !== false;
+    enChk.addEventListener("change", () => {
+      entry.enabled = enChk.checked;
+      saveSettingsDebounced24();
+      refreshPronContextStatus(settings4);
+      renderPronPreview(settings4);
+    });
+    enLabel.appendChild(enChk);
+    enLabel.appendChild(document.createTextNode("启"));
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "st-is-icon-btn danger";
+    delBtn.title = "删除规则";
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.addEventListener("click", () => {
+      pack.entries.splice(index, 1);
+      saveSettingsDebounced24();
+      renderPronEntriesList(pack, settings4);
+      refreshPronContextStatus(settings4);
+      renderPronPreview(settings4);
+    });
+    topRow.appendChild(typeSel);
+    topRow.appendChild(chSel);
+    topRow.appendChild(langSel);
+    topRow.appendChild(srcInp);
+    topRow.appendChild(enLabel);
+    topRow.appendChild(delBtn);
+    const botRow = document.createElement("div");
+    botRow.style.cssText = "display:flex; gap:6px; flex-wrap:wrap; align-items:center;";
+    if (entry.type === "pause") {
+      const posSel = document.createElement("select");
+      posSel.className = "st-is-select";
+      posSel.style.width = "auto";
+      [["after", "词后插入"], ["before", "词前插入"], ["replace", "替换为停顿"]].forEach(([v, l]) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = l;
+        posSel.appendChild(o);
+      });
+      posSel.value = entry.pausePos || "after";
+      posSel.addEventListener("change", () => {
+        entry.pausePos = posSel.value;
+        saveSettingsDebounced24();
+        renderPronPreview(settings4);
+      });
+      const strSel = document.createElement("select");
+      strSel.className = "st-is-select";
+      strSel.style.width = "auto";
+      [["short", "短停顿"], ["long", "长停顿"]].forEach(([v, l]) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = l;
+        strSel.appendChild(o);
+      });
+      strSel.value = entry.pauseStrength || "short";
+      strSel.addEventListener("change", () => {
+        entry.pauseStrength = strSel.value;
+        saveSettingsDebounced24();
+        renderPronPreview(settings4);
+      });
+      botRow.appendChild(posSel);
+      botRow.appendChild(strSel);
+    } else {
+      const valInp = document.createElement("input");
+      valInp.type = "text";
+      valInp.className = "st-is-text-input";
+      valInp.style.flex = "1";
+      valInp.style.minWidth = "140px";
+      valInp.placeholder = entry.type === "zh_pinyin"
+        ? "数字声调拼音，如：chong2 lai2（= 保留原字）"
+        : (entry.type === "ja_kana" ? "平/片假名读音，如：オリジニウム" : "替换文本（支持 {break} / {long_break}）");
+      valInp.value = entry.value || "";
+      valInp.addEventListener("input", () => {
+        entry.value = valInp.value;
+        saveSettingsDebounced24();
+        renderPronPreview(settings4);
+      });
+      botRow.appendChild(valInp);
+      if (entry.type === "zh_pinyin" || entry.type === "ja_kana") {
+        const fbInp = document.createElement("input");
+        fbInp.type = "text";
+        fbInp.className = "st-is-text-input";
+        fbInp.style.flex = "1";
+        fbInp.style.minWidth = "130px";
+        fbInp.placeholder = entry.type === "zh_pinyin"
+          ? "可选：Edge 兜底同音字（如：虫来）"
+          : "可选：Fish OpenJTalk 重音罗马音";
+        fbInp.value = entry.fallback || "";
+        fbInp.addEventListener("input", () => {
+          entry.fallback = fbInp.value;
+          saveSettingsDebounced24();
+          renderPronPreview(settings4);
+        });
+        botRow.appendChild(fbInp);
+      }
+    }
+    const reLabel = document.createElement("label");
+    reLabel.style.cssText = "display:inline-flex; align-items:center; gap:3px; font-size:11px; opacity:.8; cursor:pointer; white-space:nowrap;";
+    const reChk = document.createElement("input");
+    reChk.type = "checkbox";
+    reChk.style.width = "auto";
+    reChk.checked = Boolean(entry.isRegex);
+    reChk.addEventListener("change", () => {
+      entry.isRegex = reChk.checked;
+      saveSettingsDebounced24();
+      srcInp.placeholder = entry.isRegex ? "正则匹配表达式" : "匹配原词（如：重来 / 源石）";
+      renderPronPreview(settings4);
+    });
+    reLabel.appendChild(reChk);
+    reLabel.appendChild(document.createTextNode("正则"));
+    botRow.appendChild(reLabel);
+    card.appendChild(topRow);
+    card.appendChild(botRow);
+    listEl.appendChild(card);
+  });
+}
+function refreshPronContextStatus(settings4) {
+  const el = document.getElementById("pron_context_status");
+  if (!el) return;
+  const cfg = getPronunciationCorrectionSettings(settings4);
+  const ctxInfo = getCurrentSillyTavernScopeInfo();
+  const active = collectActivePronunciationRules(settings4, { channel: "voice", language: "", ctxInfo });
+  el.textContent = formatDictContextStatus(cfg, ctxInfo, active.activePacks, active.rules.length, "条规则");
+}
+function syncPronunciationSettingsUI(settings4) {
+  if (!settings4) return;
+  const cfg = getPronunciationCorrectionSettings(settings4);
+  settings4.pronunciation_correction = cfg;
+  $("#pron_corr_enabled").prop("checked", cfg.enabled);
+  const sel = document.getElementById("pron_pack_select");
+  if (sel) {
+    sel.innerHTML = "";
+    cfg.packs.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      const scopeTag = getDictScopeLabel(p.scope);
+      const targetTag = p.scope !== "global" && p.target ? `:${p.target}` : "";
+      opt.textContent = `${p.enabled ? "" : "[停用] "}${p.name} [${scopeTag}${targetTag}] (${p.entries.length})`;
+      sel.appendChild(opt);
+    });
+    if (!_selectedPronPackId || !cfg.packs.some((p) => p.id === _selectedPronPackId)) {
+      _selectedPronPackId = cfg.packs[0]?.id || "";
+    }
+    sel.value = _selectedPronPackId;
+  }
+  const activePack = cfg.packs.find((p) => p.id === _selectedPronPackId) || cfg.packs[0] || null;
+  const editor = document.getElementById("pron_pack_editor");
+  if (editor) editor.style.display = activePack ? "flex" : "none";
+  if (activePack) {
+    $("#pron_pack_name").val(activePack.name);
+    $("#pron_pack_scope").val(activePack.scope);
+    $("#pron_pack_enabled").prop("checked", activePack.enabled);
+    $("#pron_pack_target").val(activePack.target || "");
+    const targetRow = document.getElementById("pron_pack_target_row");
+    if (targetRow) targetRow.style.display = activePack.scope === "global" ? "none" : "flex";
+    const fillBtn = document.getElementById("pron_pack_fill_current_btn");
+    if (fillBtn) fillBtn.title = activePack.scope === "chat" ? "填入当前消息名称" : "填入当前角色卡名称";
+    renderPronEntriesList(activePack, settings4);
+  }
+  refreshPronContextStatus(settings4);
+  renderPronPreview(settings4);
+}
 function onEnablePluginInput(event) {
   const value = Boolean($(event.target).prop("checked"));
   extension_settings42[extensionName].enable_plugin = value;
@@ -42302,7 +51386,7 @@ function ensureEnabledChannels(settings4) {
   }
   return settings4.enabled_channels;
 }
-function syncEngineSelectVisibility(selectSelector, enabledEngines, onFallbackChange) {
+function syncEngineSelectVisibility(selectSelector, enabledEngines, onFallbackChange, savedValue = "") {
   const selectEl = document.querySelector(selectSelector);
   if (!selectEl) return;
   const options = Array.from(selectEl.options || []);
@@ -42322,10 +51406,19 @@ function syncEngineSelectVisibility(selectSelector, enabledEngines, onFallbackCh
       firstFallbackValue = opt.value;
     }
   });
-  if (selectEl.value && !enabledEngines.has(selectEl.value) && firstFallbackValue) {
-    selectEl.value = firstFallbackValue;
-    if (typeof onFallbackChange === "function") {
-      onFallbackChange(firstFallbackValue);
+  const hasSaved = typeof savedValue === "string" && savedValue.length > 0;
+  const hasSavedOption = hasSaved && options.some((o) => o.value === savedValue);
+  if (hasSaved && hasSavedOption && enabledEngines.has(savedValue)) {
+    if (selectEl.value !== savedValue) {
+      selectEl.value = savedValue;
+    }
+  } else {
+    const currentVal = hasSaved ? savedValue : selectEl.value;
+    if (currentVal && (!enabledEngines.has(currentVal) || (hasSaved && !hasSavedOption)) && firstFallbackValue) {
+      selectEl.value = firstFallbackValue;
+      if (typeof onFallbackChange === "function") {
+        onFallbackChange(firstFallbackValue);
+      }
     }
   }
 }
@@ -42354,52 +51447,69 @@ function applyChannelVisibility({ saveIfFallback = false } = {}) {
       settings4.voice_tts_provider = nextVal;
       changed = true;
     }
-  });
+  }, settings4.voice_tts_provider);
   syncEngineSelectVisibility("#narration_engine", enabledEngines, (nextVal) => {
     if (settings4.narration_engine !== nextVal) {
       settings4.narration_engine = nextVal;
       changed = true;
     }
-  });
+  }, settings4.narration_engine);
   syncEngineSelectVisibility("#sa-audio-engine", enabledEngines, (nextVal) => {
     if (settings4.sleepAid && typeof settings4.sleepAid === "object" && settings4.sleepAid.audioEngine !== nextVal) {
       settings4.sleepAid.audioEngine = nextVal;
       changed = true;
     }
-  });
+  }, settings4.sleepAid?.audioEngine);
   if (changed && saveIfFallback) {
     saveSettingsDebounced24();
   }
 }
-var DEPRECATED_VOXCPM2_KEYS = [
+var DEPRECATED_LEGACY_LOCAL_TTS_KEYS = [
   "voxcpm2",
   "voxcpm2_character_matching_profiles",
-  "current_voxcpm2_character_matching_profile"
+  "current_voxcpm2_character_matching_profile",
+  "index_tts2",
+  "index_tts2_character_matching_profiles",
+  "current_index_tts2_character_matching_profile",
+  "indextts25",
+  "indextts25_character_matching_profiles",
+  "current_indextts25_character_matching_profile",
+  "cosyvoice3",
+  "cosyvoice3_character_matching_profiles",
+  "current_cosyvoice3_character_matching_profile",
+  "qwen3tts",
+  "qwen3tts_character_matching_profiles",
+  "current_qwen3tts_character_matching_profile"
 ];
+var DEPRECATED_LEGACY_LOCAL_TTS_ENGINES = ["voxcpm2", "index-tts2", "indextts25", "cosyvoice3", "qwen3tts"];
 function cleanupDeprecatedSettings(target) {
   if (!target || typeof target !== "object" || Array.isArray(target)) {
     return false;
   }
   let changed = false;
-  for (const key of DEPRECATED_VOXCPM2_KEYS) {
+  for (const key of DEPRECATED_LEGACY_LOCAL_TTS_KEYS) {
     if (Object.prototype.hasOwnProperty.call(target, key)) {
       delete target[key];
       changed = true;
     }
   }
-  if (target.enabled_channels && typeof target.enabled_channels === "object" && Object.prototype.hasOwnProperty.call(target.enabled_channels, "voxcpm2")) {
-    delete target.enabled_channels.voxcpm2;
-    changed = true;
+  if (target.enabled_channels && typeof target.enabled_channels === "object") {
+    for (const ch of DEPRECATED_LEGACY_LOCAL_TTS_ENGINES) {
+      if (Object.prototype.hasOwnProperty.call(target.enabled_channels, ch)) {
+        delete target.enabled_channels[ch];
+        changed = true;
+      }
+    }
   }
-  if (target.voice_tts_provider === "voxcpm2") {
+  if (DEPRECATED_LEGACY_LOCAL_TTS_ENGINES.includes(target.voice_tts_provider)) {
     target.voice_tts_provider = defaultSettings.voice_tts_provider;
     changed = true;
   }
-  if (target.narration_engine === "voxcpm2") {
+  if (DEPRECATED_LEGACY_LOCAL_TTS_ENGINES.includes(target.narration_engine)) {
     target.narration_engine = defaultSettings.narration_engine;
     changed = true;
   }
-  if (target.sleepAid && typeof target.sleepAid === "object" && target.sleepAid.audioEngine === "voxcpm2") {
+  if (target.sleepAid && typeof target.sleepAid === "object" && DEPRECATED_LEGACY_LOCAL_TTS_ENGINES.includes(target.sleepAid.audioEngine)) {
     target.sleepAid.audioEngine = defaultSettings.sleepAid?.audioEngine || "edge";
     changed = true;
   }
@@ -42520,6 +51630,7 @@ async function loadSettings(apply = true) {
   $("#mobile_low_power_spatial").prop("checked", !!settings4.mobile_low_power_spatial);
   $("#tts_request_balancing").prop("checked", settings4.tts_request_balancing);
   $("#offline_rendering_enabled").prop("checked", settings4.offline_rendering_enabled);
+$("#stream_playback_enabled").prop("checked", settings4.stream_playback_enabled === true);
   const playbackMode = settings4.playback_mode === "karaoke" || settings4.playback_mode === "lyrics" || settings4.playback_mode === "dialogue" ? settings4.playback_mode : settings4.enable_lyrics_player ? "lyrics" : "karaoke";
   settings4.playback_mode = playbackMode;
   settings4.enable_lyrics_player = playbackMode === "lyrics";
@@ -42532,6 +51643,13 @@ async function loadSettings(apply = true) {
   $("#voice_tts_provider").val(settings4.voice_tts_provider || "fish");
   $("#narration_engine").val(settings4.narration_engine || "edge");
   $("#nimoCloneStorage").val(settings4.nimoCloneStorage || "browser");
+  try {
+    syncLongDialogueSplitSettingsUI(settings4);
+    syncMultilangSettingsUI(settings4);
+  } catch (e) {
+    console.warn("[st-immersive-sound] init multilang UI failed:", e);
+  }
+  try { reloadLocalTtsSettingsUI(); } catch (_) {}
   applyChannelVisibility({ saveIfFallback: true });
   $("#enable3dAudio_music").prop("checked", settings4.enable3dAudio_music);
   $("#enable3dAudio_ambiance").prop("checked", settings4.enable3dAudio_ambiance);
@@ -42562,11 +51680,16 @@ async function loadSettings(apply = true) {
   $("#float_ball_opacity_value").val(settings4.float_ball_opacity);
   $("#float_ball_size").val(settings4.float_ball_size);
   $("#float_ball_size_value").val(settings4.float_ball_size);
+  $("#closeEarProximityEnabled").prop("checked", settings4.closeEarProximityEnabled !== false);
   $("#voiceDuckingEnabled").prop("checked", settings4.voiceDuckingEnabled);
   $("#voiceDuckingPercentage").val(settings4.voiceDuckingPercentage);
   $("#voiceDuckingPercentage_value").val(settings4.voiceDuckingPercentage);
   $("#voiceDuckingFadeTime").val(settings4.voiceDuckingFadeTime);
   $("#voiceDuckingFadeTime_value").val(settings4.voiceDuckingFadeTime);
+  $("#voiceDuckingSfxEnabled").prop("checked", Boolean(settings4.voiceDuckingSfxEnabled));
+  const sfxDuckPct = Math.min(80, Math.max(0, Number(settings4.voiceDuckingSfxPercentage) || 25));
+  $("#voiceDuckingSfxPercentage").val(sfxDuckPct);
+  $("#voiceDuckingSfxPercentage_value").val(sfxDuckPct);
   if (apply) {
     masterGainNode.gain.value = settings4.masterVolume;
     musicGainNode.gain.value = settings4.musicVolume;
@@ -42594,6 +51717,7 @@ function onRestoreDefaultSettingsClick() {
     resetEdgePingCache();
     reloadEdgeTtsSettingsUI();
     reloadFishSettingsUI();
+    try { reloadLocalTtsSettingsUI(); } catch (_) {}
     const ball = $("#st-is-float-ball");
     if (ball.length) {
       ball.get(0).style.top = "";
@@ -42681,6 +51805,9 @@ function onImportSettingsClick() {
               "fish",
               "fish_character_matching_profiles",
               "current_fish_character_matching_profile",
+              "audiocpp",
+              "audiocpp_character_matching_profiles",
+              "current_audiocpp_character_matching_profile",
               "voice_tts_provider",
               "narration_engine"
             ];
@@ -42710,6 +51837,7 @@ function onImportSettingsClick() {
           initAudioResourcesSettings();
           reloadEdgeTtsSettingsUI({ reloadPingCache: mode === "1" });
           reloadFishSettingsUI();
+          try { reloadLocalTtsSettingsUI(); } catch (_) {}
           toastr.success("\u8BBE\u7F6E\u5DF2\u5BFC\u5165\u3002");
         } catch (error) {
           console.error("[ST-IS] Import settings error:", error);
@@ -42734,6 +51862,7 @@ var SETTINGS_TAB_IDS = [
   "nimo",
   "breeze",
   "fish",
+  "audiocpp",
   "tts-preview",
   "effects-processor",
   "vibration",
@@ -42768,12 +51897,14 @@ async function initUI(callbacks = {}) {
   } else {
     console.error("[ST-IS] .st-is-content container not found in example.html shell");
   }
-  $("#st-immersive-sound-settings-modal").on("click", ".st-is-toggle", function() {
+  $("#st-immersive-sound-settings-modal").on("click", ".st-is-toggle", function(e) {
+    if (this.tagName === "LABEL") return;
     const checkbox = $(this).find('input[type="checkbox"]');
-    if (checkbox.length) {
-      const currentState = checkbox.prop("checked");
-      checkbox.prop("checked", !currentState).trigger("change");
-    }
+    if (!checkbox.length || checkbox.prop("disabled")) return;
+    if (e.target === checkbox[0]) return;
+    const currentState = checkbox.prop("checked");
+    checkbox.prop("checked", !currentState);
+    checkbox[0].dispatchEvent(new Event("change", { bubbles: true }));
   });
   $("#enable_plugin").on("change", onEnablePluginInput);
   $("#restore_default_settings_button").on("click", onRestoreDefaultSettingsClick);
@@ -42862,8 +51993,28 @@ async function initUI(callbacks = {}) {
     extension_settings42[extensionName].tts_request_balancing = $(event.target).prop("checked");
     saveSettingsDebounced24();
   });
+  $("#closeEarProximityEnabled").on("change", (event) => {
+    extension_settings42[extensionName].closeEarProximityEnabled = $(event.target).prop("checked");
+    saveSettingsDebounced24();
+  });
   $("#voiceDuckingEnabled").on("change", (event) => {
     extension_settings42[extensionName].voiceDuckingEnabled = $(event.target).prop("checked");
+    saveSettingsDebounced24();
+  });
+  $("#voiceDuckingSfxEnabled").on("change", (event) => {
+    extension_settings42[extensionName].voiceDuckingSfxEnabled = $(event.target).prop("checked");
+    saveSettingsDebounced24();
+  });
+  $("#voiceDuckingSfxPercentage").on("input", (event) => {
+    const value = Math.min(80, Math.max(0, parseInt($(event.target).val(), 10) || 0));
+    $("#voiceDuckingSfxPercentage_value").val(value);
+    extension_settings42[extensionName].voiceDuckingSfxPercentage = value;
+    saveSettingsDebounced24();
+  });
+  $("#voiceDuckingSfxPercentage_value").on("input", (event) => {
+    const value = Math.min(80, Math.max(0, parseInt($(event.target).val(), 10) || 0));
+    $("#voiceDuckingSfxPercentage").val(value);
+    extension_settings42[extensionName].voiceDuckingSfxPercentage = value;
     saveSettingsDebounced24();
   });
   $("#voiceDuckingPercentage").on("input", (event) => {
@@ -42890,6 +52041,14 @@ async function initUI(callbacks = {}) {
     extension_settings42[extensionName].voiceDuckingFadeTime = value;
     saveSettingsDebounced24();
   });
+  $("#stream_playback_enabled").on("change", (event) => {
+    const isEnabled = $(event.target).prop("checked");
+    extension_settings42[extensionName].stream_playback_enabled = isEnabled;
+    saveSettingsDebounced24();
+    if (isEnabled) {
+      toastr.info("边生成边播放已启用（仅歌词播放器模式生效；离线渲染与导出仍等待全部音频）。");
+    }
+  });
   $("#offline_rendering_enabled").on("change", (event) => {
     const isEnabled = $(event.target).prop("checked");
     extension_settings42[extensionName].offline_rendering_enabled = isEnabled;
@@ -42911,6 +52070,466 @@ async function initUI(callbacks = {}) {
     extension_settings42[extensionName].dialogue_keep_bgm = $(event.target).prop("checked");
     saveSettingsDebounced24();
   });
+  $("#long_split_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const cfg = getLongDialogueSplitSettings(s);
+    cfg.enabled = $(event.target).prop("checked");
+    s.long_dialogue_split = cfg;
+    $("#long_split_threshold").prop("disabled", !cfg.enabled);
+    saveSettingsDebounced24();
+    refreshLongSplitPresetStatus(s);
+  });
+  $("#long_split_threshold").on("input change", (event) => {
+    const raw = Number($(event.target).val());
+    if (!Number.isFinite(raw)) return;
+    const s = extension_settings42[extensionName];
+    const cfg = getLongDialogueSplitSettings(s);
+    cfg.threshold = Math.min(400, Math.max(25, Math.round(raw)));
+    s.long_dialogue_split = cfg;
+    saveSettingsDebounced24();
+  });
+  $("#auto_switch_base_preset_select").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const selected = String($(event.target).val() || "").trim();
+    if (!selected) return;
+    s.auto_switch_base_preset = selected;
+    saveSettingsDebounced24();
+    refreshAutoSwitchPresetStatus(s);
+    const info = classifyPresetForDerivation(selected, s.test_context_profiles?.[selected]);
+    if (!info.compatible) {
+      toastr.info(`所选预设「${selected}」未检测到 <VOICE>/<BGM> 标记，派生时将采用通用兜底位置注入占位符。`);
+    }
+  });
+  $("#long_split_sync_preset_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const baseName = resolveSelectedBasePresetName(s, "auto_switch");
+    const baseRes = ensureAutoSwitchPreset(s, { baseName, force: true });
+    if (!baseRes.created) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」`);
+      return;
+    }
+    saveSettingsDebounced24();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshAutoSwitchPresetStatus(s);
+    refreshAudioCppIrodoriPresetStatus(document.getElementById("st-is-tab-audiocpp"));
+    toastr.success(`已基于「${baseRes.baseName}」生成/同步「${baseRes.name}」（原预设未改动）`);
+  });
+  $("#long_split_use_preset_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const baseName = resolveSelectedBasePresetName(s, "auto_switch");
+    const res = ensureAutoSwitchPreset(s, { baseName, force: false });
+    if (!res.name || !s.test_context_profiles?.[res.name]) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」，无法创建自动开关版`);
+      return;
+    }
+    s.llm_request_type_configs = s.llm_request_type_configs || {};
+    s.llm_request_type_configs.main_sfx = {
+      ...(s.llm_request_type_configs.main_sfx || {}),
+      context_profile: res.name
+    };
+    saveSettingsDebounced24();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshAutoSwitchPresetStatus(s);
+    refreshAudioCppIrodoriPresetStatus(document.getElementById("st-is-tab-audiocpp"));
+    toastr.success(`已将正文音效预设切换为「${res.name}」${res.created ? "（已自动创建）" : ""}`);
+  });
+  $("#long_split_restore_orig_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const baseName = resolveSelectedBasePresetName(s, "auto_switch");
+    if (!baseName || !s.test_context_profiles?.[baseName]) {
+      toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」`);
+      return;
+    }
+    s.llm_request_type_configs = s.llm_request_type_configs || {};
+    s.llm_request_type_configs.main_sfx = {
+      ...(s.llm_request_type_configs.main_sfx || {}),
+      context_profile: baseName
+    };
+    saveSettingsDebounced24();
+    try {
+      eventSource11.emit(eventNames.LLM_CONTEXT_PROFILES_CHANGED);
+    } catch (_) {}
+    refreshAutoSwitchPresetStatus(s);
+    refreshAudioCppIrodoriPresetStatus(document.getElementById("st-is-tab-audiocpp"));
+    toastr.success(`已将正文音效预设切回源预设「${baseName}」`);
+  });
+  $("#long_split_export_preset_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const baseName = resolveSelectedBasePresetName(s, "auto_switch");
+    const targetName = baseName ? getDerivedPresetName(baseName, "auto_switch") : "";
+    if (!targetName || !s.test_context_profiles?.[targetName]) {
+      const res = ensureAutoSwitchPreset(s, { baseName, force: false });
+      if (!res.created) {
+        toastr.warning(`未找到源预设「${baseName || MULTILANG_BASE_PRESET_NAME}」，无法导出`);
+        return;
+      }
+      saveSettingsDebounced24();
+      refreshAutoSwitchPresetStatus(s);
+    }
+    localTtsUiDownloadJson(`${targetName}.json`, {
+      [targetName]: s.test_context_profiles[targetName]
+    });
+  });
+  if (!window.__stIsDerivedPresetProfilesListenerBound) {
+    window.__stIsDerivedPresetProfilesListenerBound = true;
+    try {
+      eventSource11.on(eventNames.LLM_CONTEXT_PROFILES_CHANGED, () => {
+        const s = extension_settings42[extensionName];
+        if (!s) return;
+        refreshAutoSwitchPresetStatus(s);
+        refreshAudioCppIrodoriPresetStatus(document.getElementById("st-is-tab-audiocpp"));
+      });
+    } catch (_) {}
+  }
+  $("#multilang_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const ml = getMultilangSettings(s);
+    ml.enabled = $(event.target).prop("checked");
+    s.multilang_dialogue = ml;
+    $("#multilang_config_body").toggle(ml.enabled);
+    saveSettingsDebounced24();
+    refreshMultilangPresetStatus(s);
+  });
+  $("[data-ml-out-lang]").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const ml = getMultilangSettings(s);
+    const code = String($(event.target).attr("data-ml-out-lang") || "").trim().toLowerCase();
+    const checked = $(event.target).prop("checked");
+    const next = new Set(ml.outputLanguages);
+    if (checked) {
+      next.add(code);
+    } else {
+      if (next.size <= 1 && next.has(code)) {
+        $(event.target).prop("checked", true);
+        toastr.warning("\u81F3\u5C11\u9700\u8981\u4FDD\u7559 1 \u4E2A LLM \u8F93\u51FA\u8BED\u79CD");
+        return;
+      }
+      next.delete(code);
+    }
+    ml.outputLanguages = MULTILANG_LANG_CODES.filter((c) => next.has(c));
+    s.multilang_dialogue = ml;
+    saveSettingsDebounced24();
+  });
+  $("#multilang_default_voice_lang").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const ml = getMultilangSettings(s);
+    const val = String($(event.target).val() || "orig").trim().toLowerCase();
+    ml.defaultVoiceLanguage = ["orig", ...MULTILANG_LANG_CODES].includes(val) ? val : "orig";
+    s.multilang_dialogue = ml;
+    saveSettingsDebounced24();
+  });
+  $("#multilang_cosyvoice_crosslingual").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const ml = getMultilangSettings(s);
+    ml.cosyvoiceAutoCrossLingual = $(event.target).prop("checked");
+    s.multilang_dialogue = ml;
+    saveSettingsDebounced24();
+  });
+  $("#multilang_add_char_rule_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const ml = getMultilangSettings(s);
+    ml.characterRules.push({
+      id: `ml_rule_${Date.now()}_${Math.floor(Math.random() * 1e4)}`,
+      pattern: "",
+      language: "ja",
+      speaker: ""
+    });
+    s.multilang_dialogue = ml;
+    renderMultilangCharRulesUI(s);
+    saveSettingsDebounced24();
+  });
+  const getSelectedGlossaryPack = (s) => {
+    const cfg = getTranslationGlossarySettings(s);
+    s.translation_glossaries = cfg;
+    return cfg.packs.find((p) => p.id === _selectedGlossaryPackId) || cfg.packs[0] || null;
+  };
+  $("#glossary_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const cfg = getTranslationGlossarySettings(s);
+    cfg.enabled = $(event.target).prop("checked");
+    s.translation_glossaries = cfg;
+    saveSettingsDebounced24();
+    refreshGlossaryContextStatus(s);
+  });
+  $("#glossary_pack_select").on("change", (event) => {
+    _selectedGlossaryPackId = String($(event.target).val() || "");
+    syncGlossarySettingsUI(extension_settings42[extensionName]);
+  });
+  $("#glossary_pack_add_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getTranslationGlossarySettings(s);
+    const id = `glossary_pack_${Date.now()}_${Math.floor(Math.random() * 1e3)}`;
+    cfg.packs.push({ id, name: `新词表 ${cfg.packs.length + 1}`, enabled: true, scope: "global", target: "", entries: [] });
+    s.translation_glossaries = cfg;
+    _selectedGlossaryPackId = id;
+    saveSettingsDebounced24();
+    syncGlossarySettingsUI(s);
+  });
+  $("#glossary_pack_del_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getTranslationGlossarySettings(s);
+    if (cfg.packs.length <= 1) {
+      toastr.info("至少保留 1 个词表（可清空词条或取消启用）。");
+      return;
+    }
+    const idx = cfg.packs.findIndex((p) => p.id === _selectedGlossaryPackId);
+    if (idx === -1) return;
+    if (!confirm(`确定删除词表「${cfg.packs[idx].name}」吗？`)) return;
+    cfg.packs.splice(idx, 1);
+    s.translation_glossaries = cfg;
+    _selectedGlossaryPackId = cfg.packs[0]?.id || "";
+    saveSettingsDebounced24();
+    syncGlossarySettingsUI(s);
+  });
+  $("#glossary_pack_name").on("input", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    pack.name = String($(event.target).val() || "").trim() || "未命名词表";
+    saveSettingsDebounced24();
+    const opt = document.querySelector(`#glossary_pack_select option[value="${pack.id}"]`);
+    if (opt) opt.textContent = `${pack.enabled ? "" : "[停用] "}${pack.name} [${getDictScopeLabel(pack.scope)}${pack.scope !== "global" && pack.target ? ":" + pack.target : ""}] (${pack.entries.length})`;
+    refreshGlossaryContextStatus(s);
+  });
+  $("#glossary_pack_scope").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    pack.scope = String($(event.target).val() || "global");
+    saveSettingsDebounced24();
+    syncGlossarySettingsUI(s);
+  });
+  $("#glossary_pack_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    pack.enabled = $(event.target).prop("checked");
+    saveSettingsDebounced24();
+    syncGlossarySettingsUI(s);
+  });
+  $("#glossary_pack_target").on("input", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    pack.target = String($(event.target).val() || "").trim();
+    saveSettingsDebounced24();
+    refreshGlossaryContextStatus(s);
+  });
+  $("#glossary_pack_fill_current_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    const info = getCurrentSillyTavernScopeInfo();
+    const val = pack.scope === "chat" ? info.chatName : info.characterName;
+    if (!val) {
+      toastr.warning(`当前未获取到${pack.scope === "chat" ? "消息" : "角色卡"}名称`);
+      return;
+    }
+    pack.target = val;
+    saveSettingsDebounced24();
+    syncGlossarySettingsUI(s);
+  });
+  $("#glossary_add_entry_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedGlossaryPack(s);
+    if (!pack) return;
+    pack.entries.push({ id: `ge_${Date.now()}_${Math.floor(Math.random() * 1e4)}`, source: "", ja: "", en: "", zh: "", note: "" });
+    saveSettingsDebounced24();
+    renderGlossaryEntriesList(pack, s);
+  });
+  $("#glossary_export_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getTranslationGlossarySettings(s);
+    localTtsUiDownloadJson("st-is-translation-glossaries.json", { type: "st-is-glossaries", version: 1, packs: cfg.packs });
+  });
+  $("#glossary_import_btn").on("click", () => {
+    document.getElementById("glossary_import_file")?.click();
+  });
+  $("#glossary_import_file").on("change", async (event) => {
+    const file = event.target?.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const incoming = Array.isArray(parsed?.packs) ? parsed.packs : (Array.isArray(parsed) ? parsed : [parsed]);
+      const s = extension_settings42[extensionName];
+      const cfg = getTranslationGlossarySettings(s);
+      let added = 0;
+      incoming.forEach((rawPack, i) => {
+        if (!rawPack || typeof rawPack !== "object") return;
+        const p = normalizeGlossaryPack(rawPack, cfg.packs.length + i);
+        p.id = `glossary_pack_${Date.now()}_${i}_${Math.floor(Math.random() * 1e3)}`;
+        cfg.packs.push(p);
+        added++;
+      });
+      if (added === 0) throw new Error("未识别到有效的词表对象");
+      s.translation_glossaries = cfg;
+      _selectedGlossaryPackId = cfg.packs[cfg.packs.length - 1].id;
+      saveSettingsDebounced24();
+      syncGlossarySettingsUI(s);
+      toastr.success(`已导入 ${added} 个专有名词词表`);
+    } catch (err) {
+      toastr.error(`导入词表失败：${err?.message || err}`);
+    }
+  });
+  const getSelectedPronPack = (s) => {
+    const cfg = getPronunciationCorrectionSettings(s);
+    s.pronunciation_correction = cfg;
+    return cfg.packs.find((p) => p.id === _selectedPronPackId) || cfg.packs[0] || null;
+  };
+  $("#pron_corr_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const cfg = getPronunciationCorrectionSettings(s);
+    cfg.enabled = $(event.target).prop("checked");
+    s.pronunciation_correction = cfg;
+    saveSettingsDebounced24();
+    refreshPronContextStatus(s);
+    renderPronPreview(s);
+  });
+  $("#pron_pack_select").on("change", (event) => {
+    _selectedPronPackId = String($(event.target).val() || "");
+    syncPronunciationSettingsUI(extension_settings42[extensionName]);
+  });
+  $("#pron_pack_add_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getPronunciationCorrectionSettings(s);
+    const id = `pron_pack_${Date.now()}_${Math.floor(Math.random() * 1e3)}`;
+    cfg.packs.push({ id, name: `新矫正词库 ${cfg.packs.length + 1}`, enabled: true, scope: "global", target: "", entries: [] });
+    s.pronunciation_correction = cfg;
+    _selectedPronPackId = id;
+    saveSettingsDebounced24();
+    syncPronunciationSettingsUI(s);
+  });
+  $("#pron_pack_del_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getPronunciationCorrectionSettings(s);
+    if (cfg.packs.length <= 1) {
+      toastr.info("至少保留 1 个矫正词库（可清空规则或取消启用）。");
+      return;
+    }
+    const idx = cfg.packs.findIndex((p) => p.id === _selectedPronPackId);
+    if (idx === -1) return;
+    if (!confirm(`确定删除矫正词库「${cfg.packs[idx].name}」吗？`)) return;
+    cfg.packs.splice(idx, 1);
+    s.pronunciation_correction = cfg;
+    _selectedPronPackId = cfg.packs[0]?.id || "";
+    saveSettingsDebounced24();
+    syncPronunciationSettingsUI(s);
+  });
+  $("#pron_pack_name").on("input", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    pack.name = String($(event.target).val() || "").trim() || "未命名词库";
+    saveSettingsDebounced24();
+    const opt = document.querySelector(`#pron_pack_select option[value="${pack.id}"]`);
+    if (opt) opt.textContent = `${pack.enabled ? "" : "[停用] "}${pack.name} [${getDictScopeLabel(pack.scope)}${pack.scope !== "global" && pack.target ? ":" + pack.target : ""}] (${pack.entries.length})`;
+    refreshPronContextStatus(s);
+  });
+  $("#pron_pack_scope").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    pack.scope = String($(event.target).val() || "global");
+    saveSettingsDebounced24();
+    syncPronunciationSettingsUI(s);
+  });
+  $("#pron_pack_enabled").on("change", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    pack.enabled = $(event.target).prop("checked");
+    saveSettingsDebounced24();
+    syncPronunciationSettingsUI(s);
+  });
+  $("#pron_pack_target").on("input", (event) => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    pack.target = String($(event.target).val() || "").trim();
+    saveSettingsDebounced24();
+    refreshPronContextStatus(s);
+    renderPronPreview(s);
+  });
+  $("#pron_pack_fill_current_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    const info = getCurrentSillyTavernScopeInfo();
+    const val = pack.scope === "chat" ? info.chatName : info.characterName;
+    if (!val) {
+      toastr.warning(`当前未获取到${pack.scope === "chat" ? "消息" : "角色卡"}名称`);
+      return;
+    }
+    pack.target = val;
+    saveSettingsDebounced24();
+    syncPronunciationSettingsUI(s);
+  });
+  $("#pron_add_entry_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const pack = getSelectedPronPack(s);
+    if (!pack) return;
+    pack.entries.push(normalizePronunciationEntry({ id: `pr_${Date.now()}_${Math.floor(Math.random() * 1e4)}` }, pack.entries.length));
+    saveSettingsDebounced24();
+    renderPronEntriesList(pack, s);
+  });
+  $("#pron_export_btn").on("click", () => {
+    const s = extension_settings42[extensionName];
+    const cfg = getPronunciationCorrectionSettings(s);
+    localTtsUiDownloadJson("st-is-pronunciation-correction.json", { type: "st-is-pronunciation", version: 1, packs: cfg.packs });
+  });
+  $("#pron_import_btn").on("click", () => {
+    document.getElementById("pron_import_file")?.click();
+  });
+  $("#pron_import_file").on("change", async (event) => {
+    const file = event.target?.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const incoming = Array.isArray(parsed?.packs) ? parsed.packs : (Array.isArray(parsed) ? parsed : [parsed]);
+      const s = extension_settings42[extensionName];
+      const cfg = getPronunciationCorrectionSettings(s);
+      let added = 0;
+      incoming.forEach((rawPack, i) => {
+        if (!rawPack || typeof rawPack !== "object") return;
+        const p = normalizePronunciationPack(rawPack, cfg.packs.length + i);
+        p.id = `pron_pack_${Date.now()}_${i}_${Math.floor(Math.random() * 1e3)}`;
+        cfg.packs.push(p);
+        added++;
+      });
+      if (added === 0) throw new Error("未识别到有效的矫正词库对象");
+      s.pronunciation_correction = cfg;
+      _selectedPronPackId = cfg.packs[cfg.packs.length - 1].id;
+      saveSettingsDebounced24();
+      syncPronunciationSettingsUI(s);
+      toastr.success(`已导入 ${added} 个读音与断句矫正词库`);
+    } catch (err) {
+      toastr.error(`导入矫正词库失败：${err?.message || err}`);
+    }
+  });
+  $("#pron_preview_input, #pron_preview_channel, #pron_preview_lang").on("input change", () => {
+    renderPronPreview(extension_settings42[extensionName]);
+  });
+  if (!window.__stIsDictChatChangedListenerBound) {
+    window.__stIsDictChatChangedListenerBound = true;
+    try {
+      const ctx = safeGetContext();
+      if (ctx?.eventSource?.on && ctx?.eventTypes?.CHAT_CHANGED) {
+        ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, () => {
+          const s = extension_settings42[extensionName];
+          if (!s) return;
+          refreshGlossaryContextStatus(s);
+          refreshPronContextStatus(s);
+          renderPronPreview(s);
+        });
+      }
+    } catch (_) {}
+  }
   $("#enable_lyrics_player").on("change", (event) => {
     const checked = $(event.target).prop("checked");
     const s = extension_settings42[extensionName];
@@ -43023,6 +52642,7 @@ async function initUI(callbacks = {}) {
   initNimoSettings();
   initBreezeSettings();
   initFishSettings();
+  initLocalTtsSettings();
   initTtsPreview();
   initSfxPreview();
   initThemeSettings(settingsModal);
@@ -44323,7 +53943,7 @@ async function runPlaybackLogic(info, preciseText, options = {}) {
   } else {
     delete window.stImmersiveSoundStartInfo;
   }
-  const cacheKey = preciseText;
+  const cacheKey = getLlmRequestCacheKey(preciseText, extension_settings45[extensionName]);
   let domMesText = preciseText;
   try {
     const tempMarker = new CharacterReadingMarker(info.container);
@@ -44465,7 +54085,8 @@ function showActionBubble(info, preciseText, e) {
   const bubble = document.createElement("div");
   bubble.className = "st-is-action-bubble";
   const llmActive = isLLMRequestActive();
-  const hasCache = has(preciseText);
+  const bubbleCacheKey = getLlmRequestCacheKey(preciseText, extension_settings45[extensionName]);
+  const hasCache = has(bubbleCacheKey);
   const buttons = [
     {
       text: "\u4ECE\u5934\u64AD\u653E",
@@ -44496,7 +54117,7 @@ function showActionBubble(info, preciseText, e) {
       text: "\u4E0B\u8F7D\u97F3\u9891",
       icon: "fa-solid fa-download",
       action: () => {
-        const cachedPromt = get(preciseText);
+        const cachedPromt = get(bubbleCacheKey);
         eventSource9.emit("st-immersive-sound:download-audio", {
           fullMesText: preciseText,
           // 下载分支会再走一遍 GENERATION_audio，仍需 raw
@@ -45290,63 +54911,64 @@ async function handleExternalPlayRequest(data) {
       throw new Error("Failed to load audio buffer for " + (data.src || data.context));
     }
     const allProcessorSettings = extension_settings46[extensionName].effectsProcessor;
+    let chainSettings;
+    const typeKey = data.type.toLowerCase();
+    if (data.type === "Music" || data.type === "Ambiance") {
+      chainSettings = {
+        type: data.type,
+        audioBuffer,
+        loop: !!data.time,
+        compressor: null,
+        effects: null,
+        ir: null,
+        spatial: {
+          points: [{
+            x: extension_settings46[extensionName][`${typeKey}_posX`],
+            y: extension_settings46[extensionName][`${typeKey}_posY`],
+            z: extension_settings46[extensionName][`${typeKey}_posZ`],
+            speedToNext: 1,
+            dwellTime: 0
+          }],
+          params: {
+            distanceModel: "inverse",
+            refDistance: extension_settings46[extensionName][`${typeKey}_refDistance`],
+            maxDistance: extension_settings46[extensionName][`${typeKey}_maxDistance`],
+            rolloffFactor: extension_settings46[extensionName][`${typeKey}_rolloffFactor`],
+            coneInnerAngle: 360,
+            coneOuterAngle: 360,
+            coneOuterGain: 0
+          }
+        }
+      };
+    } else {
+      let spatialProfile;
+      if (typeof data.spatial === "string") {
+        spatialProfile = allProcessorSettings?.spatialProfiles[data.spatial];
+      } else if (typeof data.spatial === "object" && data.spatial !== null) {
+        spatialProfile = data.spatial;
+      }
+      if (!spatialProfile) {
+        spatialProfile = allProcessorSettings?.spatialProfiles["\u6B63\u524D\u65B9\u7AD9\u7ACB"];
+      }
+      chainSettings = {
+        type: data.type,
+        audioBuffer,
+        loop: !!data.time,
+        compressor: allProcessorSettings?.compressorProfiles[allProcessorSettings.currentCompressorProfile],
+        effects: allProcessorSettings?.effectsProfiles[data.special_effects] || allProcessorSettings?.effectsProfiles["\u9ED8\u8BA4"],
+        ir: allProcessorSettings?.irProfiles[data.ir_description] || allProcessorSettings?.irProfiles["\u9ED8\u8BA4 (\u65E0)"],
+        spatial: spatialProfile
+      };
+    }
     let chainWrapper;
     if (__useHtml5) {
       chainWrapper = await createHtml5Chain({
         url: audioUrl,
         loop: !!data.time,
-        audioContext: getAudioContext()
+        audioContext: getAudioContext(),
+        chainSettings
       });
     } else {
-      let chainSettings;
-      const typeKey = data.type.toLowerCase();
-      if (data.type === "Music" || data.type === "Ambiance") {
-        chainSettings = {
-          type: data.type,
-          audioBuffer,
-          loop: !!data.time,
-          compressor: null,
-          effects: null,
-          ir: null,
-          spatial: {
-            points: [{
-              x: extension_settings46[extensionName][`${typeKey}_posX`],
-              y: extension_settings46[extensionName][`${typeKey}_posY`],
-              z: extension_settings46[extensionName][`${typeKey}_posZ`],
-              speedToNext: 1,
-              dwellTime: 0
-            }],
-            params: {
-              distanceModel: "inverse",
-              refDistance: extension_settings46[extensionName][`${typeKey}_refDistance`],
-              maxDistance: extension_settings46[extensionName][`${typeKey}_maxDistance`],
-              rolloffFactor: extension_settings46[extensionName][`${typeKey}_rolloffFactor`],
-              coneInnerAngle: 360,
-              coneOuterAngle: 360,
-              coneOuterGain: 0
-            }
-          }
-        };
-      } else {
-        let spatialProfile;
-        if (typeof data.spatial === "string") {
-          spatialProfile = allProcessorSettings?.spatialProfiles[data.spatial];
-        } else if (typeof data.spatial === "object" && data.spatial !== null) {
-          spatialProfile = data.spatial;
-        }
-        if (!spatialProfile) {
-          spatialProfile = allProcessorSettings?.spatialProfiles["\u6B63\u524D\u65B9\u7AD9\u7ACB"];
-        }
-        chainSettings = {
-          type: data.type,
-          audioBuffer,
-          loop: !!data.time,
-          compressor: allProcessorSettings?.compressorProfiles[allProcessorSettings.currentCompressorProfile],
-          effects: allProcessorSettings?.effectsProfiles[data.special_effects] || allProcessorSettings?.effectsProfiles["\u9ED8\u8BA4"],
-          ir: allProcessorSettings?.irProfiles[data.ir_description] || allProcessorSettings?.irProfiles["\u9ED8\u8BA4 (\u65E0)"],
-          spatial: spatialProfile
-        };
-      }
       chainWrapper = await createPlaybackChain(chainSettings);
     }
     if (!chainWrapper) {
@@ -45592,7 +55214,7 @@ function handleGetConfigDataRequest() {
     }
   }
   const provider = settings4.voice_tts_provider || "doubao";
-  const ttsSpeakerNames = (provider === "minimax" ? listAllSpeakers() : provider === "edge" ? listEdgeSpeakers() : provider === "nimo" ? listAllSpeakers2() : provider === "breeze" ? listAllSpeakers3() : provider === "fish" ? listAllSpeakers4() : getSpeakers()).map((speaker) => speaker.name);
+  const ttsSpeakerNames = (provider === "minimax" ? listAllSpeakers() : provider === "edge" ? listEdgeSpeakers() : provider === "nimo" ? listAllSpeakers2() : provider === "breeze" ? listAllSpeakers3() : provider === "fish" ? listAllSpeakers4() : isLocalTtsProvider(provider) ? listLocalTtsSpeakers(provider) : getSpeakers()).map((speaker) => speaker.name);
   const dataPayload = {
     effectsProfiles: effectsProfileNames,
     irProfiles: irProfileNames,
@@ -47909,7 +57531,19 @@ function buildPreparedAudioCacheKey({ rawMesText, mestxt, settings: settings4, i
     readingSpeed: settings4?.readingSpeed || 600,
     enable_tts_voice: settings4?.enable_tts_voice !== false,
     voice_tts_provider: settings4?.voice_tts_provider || "doubao",
+    narration_engine: settings4?.narration_engine || "edge",
+    audiocpp_models: settings4?.audiocpp ? { model: settings4.audiocpp.model || "", narrationModel: settings4.audiocpp.narrationModel || "" } : null,
     enable_narration_tts: Boolean(settings4?.enable_narration_tts),
+    multilang_dialogue: (() => {
+      const ml = getMultilangSettings(settings4);
+      return {
+        enabled: ml.enabled,
+        outputLanguages: ml.outputLanguages,
+        defaultVoiceLanguage: ml.defaultVoiceLanguage,
+        characterRules: ml.characterRules,
+        cosyvoiceAutoCrossLingual: ml.cosyvoiceAutoCrossLingual
+      };
+    })(),
     volumes: {
       music: settings4?.musicVolume,
       ambiance: settings4?.ambianceVolume,
@@ -48012,7 +57646,50 @@ async function renderAndDownloadMp3({ musicList, domFullMesText, readingSpeed, r
 }
 var activeImmersiveSoundSessionId = 0;
 var resumedSessionId = null;
+var activeStreamAbortController = null;
+function abortActiveStreamController() {
+  if (activeStreamAbortController) {
+    try {
+      activeStreamAbortController.abort(new Error("session-cancelled"));
+    } catch (_) {
+    }
+    activeStreamAbortController = null;
+  }
+  if (typeof activeLocalTtsStreamPolicy !== "undefined" && activeLocalTtsStreamPolicy) {
+    activeLocalTtsStreamPolicy.active = false;
+    activeLocalTtsStreamPolicy = null;
+  }
+}
+function resolveStreamVoiceConcurrency(providerId, settings4) {
+  const id = String(providerId || "").trim().toLowerCase();
+  if (isLocalTtsProvider(id)) return 1;
+  if (id === "fish") {
+    const fishCfg = settings4?.fish || {};
+    const keyCount = Math.max(1, parseApiKeys(fishCfg.apiKey).length);
+    const perKey = Math.max(1, parseInt(fishCfg.tokenMaxConcurrency, 10) || 5);
+    const cap = typeof FISH_CONCURRENCY === "number" ? FISH_CONCURRENCY : 20;
+    return Math.min(cap, keyCount * perKey);
+  }
+  if (id === "edge") {
+    const minC = typeof CONCURRENCY_MIN === "number" ? CONCURRENCY_MIN : 6;
+    const maxC = typeof CONCURRENCY_MAX === "number" ? CONCURRENCY_MAX : 16;
+    const serverCount = typeof getAvailableServers === "function" ? (getAvailableServers() || []).length : 0;
+    return Math.max(minC, Math.min(maxC, serverCount || minC));
+  }
+  if (id === "breeze") {
+    const bzCfg = settings4?.breeze || {};
+    const keyCount = Math.max(1, parseApiKeys4(bzCfg.apiKey).length);
+    const perKey = Math.max(1, parseInt(bzCfg.tokenMaxConcurrency, 10) || 1);
+    const cap = typeof BREEZE_CONCURRENCY === "number" ? BREEZE_CONCURRENCY : 20;
+    return Math.min(cap, keyCount * perKey);
+  }
+  if (id === "minimax") return typeof MINIMAX_CONCURRENCY === "number" ? MINIMAX_CONCURRENCY : 20;
+  if (id === "nimo") return typeof NIMO_CONCURRENCY === "number" ? NIMO_CONCURRENCY : 50;
+  if (id === "doubao") return 10;
+  return 6;
+}
 function beginImmersiveSoundSession() {
+  abortActiveStreamController();
   activeImmersiveSoundSessionId = ++immersiveSoundSessionCounter;
   resumedSessionId = null;
   stopAllAudio(window.marker || marker);
@@ -48043,6 +57720,7 @@ function cancelImmersiveSoundSession() {
     resumedSessionId = activeImmersiveSoundSessionId;
   }
   activeImmersiveSoundSessionId = ++immersiveSoundSessionCounter;
+  abortActiveStreamController();
   stopAllAudio(stoppedMarker);
   window.marker = null;
   return activeImmersiveSoundSessionId;
@@ -48107,7 +57785,7 @@ jQuery(async () => {
     console.error("[ST-IS][SleepAid] init failed:", err);
   }
   initExternalPlayer();
-  eventSource11.on(eventNames.PLAY_SOUND, ({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode }) => playImmersiveSound({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode }));
+  eventSource11.on(eventNames.PLAY_SOUND, ({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode, onStreamSeek }) => playImmersiveSound({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode, onStreamSeek }));
   eventSource11.on(eventNames.PROCESS_TEXT_FOR_AUDIO, ({ fullMesText, rawMesText, mesTextElement, mestxt, removedRanges, cleanedMesText, playbackSessionId }) => processTextForAudio({ fullMesText, rawMesText, mesTextElement, mestxt, removedRanges, cleanedMesText, playbackSessionId }));
   eventSource11.on(eventNames.MAIN_SFX_REPARSE_REQUEST, async ({ id }) => {
     try {
@@ -48385,7 +58063,7 @@ async function reparseMainSfxConfig(requestId) {
       playbackSessionId: beginPassiveImmersiveSoundSession()
     });
     if (typeof rawSourceText === "string" && rawSourceText.length > 0) {
-      set(rawSourceText, mestxt);
+      set(getLlmRequestCacheKey(rawSourceText, extension_settings51[extensionName]), mestxt);
     }
     setMainSfxConfigState({
       rawConfigText: mestxt,
@@ -48417,6 +58095,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
   const useDialogueMode = playbackMode === "dialogue" && !!domFullMesText;
   const useKaraokeMode = !usePlayerMode && !useDialogueMode;
   const shouldOfflineRender = download || !useDialogueMode && settings4.offline_rendering_enabled;
+  const streamingPlaybackEnabled = settings4.stream_playback_enabled === true && usePlayerMode && !useDialogueMode && !download && !shouldOfflineRender && !suppressPlayback;
   const hasCleanedMesText = typeof cleanedMesText === "string" && cleanedMesText.trim().length > 0;
   let searchMesText;
   let searchRemovedRanges;
@@ -48483,12 +58162,65 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
   const musicToCache = [];
   const ttsPromises = [];
   const plannedVoiceItems = [];
-  const enqueueTtsRequest = (requestPromise, metadata, text2) => {
-    ttsPromises.push(requestPromise);
-    plannedVoiceItems.push({
+  const enqueueTtsRequest = (executor, metadata, text2, options = {}) => {
+    const plannedItem = {
       ...metadata,
       text: text2 ?? metadata?.context ?? ""
-    });
+    };
+    if (!streamingPlaybackEnabled) {
+      const requestPromise = executor();
+      ttsPromises.push(requestPromise);
+      plannedVoiceItems.push(plannedItem);
+      return;
+    }
+    initStreamingTtsPlanItem(plannedItem);
+    plannedItem.src = `VOICE-STREAM-${plannedVoiceItems.length}-${plannedItem.regex_start ?? plannedItem.regex ?? 0}`;
+    if (options.cacheKey) {
+      plannedItem.cacheKey = options.cacheKey;
+    }
+    const providerId = options.providerId || settings4.voice_tts_provider || "";
+    plannedItem._streamJob = {
+      kind: "voice",
+      providerId,
+      item: plannedItem,
+      maxConcurrency: resolveStreamVoiceConcurrency(providerId, settings4),
+      concurrencyGroup: `voice:${providerId || "default"}`,
+      execute: (job) => executor(job),
+      onSuccess: (result) => {
+        if (!result) {
+          settleStreamingTtsItem(plannedItem, false, new Error("TTS 返回空结果"));
+          return;
+        }
+        plannedItem.url = result.audioUrl;
+        plannedItem.cacheKey = result.cacheKey || plannedItem.cacheKey;
+        plannedItem.text = result.text ?? plannedItem.text;
+        plannedItem.speedTextLen = String(result.metadata?.context ?? result.text ?? plannedItem.text ?? "").length;
+        plannedItem.volume = result.volume || 100;
+        plannedItem.ir_description = plannedItem.ir_description ?? result.ir_description;
+        plannedItem.special_effects = plannedItem.special_effects ?? result.special_effects;
+        plannedItem.spatial = plannedItem.spatial ?? result.spatial;
+        if (result.metadata) {
+          if (result.metadata.originalText != null && plannedItem.originalText == null) plannedItem.originalText = result.metadata.originalText;
+          if (result.metadata.originalLang && !plannedItem.originalLang) plannedItem.originalLang = result.metadata.originalLang;
+          if (result.metadata.translations && !plannedItem.translations) plannedItem.translations = result.metadata.translations;
+          if (result.metadata.character && !plannedItem.character) plannedItem.character = result.metadata.character;
+          if (result.metadata.ttsLang && !plannedItem.ttsLang) plannedItem.ttsLang = result.metadata.ttsLang;
+          if (result.metadata.ttsText && !plannedItem.ttsText) plannedItem.ttsText = result.metadata.ttsText;
+          if (result.metadata.hasMultilangData) plannedItem.hasMultilangData = true;
+        }
+        settleStreamingTtsItem(plannedItem, true);
+      },
+      onError: (error) => {
+        const isAborted = error?.name === "AbortError" || !isImmersiveSoundSessionActive(sessionId);
+        if (!isAborted) {
+          const errorMessage = error?.message || String(error);
+          logManager.add(`TTS 获取失败: ${errorMessage}`);
+          toastr.error(`TTS 生成失败: ${errorMessage}`);
+        }
+        settleStreamingTtsItem(plannedItem, false, error);
+      }
+    };
+    plannedVoiceItems.push(plannedItem);
   };
   const finalMusicList = [];
   let lastMusicEnd = -1;
@@ -48589,7 +58321,11 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
     setMainSfxConfigState({ parseIssues });
   };
   let usedRanges = [];
-  const anchoredSegments = buildAnchoredSegments(searchMesText);
+  const splitSettingsForParse = getLongDialogueSplitSettings(settings4);
+  const anchoredSegments = buildAnchoredSegments(searchMesText, {
+    splitLongDialogue: splitSettingsForParse.enabled,
+    longDialogueThreshold: splitSettingsForParse.threshold
+  });
   const findUnusedIndex = (searchText, targetText, usedRanges2) => {
     if (!targetText) return -1;
     let startIndex = 0;
@@ -48601,6 +58337,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
       startIndex = idx + 1;
     }
   };
+  let lastDialogueVoiceEntry = null;
   for (const category of categories) {
     if (!bgmlist.hasOwnProperty(category)) continue;
     for (const bgmItem of bgmlist[category]) {
@@ -48614,6 +58351,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           isMusic,
           isFirstMusic,
           lastMusicEnd: lastMusicEndSearch,
+          longDialogueThreshold: splitSettingsForParse.threshold,
           settings: extension_settings51[extensionName] || {}
         }) : null;
         if (segRes) {
@@ -48651,7 +58389,10 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
       } else {
         const useIdAnchor = hasSegmentAnchor(music);
         if (useIdAnchor) {
-          const segRes = resolveSegmentRange(music, anchoredSegments, searchMesText, { isLoop: false });
+          const segRes = resolveSegmentRange(music, anchoredSegments, searchMesText, {
+            isLoop: false,
+            longDialogueThreshold: splitSettingsForParse.threshold
+          });
           if (!segRes || segRes.error) {
             const errMsg = segRes?.error || `\u97F3\u9891\u300A${music.src || "VOICE"}\u300B\u5206\u6BB5 ID \u89E3\u6790\u5931\u8D25`;
             logManager.add(errMsg);
@@ -48666,10 +58407,13 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           usedRanges.push({ start: segRes.start, end: segRes.end });
           if (category === "VOICE") {
+            music._startSegId = segRes.startSegId || "";
+            music._endSegId = segRes.endSegId || "";
             const trimmed = trimVoiceRangeToPlayable(normalizedSearchText, segRes.start, segRes.end, searchRemovedRanges || []);
             music.raw_regex = segRes.start;
             music.raw_regex_start = trimmed.start;
             music.raw_regex_end = Math.max(trimmed.start, trimmed.end - 1);
+            music._rawRangeIsCleaned = useCleanedSource;
             const mappedRange = mapMatchRangeToDom(trimmed.start, trimmed.end);
             if (!mappedRange) {
               logManager.add(`\u97F3\u9891\u300A${music.src || "VOICE"}\u300B\u547D\u4E2D\u540E\u65E0\u6CD5\u6620\u5C04\u5230\u9875\u9762\u6587\u672C`);
@@ -48746,6 +58490,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             music.raw_regex = index;
             music.raw_regex_start = trimmed.start;
             music.raw_regex_end = Math.max(trimmed.start, trimmed.end - 1);
+            music._rawRangeIsCleaned = useCleanedSource;
             const mappedRange = mapMatchRangeToDom(trimmed.start, trimmed.end);
             if (!mappedRange) {
               logManager.add(`\u97F3\u9891\u300A${music.src || "VOICE"}\u300B\u547D\u4E2D\u540E\u65E0\u6CD5\u6620\u5C04\u5230\u9875\u9762\u6587\u672C`);
@@ -48784,9 +58529,50 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
         if (settings4.enable_tts_voice === false) {
           continue;
         }
-        const speakerName = music.speaker;
+        let speakerName = music.speaker;
         const contextTexts = bgmItem.context_texts;
+        const mlSettingsForLine = getMultilangSettings(settings4);
+        const mlPlan = resolveDialogueMultilangPlan(bgmItem, music.context, mlSettingsForLine);
+        const irodoriCtxForLine = isActiveAudioCppIrodoriModel(settings4, false);
+        if (mlPlan.enabled && mlPlan.speakerOverride) {
+          logManager.add(`[多语种] 角色「${mlPlan.character || speakerName || "未命名"}」按规则强制指定音色：${speakerName || "(空)"} → ${mlPlan.speakerOverride}`);
+          speakerName = mlPlan.speakerOverride;
+          music.speaker = speakerName;
+        }
+        music.originalText = mlPlan.originalText;
+        music.originalLang = mlPlan.originalLang;
+        music.translations = mlPlan.translations;
+        music.character = mlPlan.character;
+        if (irodoriCtxForLine.isIrodori) {
+          if (mlPlan.translations.ja) {
+            music.ttsLang = "ja";
+            music.ttsText = mlPlan.translations.ja;
+            music.context = mlPlan.translations.ja;
+            music.hasMultilangData = Boolean(
+              mlPlan.hasMultilangData ||
+              mlPlan.translations.zh ||
+              mlPlan.translations.en ||
+              (mlPlan.originalText && mlPlan.originalText !== mlPlan.translations.ja)
+            );
+          } else {
+            if (mlPlan.originalLang !== "ja") {
+              logManager.add(`[Irodori] 角色「${mlPlan.character || speakerName || "未命名"}」缺少 text_ja 日文台词，已回退原文`);
+            }
+            music.ttsLang = mlPlan.ttsLang;
+            music.ttsText = mlPlan.ttsText;
+            music.hasMultilangData = mlPlan.hasMultilangData;
+            music.context = mlPlan.ttsText || music.context;
+          }
+        } else {
+          music.ttsLang = mlPlan.ttsLang;
+          music.ttsText = mlPlan.ttsText;
+          music.hasMultilangData = mlPlan.hasMultilangData;
+          music.context = mlPlan.ttsText || music.context;
+        }
         const provider = settings4.voice_tts_provider || "doubao";
+        if (provider !== "audiocpp") {
+          lastDialogueVoiceEntry = null;
+        }
         if (provider === "minimax") {
           const mmSettings = settings4.minimax || {};
           let resolved = speakerName ? findVoiceByName(speakerName) : null;
@@ -48805,7 +58591,13 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             toastr.error(`MiniMax \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`);
             continue;
           }
-          const cacheKey2 = generateMinimaxCacheKey(music.context, contextTexts, resolved.voice_id);
+          const mmCompiled = compileTtsPronunciationText(music.context, {
+            provider: "minimax",
+            language: music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
+          const cacheKey2 = generateMinimaxCacheKey(mmCompiled.text, contextTexts, resolved.voice_id, mmCompiled.minimaxToneEntries);
           const cachedItem2 = getTtsItem(cacheKey2);
           let irDescription2, specialEffects2, spatial2;
           if (cachedItem2 && cachedItem2.status === "success") {
@@ -48819,7 +58611,8 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           const requestData2 = {
             cacheKey: cacheKey2,
-            text: music.context,
+            text: mmCompiled.text,
+            extraPronDictTone: mmCompiled.minimaxToneEntries,
             context_texts: contextTexts,
             speaker: speakerName,
             voiceId: resolved.voice_id,
@@ -48828,11 +58621,12 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             spatial: spatial2,
             metadata: {
               ...music,
+              engine: provider,
               speaker: speakerName,
               context_texts: contextTexts
             }
           };
-          enqueueTtsRequest(initiateMinimaxRequest(requestData2), requestData2.metadata, music.context);
+          enqueueTtsRequest(() => initiateMinimaxRequest(requestData2), requestData2.metadata, music.context, { providerId: "minimax", cacheKey: cacheKey2 });
           continue;
         }
         if (provider === "edge") {
@@ -48854,7 +58648,13 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             toastr.error(`Edge \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`);
             continue;
           }
-          const cacheKey2 = generateEdgeCacheKey(music.context, contextTexts, resolved.id);
+          const edgeCompiled = compileTtsPronunciationText(music.context, {
+            provider: "edge",
+            language: music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
+          const cacheKey2 = generateEdgeCacheKey(edgeCompiled.text, contextTexts, resolved.id);
           const cachedItem2 = getTtsItem(cacheKey2);
           let irDescription2, specialEffects2, spatial2;
           if (cachedItem2 && cachedItem2.status === "success") {
@@ -48868,7 +58668,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           const requestData2 = {
             cacheKey: cacheKey2,
-            text: music.context,
+            text: edgeCompiled.text,
             context_texts: contextTexts,
             speaker: speakerName,
             voiceId: resolved.id,
@@ -48877,11 +58677,12 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             spatial: spatial2,
             metadata: {
               ...music,
+              engine: provider,
               speaker: speakerName,
               context_texts: contextTexts
             }
           };
-          enqueueTtsRequest(initiateEdgeRequest(requestData2), requestData2.metadata, music.context);
+          enqueueTtsRequest(() => initiateEdgeRequest(requestData2), requestData2.metadata, music.context, { providerId: "edge", cacheKey: cacheKey2 });
           continue;
         }
         if (provider === "nimo") {
@@ -48901,7 +58702,13 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             toastr.error(`MiMo \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`);
             continue;
           }
-          const cacheKey2 = generateNimoCacheKey(music.context, contextTexts, resolved.id);
+          const nimoCompiled = compileTtsPronunciationText(music.context, {
+            provider: "nimo",
+            language: music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
+          const cacheKey2 = generateNimoCacheKey(nimoCompiled.text, contextTexts, resolved.id);
           const cachedItem2 = getTtsItem(cacheKey2);
           let irDescription2, specialEffects2, spatial2;
           if (cachedItem2 && cachedItem2.status === "success") {
@@ -48915,7 +58722,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           const requestData2 = {
             cacheKey: cacheKey2,
-            text: music.context,
+            text: nimoCompiled.text,
             context_texts: contextTexts,
             speaker: speakerName,
             voiceId: resolved.id,
@@ -48924,11 +58731,12 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             spatial: spatial2,
             metadata: {
               ...music,
+              engine: provider,
               speaker: speakerName,
               context_texts: contextTexts
             }
           };
-          enqueueTtsRequest(initiateNimoRequest(requestData2), requestData2.metadata, music.context);
+          enqueueTtsRequest(() => initiateNimoRequest(requestData2), requestData2.metadata, music.context, { providerId: "nimo", cacheKey: cacheKey2 });
           continue;
         }
         if (provider === "breeze") {
@@ -48948,8 +58756,14 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             toastr.error(`Breeze \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`);
             continue;
           }
+          const breezeCompiled = compileTtsPronunciationText(music.context, {
+            provider: "breeze",
+            language: music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
           const cfgVal = parseFloat(settings4.breeze?.cfg) || 2;
-          const cacheKey2 = generateBreezeCacheKey(music.context, contextTexts, resolved.voice_id, cfgVal);
+          const cacheKey2 = generateBreezeCacheKey(breezeCompiled.text, contextTexts, resolved.voice_id, cfgVal);
           const cachedItem2 = getTtsItem(cacheKey2);
           let irDescription2, specialEffects2, spatial2;
           if (cachedItem2 && cachedItem2.status === "success") {
@@ -48963,7 +58777,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           const requestData2 = {
             cacheKey: cacheKey2,
-            text: music.context,
+            text: breezeCompiled.text,
             context_texts: contextTexts,
             speaker: speakerName,
             voiceId: resolved.voice_id,
@@ -48972,11 +58786,12 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             spatial: spatial2,
             metadata: {
               ...music,
+              engine: provider,
               speaker: speakerName,
               context_texts: contextTexts
             }
           };
-          enqueueTtsRequest(initiateBreezeRequest(requestData2), requestData2.metadata, music.context);
+          enqueueTtsRequest(() => initiateBreezeRequest(requestData2), requestData2.metadata, music.context, { providerId: "breeze", cacheKey: cacheKey2 });
           continue;
         }
         if (provider === "fish") {
@@ -48990,13 +58805,33 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
               }
             }
           }
+          if (mlPlan.enabled && !mlPlan.speakerOverride && MULTILANG_LANG_CODES.includes(mlPlan.ttsLang) && resolved) {
+            const langMatched = findFishVoiceForCharacterAndLang(listMyVoices4(), {
+              currentVoiceId: resolved.voice_id,
+              characterName: mlPlan.character,
+              speakerName,
+              targetLang: mlPlan.ttsLang
+            });
+            if (langMatched && langMatched.voice_id !== resolved.voice_id) {
+              logManager.add(`[多语种 Fish] 角色「${mlPlan.character || speakerName}」目标语种 ${mlPlan.ttsLang}，音色由「${resolved.name}」自动联动为「${langMatched.name}」`);
+              resolved = langMatched;
+              speakerName = langMatched.name;
+              music.speaker = langMatched.name;
+            }
+          }
           if (!resolved) {
             logManager.add(`Fish Audio \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}",\u8BF7\u5230\u300CFish Audio\u300D\u8BBE\u7F6E\u9875\u914D\u7F6E`);
             pushParseIssue(category, bgmItem, "speaker_not_found", `Fish Audio \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`, { anchorText: speakerName || bgmItem.regex || "" });
             toastr.error(`Fish Audio \u672A\u5339\u914D\u5230\u97F3\u8272 "${speakerName}"`);
             continue;
           }
-          const cacheKey2 = generateFishCacheKey(music.context, contextTexts, resolved.voice_id, settings4.fish);
+          const fishCompiled = compileTtsPronunciationText(music.context, {
+            provider: "fish",
+            language: music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
+          const cacheKey2 = generateFishCacheKey(fishCompiled.text, contextTexts, resolved.voice_id, settings4.fish);
           const cachedItem2 = getTtsItem(cacheKey2);
           let irDescription2, specialEffects2, spatial2;
           if (cachedItem2 && cachedItem2.status === "success") {
@@ -49010,7 +58845,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           }
           const requestData2 = {
             cacheKey: cacheKey2,
-            text: music.context,
+            text: fishCompiled.text,
             context_texts: contextTexts,
             speaker: speakerName,
             voiceId: resolved.voice_id,
@@ -49019,11 +58854,176 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             spatial: spatial2,
             metadata: {
               ...music,
+              engine: provider,
               speaker: speakerName,
               context_texts: contextTexts
             }
           };
-          enqueueTtsRequest(initiateFishRequest(requestData2), requestData2.metadata, music.context);
+          enqueueTtsRequest(() => initiateFishRequest(requestData2), requestData2.metadata, music.context, { providerId: "fish", cacheKey: cacheKey2 });
+          continue;
+        }
+        if (isLocalTtsProvider(provider)) {
+          const localDef = getLocalTtsProviderDef(provider);
+          const parsedEmoVector = parseLocalTtsEmoVectorField(bgmItem.emo_vector);
+          let resolved = speakerName ? findLocalTtsVoice(provider, speakerName) : null;
+          if (localDef.protocol === "audiocpp") {
+            const acppSettings = getLocalTtsSettings("audiocpp");
+            if (resolved) {
+              const effModel = resolveAudioCppEffectiveModel(acppSettings, resolved, { isNarration: false });
+              if (!isAudioCppVoiceCompatibleWithModel(resolved, effModel, acppSettings.discoveredModels)) {
+                logManager.add(`[audio.cpp] ${describeAudioCppVoiceCompatibilityError(resolved, effModel, acppSettings.discoveredModels)}，尝试回退到兼容音色`);
+                resolved = null;
+              }
+            }
+          }
+          if (!resolved) {
+            const fallbackName = getLocalTtsCurrentVoiceName(provider, false);
+            if (fallbackName) {
+              try {
+                resolved = findLocalTtsVoice(provider, fallbackName) || resolveLocalTtsVoice(provider, fallbackName, false);
+                if (localDef.protocol === "audiocpp" && resolved) {
+                  const acppSettings = getLocalTtsSettings("audiocpp");
+                  const effModel = resolveAudioCppEffectiveModel(acppSettings, resolved, { isNarration: false });
+                  if (!isAudioCppVoiceCompatibleWithModel(resolved, effModel, acppSettings.discoveredModels)) {
+                    resolved = resolveLocalTtsVoice(provider, "", false);
+                  }
+                }
+              } catch (compatErr) {
+                logManager.add(`${localDef.label} 无可用兼容音色：${compatErr?.message || compatErr}`);
+                pushParseIssue(category, bgmItem, "speaker_not_found", String(compatErr?.message || compatErr), { anchorText: speakerName || bgmItem.regex || "" });
+                toastr.error(String(compatErr?.message || compatErr));
+                lastDialogueVoiceEntry = null;
+                continue;
+              }
+              if (speakerName && resolved) {
+                logManager.add(`${localDef.label} 未匹配到兼容音色 "${speakerName}"，回退到 "${resolved.name}"`);
+              }
+            }
+          }
+          if (!resolved) {
+            logManager.add(`${localDef.label} 未配置可用音色，请到「${localDef.label}」设置页添加远端参考音频音色`);
+            pushParseIssue(category, bgmItem, "speaker_not_found", `${localDef.label} 未配置可用音色`, { anchorText: speakerName || bgmItem.regex || "" });
+            toastr.error(`${localDef.label} 未配置可用音色`);
+            lastDialogueVoiceEntry = null;
+            continue;
+          }
+          const isIndexVecCheck = localDef.protocol === "audiocpp" && inferAudioCppModelFamily(resolveAudioCppEffectiveModel(getLocalTtsSettings("audiocpp"), resolved, { isNarration: false }), getLocalTtsSettings("audiocpp").discoveredModels) === "index_tts2";
+          if (isIndexVecCheck) {
+            const localTtsSettings = getLocalTtsSettings(provider);
+            if (localTtsSettings.emotionMode === "vector") {
+              if (parsedEmoVector) {
+                console.log(`[${localDef.label}] VOICE 使用 LLM emo_vector: [${parsedEmoVector.join(",")}]`);
+              } else {
+                const rawVector = bgmItem.emo_vector;
+                const globalVec = Array.isArray(localTtsSettings.emoVec) ? localTtsSettings.emoVec : [];
+                const globalAllZero = globalVec.every((v) => !Number(v));
+                const reason = rawVector == null || String(rawVector).trim() === ""
+                  ? "LLM 未输出 emo_vector"
+                  : `LLM emo_vector 格式无法解析（${String(rawVector).slice(0, 80)}）`;
+                const message = `${localDef.label}：${reason}，已回退到设置页全局向量 [${globalVec.join(",")}]${globalAllZero ? "（全 0：本次不会有情感引导）" : ""}`;
+                console.warn(`[${localDef.label}] ${message}`);
+                logManager.add(message);
+              }
+            }
+          }
+          let cacheKey2;
+          const lineTtsLang = (localDef.protocol === "audiocpp" && irodoriCtxForLine.isIrodori)
+            ? "ja"
+            : (mlPlan.enabled && mlPlan.ttsLang && mlPlan.ttsLang !== "orig" ? mlPlan.ttsLang : "");
+          const acppSettingsForCont = localDef.protocol === "audiocpp" ? getLocalTtsSettings("audiocpp") : null;
+          const localModelFamily = acppSettingsForCont
+            ? inferAudioCppModelFamily(resolveAudioCppEffectiveModel(acppSettingsForCont, resolved, { isNarration: false }), acppSettingsForCont.discoveredModels)
+            : "";
+          const isAudioCppIrodoriV5 = Boolean(
+            localDef.protocol === "audiocpp" &&
+            localModelFamily === "irodori_tts_v5"
+          );
+          const localCompiled = compileTtsPronunciationText(music.context, {
+            provider,
+            modelFamily: localModelFamily,
+            language: lineTtsLang || music.ttsLang || "",
+            isNarration: false,
+            rootSettings: settings4
+          });
+          const currVoiceEntry = {
+            isIrodoriV5: isAudioCppIrodoriV5,
+            isNarration: false,
+            character: mlPlan.character || "",
+            speaker: speakerName || "",
+            voiceName: resolved.name || "",
+            special_effects: bgmItem.special_effects || "默认",
+            startSegId: music._startSegId || "",
+            endSegId: music._endSegId || "",
+            regex_start: music.regex_start,
+            regex_end: music.regex_end,
+            cacheKey: "",
+            text: localCompiled.text
+          };
+          let continuationSource = null;
+          if (
+            isAudioCppIrodoriV5 &&
+            acppSettingsForCont?.irodoriAutoContinuation === true &&
+            lastDialogueVoiceEntry &&
+            shouldChainAudioCppContinuation(lastDialogueVoiceEntry, currVoiceEntry, {
+              mode: acppSettingsForCont.irodoriContinuationMode || "split_only",
+              domFullMesText
+            })
+          ) {
+            continuationSource = {
+              prevCacheKey: lastDialogueVoiceEntry.cacheKey,
+              prevText: lastDialogueVoiceEntry.text,
+              maxPrevSec: acppSettingsForCont.irodoriContinuationMaxPrevSec
+            };
+          }
+          const localOverrides = {
+            ...(parsedEmoVector ? { emoVec: parsedEmoVector } : {}),
+            ...(lineTtsLang ? { language: lineTtsLang } : {}),
+            ...(continuationSource ? { continuationChainKey: continuationSource.prevCacheKey } : {})
+          };
+          try {
+            cacheKey2 = generateLocalTtsCacheKey(provider, localCompiled.text, contextTexts, resolved.name, false, localOverrides);
+          } catch (error) {
+            logManager.add(`${localDef.label} 无法构造请求：${error?.message || error}`);
+            pushParseIssue(category, bgmItem, "speaker_not_found", `${localDef.label} 音色配置不完整：${error?.message || error}`, { anchorText: speakerName || bgmItem.regex || "" });
+            toastr.error(`${localDef.label} 音色配置不完整：${error?.message || error}`);
+            lastDialogueVoiceEntry = null;
+            continue;
+          }
+          const cachedItem2 = getTtsItem(cacheKey2);
+          let irDescription2, specialEffects2, spatial2;
+          if (cachedItem2 && cachedItem2.status === "success") {
+            irDescription2 = cachedItem2.ir_description;
+            specialEffects2 = cachedItem2.special_effects;
+            spatial2 = cachedItem2.spatial;
+          } else {
+            irDescription2 = bgmItem.ir_description;
+            specialEffects2 = bgmItem.special_effects;
+            spatial2 = bgmItem.spatial;
+          }
+          const requestData2 = {
+            cacheKey: cacheKey2,
+            text: localCompiled.text,
+            context_texts: contextTexts,
+            speaker: speakerName,
+            voiceId: resolved.name,
+            language: lineTtsLang,
+            emoVector: parsedEmoVector,
+            continuationSource,
+            ir_description: irDescription2,
+            special_effects: specialEffects2,
+            spatial: spatial2,
+            metadata: {
+              ...music,
+              engine: provider,
+              speaker: speakerName,
+              context_texts: contextTexts,
+              ttsLang: lineTtsLang || music.ttsLang,
+              emo_vector: parsedEmoVector ? parsedEmoVector.join(",") : ""
+            }
+          };
+          currVoiceEntry.cacheKey = cacheKey2;
+          lastDialogueVoiceEntry = currVoiceEntry;
+          enqueueTtsRequest((streamContext) => initiateLocalTtsRequest(provider, { ...requestData2, streamContext, signal: streamContext?.signal || null }), requestData2.metadata, music.context, { providerId: provider, cacheKey: cacheKey2 });
           continue;
         }
         const availableSpeakers = getSpeakers();
@@ -49034,7 +59034,13 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           toastr.error(`\u672A\u5728TTS\u914D\u7F6E\u4E2D\u627E\u5230\u97F3\u8272: ${speakerName}`);
           continue;
         }
-        const cacheKey = generateTtsCacheKey(music.context, contextTexts, speakerName);
+        const defaultCompiled = compileTtsPronunciationText(music.context, {
+          provider,
+          language: music.ttsLang || "",
+          isNarration: false,
+          rootSettings: settings4
+        });
+        const cacheKey = generateTtsCacheKey(defaultCompiled.text, contextTexts, speakerName);
         const cachedItem = getTtsItem(cacheKey);
         let irDescription, specialEffects, spatial;
         if (cachedItem && cachedItem.status === "success") {
@@ -49049,7 +59055,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
         }
         const requestData = {
           cacheKey,
-          text: music.context,
+          text: defaultCompiled.text,
           context_texts: contextTexts,
           speaker: speakerName,
           ir_description: irDescription,
@@ -49061,7 +59067,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
             context_texts: contextTexts
           }
         };
-        enqueueTtsRequest(initiateTtsRequest(requestData), requestData.metadata, music.context);
+        enqueueTtsRequest(() => initiateTtsRequest(requestData), requestData.metadata, music.context, { providerId: provider, cacheKey });
       } else {
         if (category == "Music") {
           voiceis = false;
@@ -49088,7 +59094,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
     }
   }
   syncParseIssues();
-  if (musicToCache.length === 0 && ttsPromises.length === 0 && finalMusicList.length === 0 && !settings4.enable_narration_tts) {
+  if (musicToCache.length === 0 && ttsPromises.length === 0 && plannedVoiceItems.length === 0 && finalMusicList.length === 0 && !settings4.enable_narration_tts) {
     logManager.add("\u65E0\u53EF\u64AD\u653E\u97F3\u9891\u3002\u8BF7\u68C0\u67E5\u5F53\u524D\u5BF9\u8BDD\u662F\u5426\u6B63\u786E\u751F\u6210BGM\u6807\u7B7E\uFF01");
     toastr.error("\u65E0\u53EF\u64AD\u653E\u97F3\u9891\u3002\u8BF7\u68C0\u67E5\u5F53\u524D\u5BF9\u8BDD\u662F\u5426\u6B63\u786E\u751F\u6210BGM\u6807\u7B7E\uFF01");
     return;
@@ -49096,6 +59102,458 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
   try {
     const shouldBuildNarration = (!useDialogueMode || download) && (settings4.enable_narration_tts || usePlayerMode);
     const isFakeTTS = !settings4.enable_narration_tts;
+    if (streamingPlaybackEnabled) {
+      nativeConsoleLog(`[Immersive Sound] \u6D41\u5F0F\u64AD\u653E\u6A21\u5F0F\u542F\u7528\uFF1A\u9759\u6001\u97F3\u9891 ${musicToCache.length} \u9879\u3001\u5BF9\u767D ${plannedVoiceItems.length} \u9879\u3001\u65C1\u767D=${shouldBuildNarration ? isFakeTTS ? "\u5360\u4F4D" : "\u8BA1\u5212" : "\u8DF3\u8FC7"}`);
+      if (musicToCache.length > 0) {
+        ensureAudiosAreCached(musicToCache).then(() => {
+          if (!isTaskInactive("stream-static-audio-cache")) {
+            nativeConsoleLog("[Immersive Sound] \u6D41\u5F0F\u6A21\u5F0F\u9759\u6001\u97F3\u9891\u540E\u53F0\u7F13\u5B58\u5B8C\u6210\u3002");
+          }
+        }).catch((error) => {
+          console.error("[Immersive Sound] \u6D41\u5F0F\u6A21\u5F0F\u9759\u6001\u97F3\u9891\u7F13\u5B58\u5931\u8D25\uFF1A", error);
+        });
+      }
+      let narrationItems = [];
+      if (shouldBuildNarration) {
+        try {
+          const voiceRegexStrings = (bgmlist?.VOICE || []).map((v) => v && typeof v.regex === "string" ? v.regex : "").filter((s) => s && s.trim().length > 0);
+          const narrationTargetText = usePlayerMode ? searchMesText : domFullMesText;
+          const narrationRemovedRanges = usePlayerMode ? searchRemovedRanges || [] : removedRanges || [];
+          const narrationCleanedText = usePlayerMode || useCleanedSource ? cleanedMesText : null;
+          const plannedNarration = await buildNarrationItems(
+            narrationTargetText,
+            plannedVoiceItems,
+            narrationRemovedRanges,
+            {
+              cleanedMesText: narrationCleanedText,
+              voiceRegexStrings,
+              fakeTTS: isFakeTTS,
+              cpm: settings4.readingSpeed || 600,
+              streaming: true
+            }
+          );
+          if (isTaskInactive("stream-narration-plan")) {
+            return;
+          }
+          narrationItems = Array.isArray(plannedNarration) ? plannedNarration : [];
+          if (narrationItems.length > 0) {
+            nativeConsoleLog(`[Immersive Sound] \u6D41\u5F0F\u6A21\u5F0F\u65C1\u767D\u8BA1\u5212 ${narrationItems.length} \u6BB5\u3002`);
+          }
+        } catch (e) {
+          if (isTaskInactive("stream-narration-plan:error")) {
+            return;
+          }
+          console.error("[Immersive Sound] \u6D41\u5F0F\u65C1\u767D\u8BA1\u5212\u5931\u8D25\uFF1A", e);
+          logManager.add(`\u65C1\u767D TTS \u8BA1\u5212\u5931\u8D25\uFF1A${e?.message || e}`);
+          toastr.warning(`\u65C1\u767D TTS \u8BA1\u5212\u5931\u8D25\uFF1A${e?.message || e}`);
+        }
+      }
+      const streamPlanItems = [];
+      if (plannedVoiceItems.length > 0) streamPlanItems.push(...plannedVoiceItems);
+      if (narrationItems.length > 0) streamPlanItems.push(...narrationItems);
+      if (musicToCache.length > 0) streamPlanItems.push(...musicToCache);
+      streamPlanItems.sort((a, b) => (a.regex_start ?? a.regex ?? 0) - (b.regex_start ?? b.regex ?? 0));
+      finalMusicList.push(...streamPlanItems);
+      musicToCache.forEach((item) => {
+        const cacheKey = item.cacheKey || generateRecentSfxCacheKey(item);
+        addOrUpdateRecentSfxItem(cacheKey, {
+          ...item,
+          cacheKey,
+          status: "success"
+        });
+      });
+      const effectiveStreamPreparedKey = passedPreparedKey || buildPreparedAudioCacheKey({
+        rawMesText: rawMesText ?? domFullMesText,
+        mestxt,
+        settings: settings4,
+        includeNarration: shouldBuildNarration
+      });
+      const streamAbortController = new AbortController();
+      activeStreamAbortController = streamAbortController;
+      const isStreamCancelled = () => streamAbortController.signal.aborted || !isImmersiveSoundSessionActive(sessionId);
+      let streamStartIndex = null;
+      if (Number.isFinite(window.stImmersiveSoundStartInfo?.startGlobalIndex)) {
+        let rawStartIdx = window.stImmersiveSoundStartInfo.startGlobalIndex;
+        if (usePlayerMode && useCleanedSource && Array.isArray(removedRanges) && removedRanges.length > 0) {
+          let offset = 0;
+          for (const r2 of removedRanges) {
+            if (r2.end <= rawStartIdx) offset += r2.end - r2.start;
+            else if (r2.start < rawStartIdx) offset += rawStartIdx - r2.start;
+          }
+          rawStartIdx -= offset;
+        }
+        streamStartIndex = rawStartIdx;
+      }
+      const allStreamJobs = [];
+      plannedVoiceItems.forEach((item) => {
+        if (item?._streamJob) allStreamJobs.push(item._streamJob);
+      });
+      narrationItems.forEach((item) => {
+        if (item?._streamJob) allStreamJobs.push(item._streamJob);
+      });
+      allStreamJobs.sort((a, b) => (a.item?.regex_start ?? a.item?.regex ?? 0) - (b.item?.regex_start ?? b.item?.regex ?? 0));
+      let orderedStreamJobs = allStreamJobs;
+      if (Number.isFinite(streamStartIndex) && allStreamJobs.length > 1) {
+        const pivotIdx = allStreamJobs.findIndex((job) => {
+          const s = job.item?.regex_start ?? job.item?.regex ?? 0;
+          const e = job.item?.regex_end ?? s;
+          return e >= streamStartIndex;
+        });
+        if (pivotIdx > 0) {
+          orderedStreamJobs = [...allStreamJobs.slice(pivotIdx), ...allStreamJobs.slice(0, pivotIdx)];
+        }
+      }
+      const streamPolicy = {
+        active: true,
+        jobs: orderedStreamJobs,
+        dialogueProvider: String(settings4.voice_tts_provider || ""),
+        narrationProvider: String(settings4.narration_engine || ""),
+        lookaheadWindow: STREAM_PLAYBACK_LOCAL_LOOKAHEAD
+      };
+      orderedStreamJobs.forEach((job, idx) => {
+        job.streamOrderIndex = idx;
+        job.streamPolicy = streamPolicy;
+        job.signal = streamAbortController.signal;
+      });
+      if (activeLocalTtsStreamPolicy && activeLocalTtsStreamPolicy !== streamPolicy) {
+        activeLocalTtsStreamPolicy.active = false;
+      }
+      activeLocalTtsStreamPolicy = streamPolicy;
+      const notifGroups = /* @__PURE__ */ new Map();
+      orderedStreamJobs.forEach((job) => {
+        if (!job.notifSource) return;
+        const group = notifGroups.get(job.notifSource) || { label: job.notifLabel, count: 0 };
+        group.count += 1;
+        notifGroups.set(job.notifSource, group);
+      });
+      for (const [source, group] of notifGroups) {
+        ttsNotifyBatchStart(source, group.label, group.count);
+      }
+      let remainingJobs = orderedStreamJobs.length;
+      let streamAllSucceeded = true;
+      const cleanupStreamPolicyIfDone = () => {
+        if (remainingJobs > 0) return;
+        streamPolicy.active = false;
+        if (activeLocalTtsStreamPolicy === streamPolicy) activeLocalTtsStreamPolicy = null;
+        if (activeStreamAbortController === streamAbortController) activeStreamAbortController = null;
+        if (!isStreamCancelled() && streamAllSucceeded && finalMusicList.length > 0) {
+          setPreparedMusicListCacheEntry(effectiveStreamPreparedKey, {
+            finalMusicList: finalMusicList.slice(),
+            domFullMesText,
+            removedRanges: Array.isArray(removedRanges) ? removedRanges.slice() : []
+          });
+        }
+      };
+      if (remainingJobs === 0) {
+        cleanupStreamPolicyIfDone();
+      }
+      const makeStreamAbortError = () => {
+        const err = new Error("Aborted");
+        err.name = "AbortError";
+        return err;
+      };
+      const finishStreamJob = (job, ok, payload) => {
+        try {
+          if (!ok) streamAllSucceeded = false;
+          if (ok && !isStreamCancelled()) {
+            if (typeof job.onSuccess === "function") job.onSuccess(payload);
+            else settleStreamingTtsItem(job.item, true);
+          } else {
+            const err = ok ? makeStreamAbortError() : payload;
+            if (typeof job.onError === "function") job.onError(err);
+            else settleStreamingTtsItem(job.item, false, err);
+          }
+        } catch (e) {
+          streamAllSucceeded = false;
+          logManager.add(`\u6D41\u5F0F TTS \u7ED3\u679C\u5904\u7406\u5931\u8D25\uFF1A${e?.message || e}`);
+          settleStreamingTtsItem(job.item, false, e);
+        } finally {
+          if (job.notifSource) ttsNotifyBatchEnd(job.notifSource, 1);
+          remainingJobs -= 1;
+          cleanupStreamPolicyIfDone();
+        }
+      };
+      const groupStates = /* @__PURE__ */ new Map();
+      const pendingLocalVoiceJobs = [];
+      const pendingLocalNarrationJobs = [];
+      const pendingLocalJobs = [];
+      const audioCppDualLane = isAudioCppDualLaneEnabled(settings4)
+        && settings4.voice_tts_provider === "audiocpp"
+        && settings4.narration_engine === "audiocpp";
+      const omniStreamBatchSize = settings4.narration_engine === "audiocpp"
+        ? getAudioCppOmniVoiceNarrationBatchSize(settings4)
+        : 1;
+      let localVoiceWorkerActive = false;
+      let localNarrationWorkerActive = false;
+      let localWorkerActive = false;
+      const sortJobsByPriority = (queue, targetGlobalIndex) => {
+        if (!Number.isFinite(targetGlobalIndex) || queue.length <= 1) return;
+        const ahead = [];
+        const behind = [];
+        for (const job of queue) {
+          const s = job.item?.regex_start ?? job.item?.regex ?? 0;
+          const e = job.item?.regex_end ?? s;
+          if (e >= targetGlobalIndex) ahead.push(job);
+          else behind.push(job);
+        }
+        const byPos = (a, b) => (a.item?.regex_start ?? a.item?.regex ?? 0) - (b.item?.regex_start ?? b.item?.regex ?? 0);
+        ahead.sort(byPos);
+        behind.sort(byPos);
+        queue.length = 0;
+        queue.push(...ahead, ...behind);
+      };
+      const cancelAllPendingStreamJobs = () => {
+        const abortErr = makeStreamAbortError();
+        while (pendingLocalVoiceJobs.length > 0) {
+          const dropped = pendingLocalVoiceJobs.shift();
+          finishStreamJob(dropped, false, abortErr);
+        }
+        while (pendingLocalNarrationJobs.length > 0) {
+          const dropped = pendingLocalNarrationJobs.shift();
+          finishStreamJob(dropped, false, abortErr);
+        }
+        while (pendingLocalJobs.length > 0) {
+          const dropped = pendingLocalJobs.shift();
+          finishStreamJob(dropped, false, abortErr);
+        }
+        for (const state of groupStates.values()) {
+          while (state.queue.length > 0) {
+            const dropped = state.queue.shift();
+            finishStreamJob(dropped, false, abortErr);
+          }
+        }
+      };
+      const prioritizeFromGlobalIndex = (targetGlobalIndex) => {
+        if (isStreamCancelled() || !Number.isFinite(targetGlobalIndex)) return;
+        sortJobsByPriority(pendingLocalVoiceJobs, targetGlobalIndex);
+        sortJobsByPriority(pendingLocalNarrationJobs, targetGlobalIndex);
+        sortJobsByPriority(pendingLocalJobs, targetGlobalIndex);
+        for (const state of groupStates.values()) {
+          sortJobsByPriority(state.queue, targetGlobalIndex);
+        }
+      };
+      streamAbortController.signal.addEventListener("abort", () => {
+        cancelAllPendingStreamJobs();
+      }, { once: true });
+      const launchStreamJob = (job, onDone = null) => {
+        if (isStreamCancelled()) {
+          finishStreamJob(job, false, makeStreamAbortError());
+          if (typeof onDone === "function") {
+            try { onDone(); } catch (_) {}
+          }
+          return;
+        }
+        let raw;
+        try {
+          raw = job.execute(job);
+        } catch (e) {
+          raw = Promise.reject(e);
+        }
+        Promise.resolve(raw).then(
+          (payload) => finishStreamJob(job, true, payload),
+          (error) => finishStreamJob(job, false, error)
+        ).finally(() => {
+          try {
+            if (typeof onDone === "function") onDone();
+          } catch (_) {
+          }
+        });
+      };
+      const launchOmniNarrationBatch = (jobsChunk, onDone = null) => {
+        if (isStreamCancelled()) {
+          const abortErr = makeStreamAbortError();
+          for (const j of jobsChunk) finishStreamJob(j, false, abortErr);
+          if (typeof onDone === "function") {
+            try { onDone(); } catch (_) {}
+          }
+          return;
+        }
+        const texts = jobsChunk.map((j) => j.segText ?? j.item?.text ?? "");
+        const voiceOpts = jobsChunk[0].voiceOpts;
+        Promise.resolve(getOrFetchAudioCppNarrationBatch(texts, voiceOpts, { signal: streamAbortController.signal })).then(
+          (entries) => {
+            for (let i = 0; i < jobsChunk.length; i += 1) {
+              const entry = entries?.[i];
+              if (entry) finishStreamJob(jobsChunk[i], true, entry);
+              else finishStreamJob(jobsChunk[i], false, new Error("OmniVoice 批处理返回空音频"));
+            }
+          },
+          (error) => {
+            for (const j of jobsChunk) finishStreamJob(j, false, error);
+          }
+        ).finally(() => {
+          try {
+            if (typeof onDone === "function") onDone();
+          } catch (_) {
+          }
+        });
+      };
+      const isBatchableOmniNarrationJob = (job) => Boolean(
+        omniStreamBatchSize >= 2 &&
+        job &&
+        job.kind === "narration" &&
+        job.providerId === "audiocpp" &&
+        job.voiceOpts
+      );
+      const popOmniNarrationChunk = (queue) => {
+        const first = queue.shift();
+        if (!first) return [];
+        const chunk = [first];
+        while (chunk.length < omniStreamBatchSize && queue.length > 0 && isBatchableOmniNarrationJob(queue[0])) {
+          chunk.push(queue.shift());
+        }
+        return chunk;
+      };
+      const drainStreamGroup = (state) => {
+        if (isStreamCancelled()) {
+          cancelAllPendingStreamJobs();
+          return;
+        }
+        while (state.active < state.limit && state.queue.length > 0) {
+          if (isStreamCancelled()) {
+            cancelAllPendingStreamJobs();
+            return;
+          }
+          const next = state.queue.shift();
+          state.active += 1;
+          launchStreamJob(next, () => {
+            state.active -= 1;
+            drainStreamGroup(state);
+          });
+        }
+      };
+      const pumpLocalVoiceStreamQueue = () => {
+        if (localVoiceWorkerActive) return;
+        if (isStreamCancelled()) {
+          cancelAllPendingStreamJobs();
+          return;
+        }
+        const nextJob = pendingLocalVoiceJobs.shift();
+        if (!nextJob) return;
+        localVoiceWorkerActive = true;
+        launchStreamJob(nextJob, () => {
+          localVoiceWorkerActive = false;
+          pumpLocalVoiceStreamQueue();
+        });
+      };
+      const pumpLocalNarrationStreamQueue = () => {
+        if (localNarrationWorkerActive) return;
+        if (isStreamCancelled()) {
+          cancelAllPendingStreamJobs();
+          return;
+        }
+        if (pendingLocalNarrationJobs.length === 0) return;
+        localNarrationWorkerActive = true;
+        if (isBatchableOmniNarrationJob(pendingLocalNarrationJobs[0]) && pendingLocalNarrationJobs.length >= 2) {
+          const chunk = popOmniNarrationChunk(pendingLocalNarrationJobs);
+          launchOmniNarrationBatch(chunk, () => {
+            localNarrationWorkerActive = false;
+            pumpLocalNarrationStreamQueue();
+          });
+          return;
+        }
+        const nextJob = pendingLocalNarrationJobs.shift();
+        launchStreamJob(nextJob, () => {
+          localNarrationWorkerActive = false;
+          pumpLocalNarrationStreamQueue();
+        });
+      };
+      const pumpLocalStreamQueue = () => {
+        if (localWorkerActive) return;
+        if (isStreamCancelled()) {
+          cancelAllPendingStreamJobs();
+          return;
+        }
+        if (pendingLocalJobs.length === 0) return;
+        localWorkerActive = true;
+        if (isBatchableOmniNarrationJob(pendingLocalJobs[0]) && pendingLocalJobs.length >= 2) {
+          const chunk = popOmniNarrationChunk(pendingLocalJobs);
+          launchOmniNarrationBatch(chunk, () => {
+            localWorkerActive = false;
+            pumpLocalStreamQueue();
+          });
+          return;
+        }
+        const nextJob = pendingLocalJobs.shift();
+        launchStreamJob(nextJob, () => {
+          localWorkerActive = false;
+          pumpLocalStreamQueue();
+        });
+      };
+      for (const job of orderedStreamJobs) {
+        if (isLocalTtsProvider(job.providerId)) {
+          if (audioCppDualLane && job.providerId === "audiocpp") {
+            if (job.kind === "narration") pendingLocalNarrationJobs.push(job);
+            else pendingLocalVoiceJobs.push(job);
+          } else {
+            pendingLocalJobs.push(job);
+          }
+          continue;
+        }
+        const limit = Number.isFinite(job.maxConcurrency) ? Math.max(1, job.maxConcurrency) : Infinity;
+        if (!Number.isFinite(limit)) {
+          launchStreamJob(job);
+          continue;
+        }
+        const key = job.concurrencyGroup || job.providerId || "default";
+        let state = groupStates.get(key);
+        if (!state) {
+          state = { active: 0, limit, queue: [] };
+          groupStates.set(key, state);
+        } else {
+          state.limit = Math.min(state.limit, limit);
+        }
+        state.queue.push(job);
+      }
+      if (audioCppDualLane) {
+        nativeConsoleLog(`[Immersive Sound] audio.cpp 双通道并行调度已启用：对白队列 ${pendingLocalVoiceJobs.length} 条，旁白队列 ${pendingLocalNarrationJobs.length} 条（batch=${omniStreamBatchSize}）`);
+        pumpLocalVoiceStreamQueue();
+        pumpLocalNarrationStreamQueue();
+      }
+      pumpLocalStreamQueue();
+      for (const state of groupStates.values()) {
+        drainStreamGroup(state);
+      }
+      const streamGateItems = streamPlanItems.filter((item) => item && item._streamReadyPromise);
+      let gateStartIdx = 0;
+      if (Number.isFinite(streamStartIndex) && streamGateItems.length > 0) {
+        const foundGateIdx = streamGateItems.findIndex((item) => {
+          const s = item.regex_start ?? item.regex ?? 0;
+          const e = item.regex_end ?? s;
+          return e >= streamStartIndex;
+        });
+        if (foundGateIdx !== -1) gateStartIdx = foundGateIdx;
+      }
+      const gateCount = Math.min(STREAM_PLAYBACK_READY_WINDOW, Math.max(0, streamGateItems.length - gateStartIdx));
+      nativeConsoleLog(`[Immersive Sound] \u6D41\u5F0F\u7F13\u51B2\uFF1A\u7B49\u5F85\u4ECE\u7B2C ${gateStartIdx + 1} \u6761\u8D77 ${gateCount}/${streamGateItems.length} \u6761\u8BED\u97F3\u5C31\u7EEA...`);
+      if (gateCount > 0) {
+        const gateItems = streamGateItems.slice(gateStartIdx, gateStartIdx + gateCount);
+        await Promise.all(gateItems.map((item) => streamWaitWithTimeout(item._streamReadyPromise, STREAM_PLAYBACK_WAIT_TIMEOUT_MS, () => ({ ok: false, timeout: true }))));
+      }
+      if (isTaskInactive("stream-buffer-ready")) {
+        streamAbortController.abort(new Error("session-inactive"));
+        return;
+      }
+      nativeConsoleLog("[Immersive Sound] \u6D41\u5F0F\u7F13\u51B2\u5C31\u7EEA\uFF0C\u5F00\u59CB\u5B9E\u65F6\u64AD\u653E\u3002");
+      if (isImmersiveSoundSessionInactive(sessionId, "stream-before-live-play")) {
+        streamAbortController.abort(new Error("session-inactive"));
+        return;
+      }
+      eventSource11.emit(eventNames.PLAY_SOUND, {
+        mesTextElement,
+        musicList: finalMusicList,
+        removedRanges,
+        playbackSessionId: sessionId,
+        fullMesText: domFullMesText,
+        searchMesText,
+        searchRemovedRanges,
+        cleanedMesText,
+        usePlayerMode,
+        useDialogueMode,
+        onStreamSeek: prioritizeFromGlobalIndex
+      });
+      return;
+    }
     nativeConsoleLog(`[Immersive Sound] \u5E76\u884C\u542F\u52A8\u8BF7\u6C42\uFF1A\u9759\u6001\u97F3\u9891 ${musicToCache.length} \u9879\u3001TTS ${ttsPromises.length} \u9879\u3001\u65C1\u767D=${shouldBuildNarration ? isFakeTTS ? "\u5360\u4F4D" : "\u5408\u6210" : "\u8DF3\u8FC7"}`);
     const cacheTask = (async () => {
       if (musicToCache.length === 0) return musicToCache;
@@ -49134,10 +59592,10 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
           text: item.text,
           speedTextLen: String(item.metadata?.context ?? item.text ?? "").length,
           volume: item.volume || 100,
-          // Overwrite with the actual parameters from the cached/generated audio
-          ir_description: item.ir_description,
-          special_effects: item.special_effects,
-          spatial: item.spatial
+          // Prefer the current LLM configuration; cached TTS audio only fills missing values.
+          ir_description: item.metadata?.ir_description ?? item.ir_description,
+          special_effects: item.metadata?.special_effects ?? item.special_effects,
+          spatial: item.metadata?.spatial ?? item.spatial
         };
       });
     })();
@@ -49293,7 +59751,7 @@ async function processTextForAudio({ fullMesText, rawMesText, mesTextElement, me
     toastr.error("\u51C6\u5907\u97F3\u9891\u65F6\u53D1\u751F\u4E25\u91CD\u9519\u8BEF\uFF0C\u8BF7\u68C0\u67E5\u63A7\u5236\u53F0\u3002");
   }
 }
-async function startPlayerMode({ searchMesText, musicList, searchRemovedRanges, playbackSessionId, startGlobalIndex }) {
+async function startPlayerMode({ searchMesText, musicList, searchRemovedRanges, playbackSessionId, startGlobalIndex, onStreamSeek = null }) {
   const { LyricsPlayer: LyricsPlayer2 } = await Promise.resolve().then(() => (init_lyrics_player(), lyrics_player_exports));
   const { SequentialAudioEngine: SequentialAudioEngine2 } = await Promise.resolve().then(() => (init_sequential_audio_engine(), sequential_audio_engine_exports));
   let marker2;
@@ -49373,6 +59831,10 @@ async function startPlayerMode({ searchMesText, musicList, searchRemovedRanges, 
     playbackSessionId,
     lyricsPlayer,
     startGlobalIndex,
+    readingSpeed: extension_settings51[extensionName].readingSpeed || 600,
+    streamWaitTimeoutMs: STREAM_PLAYBACK_WAIT_TIMEOUT_MS,
+    getVoiceGapSettings: () => extension_settings51[extensionName] || {},
+    onStreamSeek,
     onComplete: () => {
       nativeConsoleLog("\u6B4C\u8BCD\u64AD\u653E\u5668\uFF1A\u9605\u8BFB\u5B8C\u6210\uFF01");
       lyricsPlayer.setPlayingState(false);
@@ -49406,7 +59868,7 @@ function startKaraokeMode({ mesTextElement, musicList, removedRanges, playbackSe
     }
   );
 }
-async function playImmersiveSound({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode }) {
+async function playImmersiveSound({ mesTextElement, musicList, removedRanges, playbackSessionId, fullMesText, searchMesText, searchRemovedRanges, cleanedMesText, usePlayerMode, useDialogueMode, onStreamSeek = null }) {
   if (isImmersiveSoundSessionInactive(playbackSessionId, "play:start")) {
     return;
   }
@@ -49480,7 +59942,7 @@ async function playImmersiveSound({ mesTextElement, musicList, removedRanges, pl
     return;
   } else if (usePlayerMode) {
     nativeConsoleLog("[Playback] \u4F7F\u7528\u6B4C\u8BCD\u64AD\u653E\u5668\u6A21\u5F0F");
-    marker = await startPlayerMode({ searchMesText, musicList, searchRemovedRanges, playbackSessionId, startGlobalIndex });
+    marker = await startPlayerMode({ searchMesText, musicList, searchRemovedRanges, playbackSessionId, startGlobalIndex, onStreamSeek });
   } else {
     nativeConsoleLog("[Playback] \u4F7F\u7528\u9875\u9762\u5361\u62C9ok\u6A21\u5F0F");
     marker = startKaraokeMode({
@@ -49531,9 +59993,10 @@ async function playImmersiveSound({ mesTextElement, musicList, removedRanges, pl
         if (foundIdx !== -1) __firstIdx = foundIdx;
       }
       const __first = __preheatItems[__firstIdx];
+      const __isStreamingList = (musicList || []).some((m) => m && m._streamReadyPromise);
       const __mobile = isMobileDevice();
       const __restAll = __preheatItems.slice(__firstIdx + 1);
-      const __rest = __mobile ? __restAll.slice(0, 3) : __restAll;
+      const __rest = __isStreamingList ? [] : (__mobile ? __restAll.slice(0, 3) : __restAll);
       let preheatToast = null;
       try {
         nativeConsoleLog(`[Immersive Sound] \u9884\u70ED\u9996\u6BB5\u97F3\u9891\uFF1A${__first.src}`);

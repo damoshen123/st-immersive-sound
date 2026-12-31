@@ -143,6 +143,17 @@
 ---
 享受你的沉浸式阅读体验吧！
 
+## 📚 本地多模型 TTS（audio.cpp）与扩展文档
+
+本分支原生接入了 [audio.cpp](https://github.com/0xShug0/audio.cpp)（`v0.9.9`）多模型本地 TTS（支持 **IndexTTS 2.5**、**CosyVoice 3**、**Irodori-TTS v5 Small F16**、**OmniVoice**、**Qwen3-TTS 0.6B CustomVoice**），并新增双模型并行、歌词播放器流式语音（边生成边播放）、纯前端参考音频扫描、同名 `.txt` 参考文本自动载入、多语种对白与洁净字幕、长对白自动分句、读音/断句矫正与专有名词翻译表、Fish Audio 音色分组与多选批量操作等功能。
+
+| 文档 | 英文主力版（Agent / 国际用户推荐） | 中文版 |
+| --- | --- | --- |
+| **audio.cpp 部署与插件接入指南** | [docs/audiocpp-deployment-and-setup.md](./docs/audiocpp-deployment-and-setup.md) | [docs/audiocpp-deployment-and-setup_zh.md](./docs/audiocpp-deployment-and-setup_zh.md) |
+| **Irodori-TTS v5 音色、标签与参考音频指南** | [docs/irodori-v5-guide.md](./docs/irodori-v5-guide.md) | [docs/irodori-v5-guide_zh.md](./docs/irodori-v5-guide_zh.md) |
+
+> **致谢**：插件与文档中关于 Irodori-TTS v5 的演技标签规范、ASMR 推荐 CFG 参数与二阶情绪锚点参考音频制作方法均参考自 [pathetic777/irodori-character-asmr-sop](https://github.com/pathetic777/irodori-character-asmr-sop)。
+
 ## 帮助
 
 [飞书文档](https://gxcgf4l6b2y.feishu.cn/wiki/IS3xwfqG7ii78pkwqkkcE8donUb?from=from_copylink) | [投喂作者](https://afdian.com/a/cqgnyy)
