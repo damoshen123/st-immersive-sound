@@ -281,7 +281,30 @@
                 </button>
                 <span id="fish_sync_status" style="font-size:12px; opacity:.75;"></span>
             </div>
-            <div id="fish_my_voices_list" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                <input type="text" id="fish_my_voices_search" class="st-is-text-input" placeholder="🔍 搜索我的音色名 / ID / 分组..." style="flex:1; min-width:160px; padding:4px 8px; font-size:12px;">
+                <button type="button" class="st-is-btn" id="fish_btn_add_group" style="padding:4px 10px; font-size:12px;" title="新建音色分组">
+                    <i class="fa-solid fa-folder-plus"></i> 新建分组
+                </button>
+                <button type="button" class="st-is-btn" id="fish_btn_expand_all_groups" style="padding:4px 9px; font-size:12px;" title="展开全部分组">
+                    <i class="fa-solid fa-angles-down"></i> 全部展开
+                </button>
+                <button type="button" class="st-is-btn" id="fish_btn_collapse_all_groups" style="padding:4px 9px; font-size:12px;" title="折叠全部分组">
+                    <i class="fa-solid fa-angles-up"></i> 全部折叠
+                </button>
+            </div>
+            <div id="fish_my_voices_bulk_bar" style="display:none; align-items:center; flex-wrap:wrap; gap:6px; padding:6px 10px; margin-bottom:8px; border-radius:6px; background:rgba(37,99,235,0.10); border:1px solid rgba(37,99,235,0.28);">
+                <span id="fish_bulk_selected_count" style="font-size:12px; font-weight:600; margin-right:2px;">已选 0 项</span>
+                <select id="fish_bulk_move_target" class="st-is-select" title="选择目标分组" style="width:auto; min-width:110px; max-width:160px; padding:3px 8px; font-size:12px;"></select>
+                <button type="button" class="st-is-btn" id="fish_btn_bulk_move" style="padding:3px 10px; font-size:12px;">
+                    <i class="fa-solid fa-folder-tree"></i> 批量移动
+                </button>
+                <button type="button" class="st-is-btn danger" id="fish_btn_bulk_delete" style="padding:3px 10px; font-size:12px;">
+                    <i class="fa-solid fa-trash"></i> 批量移除
+                </button>
+                <button type="button" class="st-is-btn" id="fish_btn_bulk_clear" style="padding:3px 9px; font-size:12px;">取消选择</button>
+            </div>
+            <div id="fish_my_voices_list" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
 
         <!-- 公共音色库搜索 -->

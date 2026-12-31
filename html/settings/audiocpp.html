@@ -1,0 +1,1239 @@
+<div class="st-is-tab-content" id="st-is-tab-audiocpp" data-lt-provider="audiocpp">
+
+    <!-- ─── 连接与模型总览 ───────────────────────────────────────── -->
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="audiocpp_connection">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-microchip"></i> audio.cpp 本地多模型语音</h3>
+                <span class="st-is-section-subtitle">v0.9.9 · OpenAI 风格 /v1/audio/speech · IndexTTS 2.5 / CosyVoice 3 / Irodori v5 / OmniVoice / Qwen3-TTS</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="acpp-status-banner">
+                <div class="acpp-status-main">
+                    <div class="acpp-status-line">
+                        <span class="acpp-status-dot" data-acpp-status-dot aria-hidden="true"></span>
+                        <span data-lt-ping-status>未检测服务状态</span>
+                    </div>
+                    <div class="acpp-model-chips" data-acpp-model-chips></div>
+                </div>
+                <div class="acpp-status-actions">
+                    <button class="st-is-btn" type="button" data-lt-action="ping"><i class="fa-solid fa-signal"></i> 检测 / 刷新模型</button>
+                    <button class="st-is-btn" type="button" data-lt-action="unload" title="POST /v1/models/unload 释放已加载模型显存"><i class="fa-solid fa-broom"></i> 释放显存</button>
+                </div>
+            </div>
+
+            <div class="acpp-grid-2">
+                <div class="st-is-field-col">
+                    <label for="audiocpp_api_url">API 地址</label>
+                    <input type="text" id="audiocpp_api_url" class="st-is-text-input acpp-mono" data-lt-field="apiUrl" value="http://127.0.0.1:8080" placeholder="http://127.0.0.1:8080" />
+                    <small class="acpp-hint">audio.cpp 默认监听 127.0.0.1:8080（自定义端口或跨机访问请同步调整地址与 CORS 白名单）。</small>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_api_key">API Key（可选）</label>
+                    <input type="password" id="audiocpp_api_key" class="st-is-text-input acpp-mono" data-lt-field="apiKey" placeholder="默认无鉴权；反代鉴权时填写 Bearer Key" autocomplete="off" />
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_default_model">默认对白模型</label>
+                    <select id="audiocpp_default_model" class="st-is-select" data-lt-field="model" data-acpp-model-select></select>
+                    <small class="acpp-hint" data-acpp-active-family>当前默认模型 family：index_tts2</small>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_narration_model">旁白 / 疗愈中心模型（可选）</label>
+                    <select id="audiocpp_narration_model" class="st-is-select" data-lt-field="narrationModel" data-acpp-narration-model-select></select>
+                    <small class="acpp-hint">留空则沿用默认对白模型。</small>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_narration_api_url">旁白专用 API 地址（可选，双进程并行）</label>
+                    <input type="text" id="audiocpp_narration_api_url" class="st-is-text-input acpp-mono" data-lt-field="narrationApiUrl" placeholder="留空则复用主 API 地址；双进程并行时填如 http://127.0.0.1:8081" />
+                    <small class="acpp-hint">启用双模型并行时，可留空（单服务 <code>max_loaded_models: 2</code>）或填写独立旁白 worker 地址。</small>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_narration_api_key">旁白 API Key（可选）</label>
+                    <input type="password" id="audiocpp_narration_api_key" class="st-is-text-input acpp-mono" data-lt-field="narrationApiKey" placeholder="留空则复用主 API Key" autocomplete="off" />
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_timeout_sec">单次合成超时（秒）</label>
+                    <input type="number" id="audiocpp_timeout_sec" class="st-is-text-input" data-lt-field="timeoutSec" min="10" max="1800" step="5" />
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_cors_proxy_mode">浏览器访问方式</label>
+                    <select id="audiocpp_cors_proxy_mode" class="st-is-select" data-lt-field="corsProxyMode">
+                        <option value="auto">自动（优先直连，失败回退酒馆 /proxy）</option>
+                        <option value="proxy">始终经酒馆 /proxy 转发</option>
+                        <option value="direct">仅直连（Origin 已在 cors_origins 白名单）</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="acpp-toggle-row">
+                <label for="audiocpp_parallel_narr_dial">对白与旁白双通道并行（audio.cpp 独立队列，显著提速）</label>
+                <div class="st-is-toggle">
+                    <input id="audiocpp_parallel_narr_dial" type="checkbox" data-lt-field="parallelNarrationDialogue" />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+            <p class="acpp-muted" style="margin:-4px 0 8px; font-size:11.5px;">
+                开启后，当对白与旁白使用不同模型或不同 API 地址时，两路各自维护串行队列并行合成（实测并行快 20.6%~43.8%，双模型峰值显存约 9.1~9.4 GB）。<strong>切勿在单端口 <code>max_loaded_models: 1</code> 下开启</strong>，请确保服务端已改为 <code>max_loaded_models: 2</code>，或启动双 worker 并填写上方「旁白专用 API 地址」。
+            </p>
+
+            <div class="acpp-toggle-row">
+                <label for="audiocpp_auto_unload">自动释放其他本地模型显存（切换 TTS 引擎时调用卸载接口）</label>
+                <div class="st-is-toggle">
+                    <input id="audiocpp_auto_unload" type="checkbox" data-lt-field="autoUnloadOthers" />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+            <div class="acpp-toggle-row">
+                <label for="audiocpp_allow_per_voice_model">允许单音色覆盖默认模型（默认关闭；开启后音色卡片中的“指定模型”才会生效）</label>
+                <div class="st-is-toggle">
+                    <input id="audiocpp_allow_per_voice_model" type="checkbox" data-lt-field="allowPerVoiceModel" />
+                    <span class="st-is-slider"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 音色库与多目录 refs 扫描 ─────────────────────────────── -->
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="audiocpp_voice">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-wave-square"></i> 音色与远端 refs 目录</h3>
+                <span class="st-is-section-subtitle">自定义多目录扫描 · 语种筛选与严格拦截 · 可折叠音色卡片</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="acpp-grid-2">
+                <div class="st-is-field-col">
+                    <label for="audiocpp_current_voice">当前人物音色</label>
+                    <select id="audiocpp_current_voice" class="st-is-select" data-lt-current-voice></select>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_narration_voice">旁白 / 疗愈中心音色</label>
+                    <select id="audiocpp_narration_voice" class="st-is-select" data-lt-narration-voice></select>
+                </div>
+            </div>
+
+            <div class="acpp-subcard">
+                <div class="acpp-subcard-head">
+                    <span class="acpp-subcard-title"><i class="fa-solid fa-folder-tree"></i> 远端 refs 扫描目录</span>
+                    <div class="acpp-status-actions">
+                        <button class="acpp-mini-btn" type="button" data-acpp-action="add-refdir"><i class="fa-solid fa-plus"></i> 添加目录</button>
+                        <button class="acpp-mini-btn" type="button" data-acpp-action="pick-local-folder" title="无需中转服务，直接在浏览器选择本地或共享文件夹扫描"><i class="fa-solid fa-folder-open"></i> 选择本地文件夹</button>
+                        <button class="st-is-btn" type="button" data-acpp-action="scan-all-refs" style="padding:5px 12px; font-size:0.8rem;"><i class="fa-solid fa-magnifying-glass"></i> 一键扫描全部目录</button>
+                    </div>
+                </div>
+                <input type="file" data-acpp-local-folder-input webkitdirectory directory multiple style="display:none;" />
+                <p class="acpp-muted" style="margin-bottom:8px;">
+                    左栏填写浏览器可访问的 HTTP(S) 目录列表或 JSON 地址（如本地 HTTP 中转服务的 <code>http://127.0.0.1:8001/refs</code>，或任意 <code>http.server</code> / Nginx 目录页）；中栏填写 TTS 服务器上的对应路径前缀（如 <code>D:\audio-service\refs</code>）；下拉框控制子目录扫描深度（<code>0</code>~<code>3</code> 级）。若同目录存在同名 <code>.txt</code>（UTF-8），扫描时会自动读取并填入音色「参考文本」；无同名 <code>.txt</code> 且音色未手填时回退下方「默认参考文本」。没有 HTTP 服务时，可直接点「选择本地文件夹」或每行文件夹图标导入。
+                </p>
+                <div data-acpp-refdirs></div>
+                <div class="st-is-field-col" style="margin-top:10px;">
+                    <label for="audiocpp_default_ref_text">默认参考文本（兜底 reference_text，可选）</label>
+                    <textarea id="audiocpp_default_ref_text" class="st-is-textarea" data-lt-field="defaultRefText" rows="2" placeholder="未找到同名 .txt 且音色自身未填写参考文本时使用（OmniVoice 使用参考音频克隆时必须提供 reference_text）"></textarea>
+                    <small class="acpp-hint">优先级：音色自身参考文本（手填或同名 <code>.txt</code> 自动载入） &gt; 此默认参考文本。留空时仅使用音色自身文本。</small>
+                </div>
+                <div class="acpp-toggle-row" style="margin-top:8px;">
+                    <label for="audiocpp_auto_remove_missing_voices">扫描时自动移除远端已删除的音色（关闭时仅标红提示，可一键清理；文件换目录会自动迁移路径）</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_auto_remove_missing_voices" type="checkbox" data-lt-field="autoRemoveMissingScannedVoices" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="acpp-scan-summary" data-lt-scan-status>尚未扫描</div>
+            </div>
+
+            <div class="acpp-subcard">
+                <div class="acpp-subcard-head">
+                    <span class="acpp-subcard-title"><i class="fa-solid fa-list-ul"></i> 音色列表</span>
+                    <span class="acpp-badge" data-lt-voice-status>共 0 个音色</span>
+                </div>
+                <div class="acpp-voice-toolbar">
+                    <input type="text" class="st-is-text-input" data-acpp-voice-search placeholder="搜索音色名、语种、模型或文件名..." />
+                    <button class="acpp-mini-btn is-danger" type="button" data-acpp-action="prune-missing-voices" style="display:none;" title="一键移除上次扫描确认在远端已删除的音色"><i class="fa-solid fa-broom"></i> 清理失效音色 (0)</button>
+                    <button class="st-is-btn" type="button" data-lt-action="add-voice" style="padding:6px 12px; font-size:0.82rem;"><i class="fa-solid fa-plus"></i> 添加音色</button>
+                </div>
+                <div class="acpp-lang-filter-bar" data-acpp-lang-filter-bar></div>
+                <div data-lt-voices></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 模型参数设置（按模型分栏收纳） ───────────────────────── -->
+    <div class="st-is-settings-section st-is-collapsible-section" data-section-id="audiocpp_params">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-sliders"></i> 模型参数设置</h3>
+                <span class="st-is-section-subtitle">按模型独立分栏收纳，仅展示当前选中页签的参数（带蓝点为默认模型所属组）</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="acpp-model-tabs" role="tablist" aria-label="audio.cpp 模型参数分类">
+                <button type="button" class="acpp-model-tab-btn is-active" data-acpp-param-tab="common">
+                    <i class="fa-solid fa-sliders"></i> 通用设置
+                </button>
+                <button type="button" class="acpp-model-tab-btn" data-acpp-param-tab="index_tts2">
+                    <span class="acpp-default-dot" aria-hidden="true"></span>IndexTTS 2.5
+                </button>
+                <button type="button" class="acpp-model-tab-btn" data-acpp-param-tab="cosyvoice3">
+                    <span class="acpp-default-dot" aria-hidden="true"></span>CosyVoice 3
+                </button>
+                <button type="button" class="acpp-model-tab-btn" data-acpp-param-tab="irodori">
+                    <span class="acpp-default-dot" aria-hidden="true"></span>Irodori-TTS v5
+                </button>
+                <button type="button" class="acpp-model-tab-btn" data-acpp-param-tab="omnivoice">
+                    <span class="acpp-default-dot" aria-hidden="true"></span>OmniVoice
+                </button>
+                <button type="button" class="acpp-model-tab-btn" data-acpp-param-tab="qwen3_tts">
+                    <span class="acpp-default-dot" aria-hidden="true"></span>Qwen3-TTS
+                </button>
+            </div>
+
+            <!-- 通用 -->
+            <div class="acpp-param-panel is-active" data-acpp-param-panel="common">
+                <div class="acpp-grid-2">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_speed">通用语速倍率（speed，0.5 ~ 2.0）</label>
+                        <div class="st-is-range-container">
+                            <input class="st-is-range-slider" type="range" id="audiocpp_speed" data-lt-field="speed" min="0.5" max="2" step="0.05">
+                            <input class="st-is-range-input" type="number" data-lt-field-number="speed" min="0.5" max="2" step="0.05">
+                        </div>
+                        <small class="acpp-hint">CosyVoice 3 传 <code>options.speed</code>；IndexTTS / Irodori 自动换算为 <code>duration_scale = 1 / speed</code>。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_language">默认语言（language）</label>
+                        <select id="audiocpp_language" class="st-is-select" data-lt-field="language">
+                            <option value="auto">auto（自动判断）</option>
+                            <option value="zh">zh（中文）</option>
+                            <option value="en">en（英文）</option>
+                            <option value="ja">ja（日文）</option>
+                            <option value="ko">ko（韩文）</option>
+                            <option value="es">es（西班牙文）</option>
+                            <option value="ar">ar（阿拉伯文）</option>
+                            <option value="de">de（德文）</option>
+                            <option value="fr">fr（法文）</option>
+                            <option value="it">it（意大利文）</option>
+                            <option value="ru">ru（俄文）</option>
+                            <option value="yue">yue（粤语）</option>
+                        </select>
+                        <small class="acpp-hint">多语种模式开启时自动按每句目标语种覆盖；Irodori 固定为 <code>ja</code>。</small>
+                    </div>
+                    <div class="st-is-field-col acpp-span-2">
+                        <label for="audiocpp_extra_options">高级附加 <code>options</code> JSON（可选，全局合并到请求体 <code>options</code>）</label>
+                        <textarea id="audiocpp_extra_options" class="st-is-textarea acpp-mono" data-lt-field="extraOptionsJson" rows="2" placeholder='例如：{"temperature": 0.8, "top_p": 0.8}'></textarea>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_auto_retry_bad_audio">异常音频自动换 seed 重抽（检测静音、严重削波爆音与异常截断）</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_auto_retry_bad_audio" type="checkbox" data-lt-field="autoRetryBadAudio" checked />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_max_bad_audio_retries">异常音频最大重抽次数（0 ~ 3，默认 1）</label>
+                        <input type="number" id="audiocpp_max_bad_audio_retries" class="st-is-text-input" data-lt-field="maxBadAudioRetries" min="0" max="3" step="1" value="1" />
+                    </div>
+                </div>
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_voice_gap_same">同角色连句停顿（秒，仅 audio.cpp 生效）</label>
+                        <div class="st-is-range-container">
+                            <input class="st-is-range-slider" type="range" id="audiocpp_voice_gap_same" data-lt-field="voiceGapSameSpeakerSec" min="0" max="3" step="0.05" value="0.25">
+                            <input class="st-is-range-input" type="number" data-lt-field-number="voiceGapSameSpeakerSec" min="0" max="3" step="0.05" value="0.25">
+                        </div>
+                        <small class="acpp-hint">用于拆分长句（Sxx.1 → Sxx.2）与同角色连续独白/旁白；默认 0.25，设为 0 即无缝衔接。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_voice_gap_switch">换人 / 旁白切换停顿（秒，仅 audio.cpp 生效）</label>
+                        <div class="st-is-range-container">
+                            <input class="st-is-range-slider" type="range" id="audiocpp_voice_gap_switch" data-lt-field="voiceGapSpeakerSwitchSec" min="0" max="3" step="0.05" value="0.40">
+                            <input class="st-is-range-input" type="number" data-lt-field-number="voiceGapSpeakerSwitchSec" min="0" max="3" step="0.05" value="0.40">
+                        </div>
+                        <small class="acpp-hint">用于 audio.cpp 句尾切至其他角色或旁白时的留白；默认 0.40，不影响 Fish/Edge 等其他渠道。</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IndexTTS 2.5 -->
+            <div class="acpp-param-panel" data-acpp-param-panel="index_tts2">
+                <div class="acpp-grid-2">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_emotion_mode">情感模式</label>
+                        <select id="audiocpp_emotion_mode" class="st-is-select" data-lt-field="emotionMode">
+                            <option value="speaker_ref">参考音频自带情感</option>
+                            <option value="vector">8 维情感向量（emotion_vector）</option>
+                            <option value="text">情感文本（use_emotion_text + emotion_text）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col" data-lt-alpha-block>
+                        <label for="audiocpp_emo_alpha">情感强度（emotion_alpha，0.0 ~ 1.0）</label>
+                        <div class="st-is-range-container">
+                            <input class="st-is-range-slider" type="range" id="audiocpp_emo_alpha" data-lt-field="emoAlpha" min="0" max="1" step="0.05">
+                            <input class="st-is-range-input" type="number" data-lt-field-number="emoAlpha" min="0" max="1" step="0.05">
+                        </div>
+                        <small class="acpp-hint">audio.cpp 默认 1.0；推荐 0.6 更自然。</small>
+                    </div>
+                </div>
+
+                <div data-lt-emotion-block="speaker_ref" style="display:none; margin-top:10px;">
+                    <p class="acpp-muted">沿用参考音频自带情感，不发送情感控制字段。</p>
+                </div>
+
+                <div data-lt-emotion-block="vector" style="display:none; margin-top:12px;">
+                    <p class="acpp-muted">8 维全局兜底向量（向量模式固定 <code>emotion_alpha=1.0</code>；正式对白若由 LLM 提供逐句 <code>emo_vector</code> 将自动覆盖）。</p>
+                    <div class="acpp-grid-2">
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_0">高兴（happy）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_0" data-lt-vec-index="0" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="0" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_1">愤怒（angry）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_1" data-lt-vec-index="1" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="1" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_2">悲伤（sad）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_2" data-lt-vec-index="2" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="2" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_3">害怕（afraid）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_3" data-lt-vec-index="3" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="3" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_4">厌恶（disgusted）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_4" data-lt-vec-index="4" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="4" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_5">忧郁（melancholic）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_5" data-lt-vec-index="5" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="5" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_6">惊讶（surprised）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_6" data-lt-vec-index="6" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="6" min="0" max="1" step="0.05"></div></div>
+                        <div class="st-is-field-col"><label for="audiocpp_emo_vec_7">平静（calm）</label><div class="st-is-range-container"><input class="st-is-range-slider" type="range" id="audiocpp_emo_vec_7" data-lt-vec-index="7" min="0" max="1" step="0.05"><input class="st-is-range-input" type="number" data-lt-vec-number="7" min="0" max="1" step="0.05"></div></div>
+                    </div>
+                </div>
+
+                <div data-lt-emotion-block="text" style="margin-top:12px;">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_emo_text">固定情感文本（emotion_text，可选）</label>
+                        <textarea id="audiocpp_emo_text" class="st-is-textarea" data-lt-field="emoText" rows="2" placeholder="例如：用开心愉快的语气说"></textarea>
+                    </div>
+                    <div class="acpp-toggle-row">
+                        <label for="audiocpp_use_context_emotion">优先使用台词 context_texts 作为逐句情感文本</label>
+                        <div class="st-is-toggle">
+                            <input id="audiocpp_use_context_emotion" type="checkbox" data-lt-field="useContextAsEmotionText" />
+                            <span class="st-is-slider"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="acpp-toggle-row" data-lt-random-block>
+                    <label for="audiocpp_use_random">use_random_emotion：随机情感采样</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_use_random" type="checkbox" data-lt-field="useRandom" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_index_adv">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-gear"></i> 高级分块与降噪</span>
+                            <span class="st-is-section-subtitle">text_chunk_tokens · text_normalization · trim_tail_noise</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-grid-2">
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_max_text_tokens">text_chunk_tokens（20 ~ 600）</label>
+                                <input type="number" id="audiocpp_max_text_tokens" class="st-is-text-input" data-lt-field="maxTextTokensPerSegment" min="20" max="600" step="10" />
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_text_normalization">text_normalization（数字 / 符号规范化）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_text_normalization" type="checkbox" data-lt-field="textNormalization" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_trim_tail_noise">trim_tail_noise（裁切句尾高频噪声）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_trim_tail_noise" type="checkbox" data-lt-field="trimTailNoise" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CosyVoice 3 -->
+            <div class="acpp-param-panel" data-acpp-param-panel="cosyvoice3">
+                <div class="acpp-grid-2">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_cv_template">模板模式（template_name）</label>
+                        <select id="audiocpp_cv_template" class="st-is-select" data-lt-field="cosyvoiceTemplate">
+                            <option value="auto">自动（有指令 → instruct；无/跨语种 ref_text → cross_lingual；否则 zero_shot）</option>
+                            <option value="zero_shot">zero_shot（零样本克隆，音色最像）</option>
+                            <option value="cross_lingual">cross_lingual（跨语种复刻）</option>
+                            <option value="instruct">instruct（自然语言控制）</option>
+                        </select>
+                        <small class="acpp-hint"><code>auto</code> 模式仅使用音色自身精确参考文本（手填或同名 <code>.txt</code>），不借用全局默认参考文本，防止错文触发提前结束；无自身参考文本时自动走 <code>cross_lingual</code>。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_cv_chunk_size">长文本分块长度（text_chunk_size）</label>
+                        <input type="number" id="audiocpp_cv_chunk_size" class="st-is-text-input" data-lt-field="cosyvoiceTextChunkSize" min="20" max="600" step="5" placeholder="默认 50（留空走服务端 600）" />
+                        <small class="acpp-hint">推荐 <code>50</code>（上限 <code>80</code>），避免 CosyVoice 3 合成长旁白时提前 EOS 截断；留空走服务端默认 <code>600</code>。</small>
+                    </div>
+                    <div class="st-is-field-col acpp-span-2">
+                        <label for="audiocpp_cv_instruct">默认 CosyVoice 指令（instruct，可选）</label>
+                        <textarea id="audiocpp_cv_instruct" class="st-is-textarea" data-lt-field="cosyvoiceInstruct" rows="2" placeholder="例如：请非常开心地说一句话。"></textarea>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_cv_use_ctx">优先使用台词 context_texts 作为逐句 instruct 指令</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_cv_use_ctx" type="checkbox" data-lt-field="cosyvoiceUseContextAsInstruct" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Irodori-TTS v5 -->
+            <div class="acpp-param-panel" data-acpp-param-panel="irodori">
+                <p class="acpp-muted">
+                    Irodori-TTS v5 为日文模型（固定 <code>language: "ja"</code>）。<code>instruct</code>（音色描述）仅在<strong>无参考音频</strong>时发送；<code>style_instruct</code>（风格/情绪）可与参考音频或音色描述叠加使用。Irodori v5 演技标签规范、ASMR 推荐 CFG 与二阶情绪锚点方法参考自 <a href="https://github.com/pathetic777/irodori-character-asmr-sop" target="_blank" rel="noopener noreferrer">pathetic777/irodori-character-asmr-sop</a>。
+                </p>
+                <div class="acpp-subcard" style="margin-top:0; margin-bottom:14px;">
+                    <div class="acpp-subcard-head" style="margin-bottom:6px;">
+                        <span class="acpp-subcard-title"><i class="fa-solid fa-scroll"></i> Irodori v5 专用预设（自动开关版）</span>
+                        <span class="acpp-badge" data-acpp-irodori-preset-status>未生成</span>
+                    </div>
+                    <div class="st-is-field" style="margin-bottom:8px;">
+                        <label for="audiocpp_irodori_base_preset_select" title="选择任意插件内正文 LLM 预设作为基础源预设，派生出「源预设名-Irodoriv5专用」，不改动原预设。">基础源预设（生成 <code>[源预设]-Irodoriv5专用</code>）</label>
+                        <select id="audiocpp_irodori_base_preset_select" class="st-is-select" data-acpp-irodori-base-select style="max-width:300px;"></select>
+                    </div>
+                    <p class="acpp-muted" style="margin-bottom:8px;">
+                        基于所选源预设派生 <code>[源预设]-Irodoriv5专用</code>（保留原预设不动），动态跟随「长对白自动分句」开关注入或清空分句规则，并内置完整 Irodori v5 规范（小写英文标签、7 个闭口作用域标签、严控 <code>whisper</code> 锚点边界、纯日文 <code>style_instruct</code> 与双层字幕）。不会直接修改你的 <code>settings.json</code>。
+                    </p>
+                    <div class="acpp-status-actions">
+                        <button class="st-is-btn" type="button" data-acpp-action="gen-irodori-preset" style="padding:5px 12px; font-size:0.8rem;"><i class="fa-solid fa-rotate"></i> 生成/同步 Irodori v5 专用</button>
+                        <button class="acpp-mini-btn" type="button" data-acpp-action="use-irodori-preset"><i class="fa-solid fa-check"></i> 一键切换为该预设</button>
+                        <button class="acpp-mini-btn" type="button" data-acpp-action="restore-irodori-base-preset"><i class="fa-solid fa-rotate-left"></i> 切回源预设</button>
+                        <button class="acpp-mini-btn" type="button" data-acpp-action="export-irodori-preset"><i class="fa-solid fa-file-export"></i> 导出预设 JSON</button>
+                    </div>
+                </div>
+                <div class="acpp-grid-2">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_voice_instruct">默认音色描述（instruct，仅无参考）</label>
+                        <textarea id="audiocpp_irodori_voice_instruct" class="st-is-textarea" data-lt-field="irodoriVoiceInstruct" rows="2" placeholder="例如：落ち着いた女性の声で。"></textarea>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_style_instruct">默认风格/情绪（style_instruct）</label>
+                        <textarea id="audiocpp_irodori_style_instruct" class="st-is-textarea" data-lt-field="irodoriStyleInstruct" rows="2" placeholder="例如：やさしく、落ち着いた口調で。"></textarea>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_steps">采样步数（num_inference_steps）</label>
+                        <input type="number" id="audiocpp_irodori_steps" class="st-is-text-input" data-lt-field="irodoriSteps" min="0" max="200" step="1" />
+                        <small class="acpp-hint">0 = 模型默认（RF 40 步 / MeanFlow 4 步）。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_seed">随机种子（seed，可选）</label>
+                        <input type="number" id="audiocpp_irodori_seed" class="st-is-text-input acpp-mono" data-lt-field="irodoriSeed" placeholder="留空每次随机" min="0" max="4294967295" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_sched">时间步调度（t_schedule_mode）</label>
+                        <select id="audiocpp_irodori_sched" class="st-is-select" data-lt-field="irodoriScheduleMode">
+                            <option value="linear">linear（线性，默认）</option>
+                            <option value="sway">sway（Sway Sampling，更多步数集中于高噪区）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_sway">sway_coeff（仅 sway 生效）</label>
+                        <input type="number" id="audiocpp_irodori_sway" class="st-is-text-input" data-lt-field="irodoriSwayCoeff" min="-5" max="5" step="0.1" />
+                    </div>
+                </div>
+
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_irodori_use_ctx">优先使用台词 context_texts 作为 style_instruct</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_irodori_use_ctx" type="checkbox" data-lt-field="irodoriUseContextAsStyle" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_irodori_trim_tail">trim_tail（自动裁切句尾静音，默认开启）</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_irodori_trim_tail" type="checkbox" data-lt-field="irodoriTrimTail" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_irodori_auto_cont">连续对白自动上下文续写（continuation_audio，需服务端开启 --ui）</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_irodori_auto_cont" type="checkbox" data-lt-field="irodoriAutoContinuation" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="acpp-grid-2" style="margin-top:8px;">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_cont_mode">续写触发范围</label>
+                        <select id="audiocpp_irodori_cont_mode" class="st-is-select" data-lt-field="irodoriContinuationMode">
+                            <option value="split_only">仅连续拆分长句 / 紧邻独白（推荐）</option>
+                            <option value="same_character">同角色相邻对白（含间隔旁白）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_irodori_cont_max_prev">续写前句时长上限（秒，默认 20）</label>
+                        <input type="number" id="audiocpp_irodori_cont_max_prev" class="st-is-text-input" data-lt-field="irodoriContinuationMaxPrevSec" min="2" max="40" step="1" />
+                        <small class="acpp-hint">仅传紧邻上一句 WAV；若前句超限、切换音色锚点或上传不可用则自动降级普通合成。</small>
+                    </div>
+                </div>
+
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_irodori_dur">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-clock"></i> 时长、参考裁剪与文本分块</span>
+                            <span class="st-is-section-subtitle">duration_sec · reference_duration_sec · text_chunk_mode · speaker_embedding_file</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-grid-3">
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_ref_dur">reference_duration_sec</label>
+                                <input type="number" id="audiocpp_irodori_ref_dur" class="st-is-text-input" data-lt-field="irodoriRefDurationSec" placeholder="默认30 / 0不裁" min="0" step="1" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_dur_sec">固定 duration_sec（可选）</label>
+                                <input type="number" id="audiocpp_irodori_dur_sec" class="st-is-text-input" data-lt-field="irodoriDurationSec" placeholder="留空自动预测" min="0" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_min_dur">min_duration_sec</label>
+                                <input type="number" id="audiocpp_irodori_min_dur" class="st-is-text-input" data-lt-field="irodoriMinDurationSec" min="0.1" max="60" step="0.1" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_max_dur">max_duration_sec</label>
+                                <input type="number" id="audiocpp_irodori_max_dur" class="st-is-text-input" data-lt-field="irodoriMaxDurationSec" placeholder="默认60" min="1" max="60" step="1" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_chunk_mode">text_chunk_mode</label>
+                                <select id="audiocpp_irodori_chunk_mode" class="st-is-select" data-lt-field="irodoriTextChunkMode">
+                                    <option value="endline">endline（默认）</option>
+                                    <option value="japanese">japanese</option>
+                                    <option value="tag_aware">tag_aware</option>
+                                    <option value="word_budget">word_budget</option>
+                                </select>
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_chunk_size">text_chunk_size（可选）</label>
+                                <input type="number" id="audiocpp_irodori_chunk_size" class="st-is-text-input" data-lt-field="irodoriTextChunkSize" placeholder="留空默认" min="1" step="10" />
+                            </div>
+                        </div>
+                        <div class="st-is-field-col" style="margin-top:10px;">
+                            <label for="audiocpp_irodori_spk_emb">默认 speaker_embedding_file（可选，<code>*.speaker.safetensors</code>）</label>
+                            <input type="text" id="audiocpp_irodori_spk_emb" class="st-is-text-input acpp-mono" data-lt-field="irodoriSpeakerEmbeddingFile" placeholder="服务器绝对路径；不能与 voice_ref 同时使用" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_irodori_cfg">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-compass"></i> CFG 引导强度与时间步区间（RF 模型）</span>
+                            <span class="st-is-section-subtitle">text / speaker / caption / style / tag guidance_scale · guidance_mode · min_t / max_t</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-chip-bar" style="margin:0 0 12px;">
+                            <button type="button" class="acpp-chip-btn" data-acpp-action="apply-irodori-asmr-cfg"><i class="fa-solid fa-wand-magic-sparkles"></i> 一键填入表现力 / ASMR 推荐 CFG（3.0 / 3.6 / 5.3 / 5.5）</button>
+                            <button type="button" class="acpp-chip-btn" data-acpp-action="reset-irodori-default-cfg">恢复默认 CFG（3.0 / 5.0 / 5.0 / 5.0）</button>
+                        </div>
+                        <div class="acpp-grid-3">
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_mode">guidance_mode</label>
+                                <select id="audiocpp_irodori_g_mode" class="st-is-select" data-lt-field="irodoriGuidanceMode">
+                                    <option value="independent">independent（默认）</option>
+                                    <option value="alternating">alternating</option>
+                                </select>
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_all">guidance_scale（全局覆盖）</label>
+                                <input type="number" id="audiocpp_irodori_g_all" class="st-is-text-input" data-lt-field="irodoriGuidanceScale" placeholder="留空使用分项值" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_text">text_guidance_scale</label>
+                                <input type="number" id="audiocpp_irodori_g_text" class="st-is-text-input" data-lt-field="irodoriTextGuidanceScale" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_spk">speaker_guidance_scale</label>
+                                <input type="number" id="audiocpp_irodori_g_spk" class="st-is-text-input" data-lt-field="irodoriSpeakerGuidanceScale" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_cap">caption_guidance_scale</label>
+                                <input type="number" id="audiocpp_irodori_g_cap" class="st-is-text-input" data-lt-field="irodoriCaptionGuidanceScale" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_style">style_guidance_scale</label>
+                                <input type="number" id="audiocpp_irodori_g_style" class="st-is-text-input" data-lt-field="irodoriStyleGuidanceScale" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_tag">tag_guidance_scale</label>
+                                <input type="number" id="audiocpp_irodori_g_tag" class="st-is-text-input" data-lt-field="irodoriTagGuidanceScale" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_min_t">guidance_min_t</label>
+                                <input type="number" id="audiocpp_irodori_g_min_t" class="st-is-text-input" data-lt-field="irodoriGuidanceMinT" min="0" max="1" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_g_max_t">guidance_max_t</label>
+                                <input type="number" id="audiocpp_irodori_g_max_t" class="st-is-text-input" data-lt-field="irodoriGuidanceMaxT" min="0" max="1" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_cap_min_t">caption_guidance_min_t</label>
+                                <input type="number" id="audiocpp_irodori_cap_min_t" class="st-is-text-input" data-lt-field="irodoriCaptionGuidanceMinT" min="0" max="1" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_style_min_t">style_guidance_min_t</label>
+                                <input type="number" id="audiocpp_irodori_style_min_t" class="st-is-text-input" data-lt-field="irodoriStyleGuidanceMinT" min="0" max="1" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_irodori_tag_min_t">tag_guidance_min_t</label>
+                                <input type="number" id="audiocpp_irodori_tag_min_t" class="st-is-text-input" data-lt-field="irodoriTagGuidanceMinT" min="0" max="1" step="0.05" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OmniVoice -->
+            <div class="acpp-param-panel" data-acpp-param-panel="omnivoice">
+                <p class="acpp-muted">
+                    OmniVoice（k2-fsa，Q8_0 GGUF）支持 600+ 语种零样本克隆与属性音色设计，并支持原生 <code>/v1/tasks/batch</code> 批处理（实测双模型并行 + <code>batch=2</code> 综合最快）。使用参考音频克隆（<code>voice_ref</code>）时<strong>必须</strong>同时提供 <code>reference_text</code>（优先取音色卡片参考文本 / 同名 <code>.txt</code>，留空时回退「默认参考文本」，两者皆空会前置拦截并提示）；选择「不使用参考」走自动音色 / Voice Design 时无需 <code>reference_text</code>。注：OmniVoice 为 CC-BY-NC 非商用许可。
+                </p>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_batch_size">旁白批处理大小（batch）</label>
+                        <input type="number" id="audiocpp_omni_batch_size" class="st-is-text-input" data-lt-field="omnivoiceBatchSize" min="1" max="8" step="1" />
+                        <small class="acpp-hint">推荐 <code>2</code>；旁白连续多段自动走 <code>/v1/tasks/batch</code> 原生批处理。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_steps">采样步数（num_inference_steps）</label>
+                        <input type="number" id="audiocpp_omni_steps" class="st-is-text-input" data-lt-field="omnivoiceSteps" min="1" max="100" step="1" />
+                        <small class="acpp-hint">默认 32。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_guidance">引导强度（guidance_scale）</label>
+                        <input type="number" id="audiocpp_omni_guidance" class="st-is-text-input" data-lt-field="omnivoiceGuidanceScale" min="0" max="10" step="0.1" />
+                        <small class="acpp-hint">默认 2.0。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_shift">时间步偏移（shift）</label>
+                        <input type="number" id="audiocpp_omni_shift" class="st-is-text-input" data-lt-field="omnivoiceShift" min="0" max="5" step="0.05" />
+                        <small class="acpp-hint">默认 0.1。</small>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_seed">随机种子（seed，可选）</label>
+                        <input type="number" id="audiocpp_omni_seed" class="st-is-text-input acpp-mono" data-lt-field="omnivoiceSeed" placeholder="留空随机" min="0" max="4294967295" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_omni_dur">固定 duration_sec（可选）</label>
+                        <input type="number" id="audiocpp_omni_dur" class="st-is-text-input" data-lt-field="omnivoiceDurationSec" placeholder="留空自动预测" min="0" step="0.5" />
+                    </div>
+                </div>
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col acpp-span-2">
+                        <label for="audiocpp_omni_instruct">默认音色设计/风格指令（instruct，可选）</label>
+                        <textarea id="audiocpp_omni_instruct" class="st-is-textarea" data-lt-field="omnivoiceInstruct" rows="2" placeholder="无参考音频时生效，例如：年轻女性，声音温柔平静，语速适中。"></textarea>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_omni_use_ctx">优先使用台词 context_texts 作为逐句 instruct 指令</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_omni_use_ctx" type="checkbox" data-lt-field="omnivoiceUseContextAsInstruct" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_omnivoice_adv">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-gear"></i> 高级采样与前后处理</span>
+                            <span class="st-is-section-subtitle">denoise · preprocess_prompt · postprocess_output · temperature · text_chunk_mode</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-grid-3">
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_omni_layer_penalty">layer_penalty_factor</label>
+                                <input type="number" id="audiocpp_omni_layer_penalty" class="st-is-text-input" data-lt-field="omnivoiceLayerPenaltyFactor" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_omni_pos_temp">position_temperature</label>
+                                <input type="number" id="audiocpp_omni_pos_temp" class="st-is-text-input" data-lt-field="omnivoicePositionTemperature" min="0" max="20" step="0.5" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_omni_cls_temp">class_temperature</label>
+                                <input type="number" id="audiocpp_omni_cls_temp" class="st-is-text-input" data-lt-field="omnivoiceClassTemperature" min="0" max="5" step="0.1" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_omni_chunk_mode">text_chunk_mode</label>
+                                <select id="audiocpp_omni_chunk_mode" class="st-is-select" data-lt-field="omnivoiceTextChunkMode">
+                                    <option value="tag_aware">tag_aware（默认）</option>
+                                    <option value="endline">endline</option>
+                                    <option value="japanese">japanese</option>
+                                    <option value="word_budget">word_budget</option>
+                                </select>
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_omni_chunk_size">text_chunk_size（可选）</label>
+                                <input type="number" id="audiocpp_omni_chunk_size" class="st-is-text-input" data-lt-field="omnivoiceTextChunkSize" placeholder="留空按时长自动分块" min="1" step="10" />
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_omni_denoise">denoise（有参考音频时注入降噪控制 token，默认开启）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_omni_denoise" type="checkbox" data-lt-field="omnivoiceDenoise" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_omni_pre">preprocess_prompt（参考音频预处理，默认开启）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_omni_pre" type="checkbox" data-lt-field="omnivoicePreprocessPrompt" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_omni_post">postprocess_output（输出后处理与静音裁切，默认开启）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_omni_post" type="checkbox" data-lt-field="omnivoicePostprocessOutput" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Qwen3-TTS -->
+            <div class="acpp-param-panel" data-acpp-param-panel="qwen3_tts">
+                <p class="acpp-muted">
+                    Qwen3-TTS（如 <code>qwen3-tts-06b</code> CustomVoice，运行时 Q8_0）支持 10 语种。注意：audio.cpp 的 <code>qwen3_tts</code> <strong>不支持 <code>speed</code></strong> 参数，插件会自动跳过发送 <code>speed</code>。
+                </p>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_qwen3_mode">工作模式</label>
+                        <select id="audiocpp_qwen3_mode" class="st-is-select" data-lt-field="qwen3Mode">
+                            <option value="custom_voice">CustomVoice（内置预设音色，无需参考音频）</option>
+                            <option value="voice_clone">VoiceClone（Base 3s 参考音频克隆）</option>
+                            <option value="voice_design">VoiceDesign（纯自然语言音色设计）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_qwen3_voice_id">默认内置音色（voice_id）</label>
+                        <select id="audiocpp_qwen3_voice_id" class="st-is-select" data-lt-field="qwen3VoiceId">
+                            <option value="Vivian">Vivian（女·中文）</option>
+                            <option value="Serena">Serena（女·中文）</option>
+                            <option value="Uncle_Fu">Uncle_Fu（男·中文）</option>
+                            <option value="Dylan">Dylan（男·北京话）</option>
+                            <option value="Eric">Eric（男·四川话）</option>
+                            <option value="Ryan">Ryan（男·英文）</option>
+                            <option value="Aiden">Aiden（男·英文）</option>
+                            <option value="Ono_Anna">Ono_Anna（女·日文）</option>
+                            <option value="Sohee">Sohee（女·韩文）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label for="audiocpp_qwen3_seed">随机种子（seed，可选）</label>
+                        <input type="number" id="audiocpp_qwen3_seed" class="st-is-text-input acpp-mono" data-lt-field="qwen3Seed" placeholder="留空随机" min="0" max="4294967295" />
+                    </div>
+                </div>
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col acpp-span-2">
+                        <label for="audiocpp_qwen3_instruct">默认风格/音色指令（instruct，可选）</label>
+                        <textarea id="audiocpp_qwen3_instruct" class="st-is-textarea" data-lt-field="qwen3Instruct" rows="2" placeholder="CustomVoice / VoiceDesign 可选填自然语言指令；旁白建议留空。"></textarea>
+                    </div>
+                </div>
+                <div class="acpp-toggle-row">
+                    <label for="audiocpp_qwen3_use_ctx">优先使用台词 context_texts 作为逐句 instruct 指令</label>
+                    <div class="st-is-toggle">
+                        <input id="audiocpp_qwen3_use_ctx" type="checkbox" data-lt-field="qwen3UseContextAsInstruct" />
+                        <span class="st-is-slider"></span>
+                    </div>
+                </div>
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_qwen3_adv">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-gear"></i> 高级采样与分块</span>
+                            <span class="st-is-section-subtitle">do_sample · temperature · top_k · top_p · repetition_penalty · max_tokens</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-grid-3">
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_temp">temperature</label>
+                                <input type="number" id="audiocpp_qwen3_temp" class="st-is-text-input" data-lt-field="qwen3Temperature" min="0.05" max="2" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_top_k">top_k（0=禁用）</label>
+                                <input type="number" id="audiocpp_qwen3_top_k" class="st-is-text-input" data-lt-field="qwen3TopK" min="0" max="200" step="1" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_top_p">top_p</label>
+                                <input type="number" id="audiocpp_qwen3_top_p" class="st-is-text-input" data-lt-field="qwen3TopP" min="0.05" max="1" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_rep_pen">repetition_penalty</label>
+                                <input type="number" id="audiocpp_qwen3_rep_pen" class="st-is-text-input" data-lt-field="qwen3RepetitionPenalty" min="0.5" max="2" step="0.05" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_max_tokens">max_tokens（可选）</label>
+                                <input type="number" id="audiocpp_qwen3_max_tokens" class="st-is-text-input" data-lt-field="qwen3MaxTokens" placeholder="留空默认" min="1" step="64" />
+                            </div>
+                            <div class="st-is-field-col">
+                                <label for="audiocpp_qwen3_chunk_size">text_chunk_size（可选）</label>
+                                <input type="number" id="audiocpp_qwen3_chunk_size" class="st-is-text-input" data-lt-field="qwen3TextChunkSize" placeholder="默认 8192" min="1" step="128" />
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_qwen3_do_sample">do_sample（主 codec 采样，关闭则为贪心解码）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_qwen3_do_sample" type="checkbox" data-lt-field="qwen3DoSample" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_qwen3_xvec_only">x_vector_only_mode（仅 VoiceClone：只用说话人向量，不传 reference_text）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_qwen3_xvec_only" type="checkbox" data-lt-field="qwen3XVectorOnlyMode" />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 测试工具（多模型 + Irodori 专项调参） ─────────────────── -->
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="audiocpp_test">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-flask"></i> 测试工具（支持 Irodori 专项调参）</h3>
+                <span class="st-is-section-subtitle">独立选择模型/音色/临时参数，不改全局配置 · 实时预览 /v1/audio/speech 请求 JSON</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <div class="acpp-grid-2">
+                <div class="st-is-field-col">
+                    <label for="audiocpp_test_model">测试模型（临时覆盖）</label>
+                    <select id="audiocpp_test_model" class="st-is-select" data-acpp-test-model></select>
+                    <small class="acpp-hint" data-acpp-test-family-hint>当前测试模型 family：index_tts2</small>
+                </div>
+                <div class="st-is-field-col">
+                    <label for="audiocpp_test_voice">测试音色（临时覆盖）</label>
+                    <select id="audiocpp_test_voice" class="st-is-select" data-acpp-test-voice></select>
+                </div>
+            </div>
+
+            <div class="st-is-field-col" style="margin-top:12px;">
+                <label for="audiocpp_test_text">测试文本</label>
+                <textarea id="audiocpp_test_text" class="st-is-textarea" data-lt-field="testText" rows="3" placeholder="输入要合成的文本..."></textarea>
+                <div class="acpp-chip-bar">
+                    <span class="acpp-chip-label">示例句：</span>
+                    <button type="button" class="acpp-chip-btn" data-acpp-fill-sample="今天天气不错，我们一起去公园散步吧。">中文日常</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-fill-sample="今日は短い確認です。やさしく、聞き取りやすい声でお願いします。">日文基础</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-fill-sample="[breathy sigh][flustered, hesitant]どうして……もっと早く教えてくれなかったの？私、ずっと待ってたのに。">v5 叹息+情绪</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-fill-sample="[soft breathy exhale]<whisper>[teasing, intimate]ねえ、ここだけの話なんだけど……もう少しだけ、こっちに来てくれる？</whisper>[soft breathy giggle]">v5 耳语+轻笑</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-fill-sample="[sharp gasp][breathless, trembling, overwhelmed]っ……やだ、<forceful>もう……ダメだってば……！</forceful>[high-pitched strained cry]">v5 高潮递进</button>
+                </div>
+                <div class="acpp-chip-bar" data-acpp-test-family="irodori_tts_v5" style="display:none;">
+                    <span class="acpp-chip-label">v5 作用域标签（包裹选中文本）：</span>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="whisper" data-acpp-tag-type="scope">&lt;whisper&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="soft" data-acpp-tag-type="scope">&lt;soft&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="emphasis" data-acpp-tag-type="scope">&lt;emphasis&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="fast" data-acpp-tag-type="scope">&lt;fast&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="slow" data-acpp-tag-type="scope">&lt;slow&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="stress" data-acpp-tag-type="scope">&lt;stress&gt;</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="forceful" data-acpp-tag-type="scope">&lt;forceful&gt;</button>
+                </div>
+                <div class="acpp-chip-bar" data-acpp-test-family="irodori_tts_v5" style="display:none;">
+                    <span class="acpp-chip-label">v5 Delivery 语气：</span>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[warm, gentle]">[warm, gentle]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[teasing, intimate]">[teasing, intimate]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[shy, breathy]">[shy, breathy]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[flustered, hesitant]">[flustered, hesitant]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[breathless, trembling]">[breathless, trembling]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[breathless, trembling, overwhelmed]">[breathless, trembling, overwhelmed]</button>
+                </div>
+                <div class="acpp-chip-bar" data-acpp-test-family="irodori_tts_v5" style="display:none;">
+                    <span class="acpp-chip-label">v5 Event 事件（已验证小写英文）：</span>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[soft breathy giggle]">[soft breathy giggle]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[breathy sigh]">[breathy sigh]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[soft breathy exhale]">[soft breathy exhale]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[sharp gasp]">[sharp gasp]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[panting and gasping]">[panting and gasping]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[breathy moan]">[breathy moan]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[wet kissing sound]">[wet kissing sound]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[wet mouth and tongue sounds]">[wet mouth and tongue sounds]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[wet sucking and slurping sounds]">[wet sucking and slurping sounds]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[audible gulp]">[audible gulp]</button>
+                </div>
+            </div>
+
+            <!-- IndexTTS 2.5 专项测试 -->
+            <div class="acpp-subcard" data-acpp-test-family="index_tts2" style="display:none;">
+                <div class="acpp-subcard-head"><span class="acpp-subcard-title"><i class="fa-solid fa-face-smile"></i> IndexTTS 2.5 测试参数</span></div>
+                <div class="acpp-grid-2">
+                    <div class="st-is-field-col">
+                        <label>本次情感模式</label>
+                        <select class="st-is-select" data-acpp-test-field="emotionMode">
+                            <option value="">跟随全局设置</option>
+                            <option value="text">情感文本（emotion_text）</option>
+                            <option value="vector">8 维情感向量</option>
+                            <option value="speaker_ref">参考音频自带情感</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>本次语言（可选）</label>
+                        <select class="st-is-select" data-acpp-test-field="language">
+                            <option value="">跟随全局设置</option>
+                            <option value="zh">zh</option>
+                            <option value="en">en</option>
+                            <option value="ja">ja</option>
+                            <option value="es">es</option>
+                            <option value="ar">ar</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CosyVoice 3 专项测试 -->
+            <div class="acpp-subcard" data-acpp-test-family="cosyvoice3" style="display:none;">
+                <div class="acpp-subcard-head"><span class="acpp-subcard-title"><i class="fa-solid fa-comment-dots"></i> CosyVoice 3 测试参数</span></div>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label>本次模板（template_name）</label>
+                        <select class="st-is-select" data-acpp-test-field="cosyvoiceTemplate">
+                            <option value="">跟随全局设置</option>
+                            <option value="auto">auto</option>
+                            <option value="zero_shot">zero_shot</option>
+                            <option value="cross_lingual">cross_lingual</option>
+                            <option value="instruct">instruct</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>分块长度（text_chunk_size）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="cosyvoiceTextChunkSize" min="20" max="600" step="5" placeholder="默认 50" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>本次指令（instruct，可选）</label>
+                        <input type="text" class="st-is-text-input" data-acpp-test-field="cosyvoiceInstruct" placeholder="例如：请非常开心地说一句话。" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- OmniVoice 专项测试 -->
+            <div class="acpp-subcard" data-acpp-test-family="omnivoice" style="display:none;">
+                <div class="acpp-subcard-head"><span class="acpp-subcard-title"><i class="fa-solid fa-earth-asia"></i> OmniVoice 测试参数</span></div>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label>音源模式</label>
+                        <select class="st-is-select" data-acpp-test-field="omnivoiceSourceMode">
+                            <option value="auto">auto（自动）</option>
+                            <option value="voice_ref">参考音频克隆（voice_ref）</option>
+                            <option value="voice_design">音色设计（instruct）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>采样步数（steps）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="omnivoiceSteps" placeholder="默认 32" min="1" max="100" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>引导强度（guidance_scale）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="omnivoiceGuidanceScale" placeholder="默认 2.0" min="0" max="10" step="0.1" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>shift</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="omnivoiceShift" placeholder="默认 0.1" min="0" max="5" step="0.05" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>本次语言（可选）</label>
+                        <select class="st-is-select" data-acpp-test-field="omnivoiceLanguage">
+                            <option value="">跟随全局设置</option>
+                            <option value="zh">zh</option>
+                            <option value="en">en</option>
+                            <option value="ja">ja</option>
+                            <option value="ko">ko</option>
+                            <option value="yue">yue</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>随机种子（seed）</label>
+                        <input type="number" class="st-is-text-input acpp-mono" data-acpp-test-field="omnivoiceSeed" placeholder="留空随机" min="0" max="4294967295" />
+                    </div>
+                </div>
+                <div class="st-is-field-col" style="margin-top:10px;">
+                    <label>本次指令（instruct，音色设计模式生效）</label>
+                    <input type="text" class="st-is-text-input" data-acpp-test-field="omnivoiceInstruct" placeholder="例如：年轻女性，声音温柔平静。" />
+                </div>
+                <div class="acpp-chip-bar" style="margin-top:8px;">
+                    <span class="acpp-chip-label">OmniVoice 非语言标签：</span>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[laughter]">[laughter]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[sigh]">[sigh]</button>
+                    <button type="button" class="acpp-chip-btn" data-acpp-insert-tag="[gasp]">[gasp]</button>
+                </div>
+            </div>
+
+            <!-- Qwen3-TTS 专项测试 -->
+            <div class="acpp-subcard" data-acpp-test-family="qwen3_tts" style="display:none;">
+                <div class="acpp-subcard-head"><span class="acpp-subcard-title"><i class="fa-solid fa-comments"></i> Qwen3-TTS 测试参数</span></div>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label>本次模式</label>
+                        <select class="st-is-select" data-acpp-test-field="qwen3Mode">
+                            <option value="">跟随全局设置</option>
+                            <option value="custom_voice">CustomVoice（内置音色）</option>
+                            <option value="voice_clone">VoiceClone（参考音频）</option>
+                            <option value="voice_design">VoiceDesign（文本描述）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>内置音色（voice_id）</label>
+                        <select class="st-is-select" data-acpp-test-field="qwen3VoiceId">
+                            <option value="">跟随全局设置</option>
+                            <option value="Vivian">Vivian（女·中文）</option>
+                            <option value="Serena">Serena（女·中文）</option>
+                            <option value="Uncle_Fu">Uncle_Fu（男·中文）</option>
+                            <option value="Dylan">Dylan（男·北京话）</option>
+                            <option value="Eric">Eric（男·四川话）</option>
+                            <option value="Ryan">Ryan（男·英文）</option>
+                            <option value="Aiden">Aiden（男·英文）</option>
+                            <option value="Ono_Anna">Ono_Anna（女·日文）</option>
+                            <option value="Sohee">Sohee（女·韩文）</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>本次语言（可选）</label>
+                        <select class="st-is-select" data-acpp-test-field="qwen3Language">
+                            <option value="">跟随全局设置</option>
+                            <option value="zh">zh</option>
+                            <option value="en">en</option>
+                            <option value="ja">ja</option>
+                            <option value="ko">ko</option>
+                            <option value="de">de</option>
+                            <option value="fr">fr</option>
+                            <option value="ru">ru</option>
+                            <option value="pt">pt</option>
+                            <option value="es">es</option>
+                            <option value="it">it</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>temperature</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="qwen3Temperature" placeholder="默认 0.9" min="0.05" max="2" step="0.05" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>随机种子（seed）</label>
+                        <input type="number" class="st-is-text-input acpp-mono" data-acpp-test-field="qwen3Seed" placeholder="留空随机" min="0" max="4294967295" />
+                    </div>
+                </div>
+                <div class="st-is-field-col" style="margin-top:10px;">
+                    <label>本次指令（instruct，可选）</label>
+                    <input type="text" class="st-is-text-input" data-acpp-test-field="qwen3Instruct" placeholder="CustomVoice / VoiceDesign 可选填自然语言指令。" />
+                </div>
+            </div>
+
+            <!-- Irodori v5 专项测试 -->
+            <div class="acpp-subcard" data-acpp-test-family="irodori_tts_v5" style="display:none;">
+                <div class="acpp-subcard-head"><span class="acpp-subcard-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Irodori v5 专项测试参数</span></div>
+                <div class="acpp-grid-3">
+                    <div class="st-is-field-col">
+                        <label>音源条件模式</label>
+                        <select class="st-is-select" data-acpp-test-field="irodoriSourceMode">
+                            <option value="auto">auto（自动）</option>
+                            <option value="voice_ref">参考音频克隆（voice_ref）</option>
+                            <option value="no_ref">无参考生成（no_ref）</option>
+                            <option value="speaker_embedding">Speaker Embedding</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>采样步数（steps）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="irodoriSteps" placeholder="默认40 / MF4" min="1" max="200" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>时间步调度</label>
+                        <select class="st-is-select" data-acpp-test-field="tScheduleMode">
+                            <option value="">跟随全局</option>
+                            <option value="linear">linear</option>
+                            <option value="sway">sway</option>
+                        </select>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>sway_coeff</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="swayCoeff" placeholder="-1.0" step="0.1" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>duration_scale（语速反比）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="durationScale" placeholder="1.0" min="0.2" max="3" step="0.05" />
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>固定 duration_sec</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="durationSec" placeholder="留空自动预测" min="0.5" max="60" step="0.5" />
+                    </div>
+                </div>
+
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col">
+                        <label>音色描述（instruct，仅无参考生效）</label>
+                        <input type="text" class="st-is-text-input" data-acpp-test-field="instruct" placeholder="例如：落ち着いた大人の女性。柔らかな声。" />
+                        <div class="acpp-chip-bar">
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-instruct="落ち着いた大人の女性。柔らかな声。">温柔女声</button>
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-instruct="明るく元気な若い女性の声。">元气少女</button>
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-instruct="落ち着いた大人の男性。深く響く声。">沉稳男声</button>
+                        </div>
+                    </div>
+                    <div class="st-is-field-col" data-acpp-test-family="irodori_tts_v5">
+                        <label>风格/情绪描述（style_instruct）</label>
+                        <input type="text" class="st-is-text-input" data-acpp-test-field="styleInstruct" placeholder="例如：やさしく、落ち着いた口調で。" />
+                        <div class="acpp-chip-bar">
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-style="やさしく、落ち着いた口調で。">温柔平静</button>
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-style="少し拗ねた様子で、ゆっくり話す。">小傲娇慢速</button>
+                            <button type="button" class="acpp-chip-btn" data-acpp-fill-style="甘く囁くように、息を混ぜて。">甜腻耳语</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="acpp-grid-2" style="margin-top:10px;">
+                    <div class="st-is-field-col">
+                        <label>随机种子（seed）</label>
+                        <div class="acpp-inline-row">
+                            <input type="number" class="st-is-text-input acpp-mono" data-acpp-test-field="seed" placeholder="留空随机" min="0" max="4294967295" />
+                            <button type="button" class="acpp-mini-btn" data-acpp-action="random-seed" title="随机生成"><i class="fa-solid fa-dice"></i></button>
+                            <button type="button" class="acpp-mini-btn" data-acpp-action="clear-seed" title="清空"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                    <div class="st-is-field-col">
+                        <label>reference_duration_sec（0=完整参考）</label>
+                        <input type="number" class="st-is-text-input" data-acpp-test-field="referenceDurationSec" placeholder="默认30 / 0不裁" min="0" step="1" />
+                    </div>
+                </div>
+
+                <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_test_irodori_adv">
+                    <div class="st-is-section-header">
+                        <div class="st-is-section-header-main">
+                            <span class="st-is-section-title"><i class="fa-solid fa-sliders"></i> 进阶 CFG / 分块 / 续写 / Embedding 覆写</span>
+                            <span class="st-is-section-subtitle">仅本次测试生效，留空跟随上方默认设置</span>
+                        </div>
+                        <div class="st-is-section-actions">
+                            <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                        </div>
+                    </div>
+                    <div class="st-is-section-body">
+                        <div class="acpp-chip-bar" data-acpp-test-family="irodori_tts_v5" style="margin:0 0 10px; display:none;">
+                            <button type="button" class="acpp-chip-btn" data-acpp-action="apply-test-irodori-asmr-cfg"><i class="fa-solid fa-wand-magic-sparkles"></i> 本次填入表现力 CFG（3.0 / 3.6 / 5.3 / 5.5）</button>
+                        </div>
+                        <div class="acpp-grid-3">
+                            <div class="st-is-field-col"><label>guidance_mode</label><select class="st-is-select" data-acpp-test-field="guidanceMode"><option value="">跟随全局</option><option value="independent">independent</option><option value="alternating">alternating</option></select></div>
+                            <div class="st-is-field-col"><label>guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="guidanceScale" placeholder="覆盖全部" step="0.5" /></div>
+                            <div class="st-is-field-col"><label>text_guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="textGuidanceScale" placeholder="3.0" step="0.5" /></div>
+                            <div class="st-is-field-col"><label>speaker_guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="speakerGuidanceScale" placeholder="5.0" step="0.5" /></div>
+                            <div class="st-is-field-col"><label>caption_guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="captionGuidanceScale" placeholder="3.0" step="0.5" /></div>
+                            <div class="st-is-field-col" data-acpp-test-family="irodori_tts_v5"><label>style_guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="styleGuidanceScale" placeholder="5.0" step="0.5" /></div>
+                            <div class="st-is-field-col" data-acpp-test-family="irodori_tts_v5"><label>tag_guidance_scale</label><input type="number" class="st-is-text-input" data-acpp-test-field="tagGuidanceScale" placeholder="5.0" step="0.5" /></div>
+                            <div class="st-is-field-col"><label>guidance_min_t</label><input type="number" class="st-is-text-input" data-acpp-test-field="guidanceMinT" placeholder="0.5" step="0.05" /></div>
+                            <div class="st-is-field-col"><label>guidance_max_t</label><input type="number" class="st-is-text-input" data-acpp-test-field="guidanceMaxT" placeholder="1.0" step="0.05" /></div>
+                            <div class="st-is-field-col"><label>min_duration_sec</label><input type="number" class="st-is-text-input" data-acpp-test-field="minDurationSec" placeholder="0.5" step="0.1" /></div>
+                            <div class="st-is-field-col"><label>max_duration_sec</label><input type="number" class="st-is-text-input" data-acpp-test-field="maxDurationSec" placeholder="默认 60" step="1" /></div>
+                            <div class="st-is-field-col"><label>text_chunk_mode</label><select class="st-is-select" data-acpp-test-field="textChunkMode"><option value="">跟随全局</option><option value="endline">endline</option><option value="japanese">japanese</option><option value="tag_aware">tag_aware</option><option value="word_budget">word_budget</option></select></div>
+                            <div class="st-is-field-col"><label>text_chunk_size</label><input type="number" class="st-is-text-input" data-acpp-test-field="textChunkSize" placeholder="默认" min="1" step="10" /></div>
+                        </div>
+                        <div class="acpp-grid-2" style="margin-top:10px;">
+                            <div class="st-is-field-col acpp-span-2"><label>speaker_embedding_file（可选）</label><input type="text" class="st-is-text-input acpp-mono" data-acpp-test-field="speakerEmbeddingFile" placeholder="服务器绝对路径 *.speaker.safetensors" /></div>
+                            <div class="st-is-field-col" data-acpp-test-family="irodori_tts_v5"><label>continuation_audio（续写音频）</label><input type="text" class="st-is-text-input acpp-mono" data-acpp-test-field="continuationAudio" placeholder="服务器绝对路径 .wav" /></div>
+                            <div class="st-is-field-col" data-acpp-test-family="irodori_tts_v5"><label>continuation_text（续写文本）</label><input type="text" class="st-is-text-input" data-acpp-test-field="continuationText" placeholder="continuation_audio 对应的日文台词" /></div>
+                        </div>
+                        <div class="acpp-toggle-row">
+                            <label for="audiocpp_test_trim_tail">trim_tail（自动裁切句尾静音）</label>
+                            <div class="st-is-toggle">
+                                <input id="audiocpp_test_trim_tail" type="checkbox" data-acpp-test-field="trimTail" checked />
+                                <span class="st-is-slider"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-is-field-col" style="margin-top:10px;" data-lt-test-emo-block>
+                <label for="audiocpp_test_emo_text">通用测试情感/指令文本（可选，IndexTTS <code>emotion_text</code> / CosyVoice <code>instruct</code> / Irodori v5 <code>style_instruct</code>）</label>
+                <textarea id="audiocpp_test_emo_text" class="st-is-textarea" data-lt-field="testEmoText" rows="2" placeholder="留空则沿用各模型默认或上方专项输入。"></textarea>
+            </div>
+
+            <div class="acpp-test-bar">
+                <button class="st-is-btn" type="button" data-lt-action="test"><i class="fa-solid fa-microphone-lines"></i> 测试合成</button>
+                <span data-lt-test-status style="opacity:.82; font-size:0.8rem;"></span>
+            </div>
+
+            <div class="st-is-field-col">
+                <audio data-lt-test-audio controls style="width:100%; display:none;"></audio>
+            </div>
+
+            <div class="st-is-collapsible-section st-is-collapsible-sub is-collapsed" data-section-id="audiocpp_test_json">
+                <div class="st-is-section-header">
+                    <div class="st-is-section-header-main">
+                        <span class="st-is-section-title"><i class="fa-solid fa-code"></i> 预览请求 JSON（POST /v1/audio/speech）</span>
+                    </div>
+                    <div class="st-is-section-actions">
+                        <button type="button" class="acpp-mini-btn" data-acpp-action="copy-json" style="margin-right:6px;"><i class="fa-solid fa-copy"></i> 复制</button>
+                        <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+                    </div>
+                </div>
+                <div class="st-is-section-body">
+                    <pre class="acpp-json-preview" data-acpp-test-json-preview>{}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 音色与角色匹配设定 ───────────────────────────────────── -->
+    <div class="st-is-settings-section st-is-collapsible-section is-collapsed" data-section-id="audiocpp_matching">
+        <div class="st-is-section-header">
+            <div class="st-is-section-header-main">
+                <h3 class="st-is-section-title"><i class="fa-solid fa-users-gear"></i> 音色与角色匹配设定</h3>
+                <span class="st-is-section-subtitle">当人物 TTS 引擎为 audio.cpp 时注入 LLM 提示词的角色→音色规则</span>
+            </div>
+            <div class="st-is-section-actions">
+                <span class="st-is-section-toggle"><i class="fa-solid fa-chevron-down st-is-section-toggle-icon"></i></span>
+            </div>
+        </div>
+        <div class="st-is-section-body">
+            <p class="acpp-muted">
+                当「人物 TTS 引擎」选择 audio.cpp 时，<code>{{人声列表}}</code> 会列出上方音色名，下方匹配规则替换 <code>{{人声和角色匹配设定}}</code>。
+            </p>
+            <div class="st-is-field-col">
+                <label for="audiocpp_char_match_profile_select">匹配预设</label>
+                <div class="st-is-profile-controls">
+                    <select id="audiocpp_char_match_profile_select" class="st-is-select" data-lt-match-select></select>
+                    <button class="st-is-icon-btn" type="button" data-lt-match-action="new" title="新建"><i class="fa-solid fa-plus"></i></button>
+                    <button class="st-is-icon-btn" type="button" data-lt-match-action="save" title="保存"><i class="fa-solid fa-save"></i></button>
+                    <button class="st-is-icon-btn danger" type="button" data-lt-match-action="delete" title="删除"><i class="fa-solid fa-trash"></i></button>
+                    <button class="st-is-icon-btn" type="button" data-lt-match-action="import" title="导入"><i class="fa-solid fa-file-import"></i></button>
+                    <button class="st-is-icon-btn" type="button" data-lt-match-action="export" title="导出当前预设"><i class="fa-solid fa-file-export"></i></button>
+                    <button class="st-is-icon-btn" type="button" data-lt-match-action="export-all" title="导出全部预设"><i class="fa-solid fa-folder-open"></i></button>
+                </div>
+            </div>
+            <div class="st-is-field-col" style="margin-top:10px;">
+                <label for="audiocpp_char_match_rules_editor">匹配规则描述</label>
+                <textarea id="audiocpp_char_match_rules_editor" class="st-is-textarea" data-lt-match-editor rows="6" placeholder="例如：角色「林晓」使用音色「默认参考音色」；日文角色使用「Irodori 无参考（日文）」"></textarea>
+            </div>
+        </div>
+    </div>
+
+</div>

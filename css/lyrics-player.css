@@ -1380,3 +1380,146 @@
         animation: none !important;
     }
 }
+
+/* --- 多语种字幕切换胶囊与多行字幕排版 --- */
+.lp-sub-lang-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    margin-left: auto;
+    margin-right: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--lp-border, rgba(255, 255, 255, 0.14));
+    flex-shrink: 0;
+}
+
+.lp-sub-lang-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--lp-text-inactive, rgba(230, 241, 255, 0.62));
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    min-width: 24px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+    opacity: 0.72;
+}
+
+.lp-sub-lang-btn:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--lp-text-active, #e6f1ff);
+}
+
+.lp-sub-lang-btn.is-active {
+    opacity: 1;
+    background: var(--lp-progress-fill, #64b5f6);
+    color: #0b1220;
+    box-shadow: 0 0 8px -2px var(--lp-glow, rgba(100, 180, 255, 0.55));
+}
+
+.lp-sub-lang-btn.is-locked-shake {
+    animation: lp-sub-lang-shake 0.3s ease;
+}
+
+@keyframes lp-sub-lang-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+}
+
+.st-is-lyrics-line.has-multi-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.lp-sub-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 0.86em;
+    line-height: 1.42;
+    opacity: 0.82;
+}
+
+.lp-sub-line.is-primary {
+    font-size: 1em;
+    opacity: 1;
+}
+
+.lp-sub-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    min-width: 18px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    opacity: 0.78;
+}
+
+.lp-sub-line.is-spoken .lp-sub-badge {
+    border-color: var(--lp-progress-fill, #64b5f6);
+    color: var(--lp-progress-fill, #64b5f6);
+    background: rgba(100, 180, 255, 0.14);
+    opacity: 1;
+}
+
+.lp-sub-text {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.st-is-lyrics-player.lp-mini .lp-sub-lang-bar {
+    gap: 2px;
+    margin-right: 4px;
+}
+
+.st-is-lyrics-player.lp-mini .lp-sub-lang-btn {
+    min-width: 20px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+}
+
+@media (max-width: 520px) {
+    .lp-sub-lang-bar {
+        gap: 2px;
+        margin-right: 4px;
+    }
+
+    .lp-sub-lang-btn {
+        min-width: 21px;
+        height: 18px;
+        padding: 0 5px;
+        font-size: 10px;
+    }
+}
+
+/* --- 流式缓冲等待态徽章 --- */
+.lp-type-chip.is-buffering {
+    border-color: var(--lp-progress-fill, #64b5f6);
+    color: var(--lp-progress-fill, #64b5f6);
+    background: rgba(100, 180, 255, 0.16);
+    animation: lp-buffering-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes lp-buffering-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.48; }
+}
